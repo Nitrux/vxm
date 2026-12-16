@@ -4,6 +4,8 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
+#include "MachinePaths.h"
+
 #include <string>
 #include <filesystem>
 #include <vector>
@@ -14,7 +16,7 @@ namespace VxM
 namespace Config
 {
     // Paths
-    const std::string HomeDir = std::getenv("HOME");
+    const std::string HomeDir = userHomeDirectory().string();
     const std::filesystem::path VxmDir = std::filesystem::path(HomeDir) / "VxM";
     const std::filesystem::path ImageDir = VxmDir / "images";
     const std::filesystem::path IsoDir = VxmDir / "iso";

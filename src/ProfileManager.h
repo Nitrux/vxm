@@ -7,18 +7,43 @@
 #include <string>
 #include <filesystem>
 #include <cstdint>
+#include <vector>
 
 namespace VxM
 {
 
+struct PortForward {
+    std::string protocol = "tcp";
+    uint16_t hostPort = 0;
+    uint16_t guestPort = 0;
+};
+
 struct Profile
 {
+    std::string id;
+    std::string name;
+    std::string installationImage;
+    std::string graphicsMode = "standard";
+    std::string displayDevice = "virtio";
+    std::string diskDevice = "sata";
+    std::string networkDevice = "e1000e";
+    uint64_t diskSizeGb = 64;
+    std::string networkMode = "user";
+    std::string bridgeName;
+    std::vector<PortForward> portForwards;
+    std::string sharedDirectory;
+    bool clipboardEnabled = true;
+    bool fileTransferEnabled = true;
+    bool usbRedirection = false;
+    bool acceleratedGraphics = false;
+    std::string renderNode = "/dev/dri/renderD128";
+    std::vector<std::string> additionalDisks;
     std::string selectedGpuPci;   // The manually selected GPU
     std::string macAddress;       // Persistent MAC address for VM
     bool overrideCpu = false;
     int cpuCores = 0;
     bool overrideRam = false;
-    uint64_t ramSize = 0;
+    uint64_t ramSize = 0;         // Explicit guest memory in GiB
     uint64_t maxRam = 16;         // Maximum RAM cap in GB (default: 16)
 
     // Looking Glass (IVSHMEM) settings
@@ -34,7 +59,12 @@ struct Profile
 class ProfileManager
 {
 public:
-    ProfileManager();
+    explicit ProfileManager(const std::string &machineId = {});
+    static Profile createMachine(const Profile &request, const std::filesystem::path &sourceDisk = {});
+    static std::vector<Profile> listMachines();
+    static Profile readBundle(const std::filesystem::path &directory);
+    static void writeRecord(const Profile &profile, const std::filesystem::path &path);
+    static void validateResources(const Profile &profile);
 
     /**
      * @brief Loads the profile from disk. Returns default if none exists.
@@ -53,6 +83,7 @@ public:
     bool selectGpu(const std::string &gpuQuery);
 private:
     std::filesystem::path m_configPath;
+    std::string m_machineId;
 };
 
 } // namespace VxM

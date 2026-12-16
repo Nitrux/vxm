@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#include "gui/MachineManager.h"
+#include "ProfileManager.h"
+#include "MachinePaths.h"
+#include <QCoreApplication>
+#include <QElapsedTimer>
+#include <QTemporaryDir>
+#include <QUrl>
+#include <QDir>
+#include <QStorageInfo>
+#include <QThread>
+#include <QThreadPool>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <stdexcept>
+#include <unistd.h>
+static std::filesystem::path testRoot;
+namespace VxM {
+uid_t invokingUserId() { return getuid(); }
+std::string invokingUserName() { return {}; }
+std::filesystem::path userHomeDirectory() { return testRoot; }
+std::filesystem::path runtimeRoot() { return testRoot / "runtime"; }
+}
+static void require(bool value, const char *message) { if (!value) throw std::runtime_error(message); }
+int main(int argc, char **argv)
+{
+    QCoreApplication app(argc, argv);
+    QTemporaryDir temporary;
+    if (!temporary.isValid()) return 1;
+    testRoot = temporary.path().toStdString();
+    try {
+        const auto iso = testRoot / "installer % café.iso";
+        std::ofstream(iso) << "test media";
+        MachineManager manager;
+        const QStorageInfo storage(temporary.path());
+        require(manager.availableStorageGiB() == storage.bytesAvailable() / (1LL << 30),
+            "Available storage did not use the existing ancestor of the VM directory");
+        require(!QDir(temporary.path() + "/VxM/machines").exists(), "Checking storage created the VM directory");
+        require(manager.createMachine({{"name", "Too large"}, {"installationImage", QString::fromStdString(iso.string())},
+            {"diskSizeGiB", manager.availableStorageGiB() + 1}}).isEmpty(), "A disk larger than the available storage was accepted");
+        require(manager.machines().isEmpty(), "An oversized disk request created a VM");
+        QString failure, completedAction, createdId;
+        QObject::connect(&manager, &MachineManager::operationFailed, &app, [&](const QString &message) { failure = message; });
+        QObject::connect(&manager, &MachineManager::operationCompleted, &app,
+            [&](const QString &, const QString &created, const QString &action) { createdId = created; completedAction = action; });
+        const auto perform = [&](const QString &id, const QString &action, const QVariantMap &values, bool shouldSucceed = true) {
+            failure.clear(); completedAction.clear(); createdId.clear();
+            require(QMetaObject::invokeMethod(&manager, "performOperation", Qt::DirectConnection,
+                Q_ARG(QString, id), Q_ARG(QString, action), Q_ARG(QVariantMap, values)), "Operation is not invokable from QML");
+            require(manager.busy(), "Asynchronous operation did not report busy state");
+            QElapsedTimer deadline; deadline.start();
+            while (manager.busy() && deadline.elapsed() < 10000) {
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20); QThread::msleep(1);
+            }
+            require(!manager.busy(), "Asynchronous operation did not complete");
+            if (shouldSucceed && !failure.isEmpty()) throw std::runtime_error(failure.toStdString());
+            require(shouldSucceed ? completedAction == action : !failure.isEmpty(), "Operation completion/error signals were incorrect");
+        };
+        const auto id = manager.createMachine({{"name", "Initial"}, {"installationImage", QUrl::fromLocalFile(QString::fromStdString(iso.string())).toString(QUrl::FullyEncoded)},
+            {"diskSizeGiB", 1}, {"customConfiguration", false}});
+        require(!id.isEmpty(), "GUI creation failed");
+        require(VxM::ProfileManager(id.toStdString()).loadProfile().installationImage == iso.string(), "The picker file URL did not preserve the local ISO path");
+        auto values = manager.configuration(id);
+        values.insert("name", "Edited");
+        values.insert("portForwards", "tcp:2222:22;udp:5353:53");
+        values.insert("sharedDirectory", temporary.path());
+        values.insert("clipboardEnabled", false);
+        perform(id, "save", values);
+        require(manager.configuration(id).value("name").toString() == "Edited", "GUI settings were not saved");
+        require(VxM::ProfileManager(id.toStdString()).loadProfile().portForwards.size() == 2, "GUI forwarding rules were not parsed");
+        values.insert("portForwards", "tcp:2222:0");
+        perform(id, "save", values, false);
+        require(VxM::ProfileManager(id.toStdString()).loadProfile().portForwards.size() == 2, "Invalid settings replaced a valid profile");
+        perform(id, "media", {{"path", ""}});
+        require(manager.configuration(id).value("installationImage").toString().isEmpty(), "GUI media eject did not persist");
+        perform(id, "clone", {{"name", "Copy"}});
+        const auto cloned = createdId;
+        require(!cloned.isEmpty() && cloned != id && manager.machines().size() == 2, "GUI clone did not publish a new VM");
+        perform(cloned, "delete", {});
+        require(manager.machines().size() == 1, "GUI deletion did not update the inventory");
+        failure.clear(); manager.changeMedia("invalid", "");
+        require(!failure.isEmpty(), "Invalid GUI media input was not rejected");
+        QThreadPool::globalInstance()->waitForDone();
+        std::cout << "GUI configuration, asynchronous operation and error propagation tests passed.\n";
+        return 0;
+    } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
+}

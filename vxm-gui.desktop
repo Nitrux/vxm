@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=VxM
+Comment=Nitrux Hypervisor Orchestrator
+Exec=vxm-gui
+Icon=vxm-gui
+Terminal=false
+Categories=Qt;System;Emulator;
+StartupNotify=true
+StartupWMClass=vxm-gui

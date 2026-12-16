@@ -2,13 +2,17 @@
 // Copyright 2026 Nitrux Latinoamericana S.C. <hello@nxos.org>
 
 #include "VirtualMachine.h"
+#include "ResourceAllocation.h"
 #include "HardwareDetection.h"
 #include "ProfileManager.h"
 #include "DeviceManager.h"
 #include "InputManager.h"
 #include "Config.h"
+#include "QemuConfiguration.h"
+#include "LaunchLog.h"
 
 #include <iostream>
+#include <iomanip>
 #include <filesystem>
 #include <sstream>
 #include <fstream>
@@ -18,6 +22,7 @@
 #include <sys/stat.h> // lchown
 #include <sys/resource.h> // setrlimit
 #include <sys/file.h>     // flock
+#include <grp.h>
 #include <pwd.h>    // getpwnam
 #include <cstdlib>  // getenv
 #include <cctype>   // isdigit
@@ -30,8 +35,11 @@ namespace fs = std::filesystem;
 namespace VxM
 {
 
-VirtualMachine::VirtualMachine()
-    : m_tpmPid(-1)
+VirtualMachine::VirtualMachine(const std::string &machineId)
+    : m_machineId(machineId)
+    , m_profile(ProfileManager(machineId).loadProfile())
+    , m_paths(MachinePaths::forMachine(machineId, m_profile.installationImage))
+    , m_tpmPid(-1)
     , m_ddcEnabled(false)
     , m_ddcMonitor()
     , m_ddcHostInput(0x0F)
@@ -81,6 +89,16 @@ static int execCommandSecure(const std::vector<std::string> &args, bool suppress
     return -1;
 }
 
+static std::string qemuPath(const fs::path &path)
+{
+    std::string escaped;
+    for (const char ch : path.string()) {
+        escaped += ch;
+        if (ch == ',') escaped += ',';
+    }
+    return escaped;
+}
+
 VirtualMachine::~VirtualMachine()
 {
     cleanup();
@@ -89,7 +107,8 @@ VirtualMachine::~VirtualMachine()
 // Helper to fix file ownership when running as root via sudo
 void VirtualMachine::fixFileOwnership(const std::filesystem::path& path) const
 {
-    const char* sudoUser = std::getenv("SUDO_USER");
+    const auto invokingName = invokingUserName();
+    const char *sudoUser = geteuid() == 0 && invokingUserId() != 0 ? invokingName.c_str() : nullptr;
     if (!sudoUser || !fs::exists(path)) {
         return;
     }
@@ -122,6 +141,9 @@ void VirtualMachine::fixFileOwnership(const std::filesystem::path& path) const
 
 void VirtualMachine::cleanup()
 {
+    // Only the launcher that holds the lock may recover and clean up this VM.
+    if (!m_cleanupOwner)
+        return;
     // Switch monitor back to host input if DDC/CI was enabled
     if (m_ddcEnabled && !m_ddcMonitor.empty()) {
         std::cout << "[VxM] Switching monitor back to host input..." << std::endl;
@@ -131,10 +153,10 @@ void VirtualMachine::cleanup()
     // STATE RECOVERY:
     // If we are the Parent process cleaning up after the Child (QEMU) exited,
     // our in-memory state (m_tpmPid, etc.) is empty because setup happened in the Child.
-    // We try to recover state from the .runtime_state file.
+    // We try to recover state from this VM's runtime state file.
     std::string savedGpuBdf, savedAudioBdf;
     if (m_tpmPid == -1 && !m_hugepagesModified) {
-        fs::path statePath = Config::VxmDir / ".runtime_state";
+        fs::path statePath = m_paths.state;
         if (fs::exists(statePath)) {
             std::ifstream stateFile(statePath);
             uint64_t savedHugepages = 0;
@@ -157,10 +179,12 @@ void VirtualMachine::cleanup()
         }
     }
 
-    // Release instance lock FIRST - must always happen regardless of state
-    releaseInstanceLock();
-
     if (m_boundDevices.empty() && m_tpmPid == -1 && !m_hugepagesModified) {
+        std::error_code ignored;
+        fs::remove(m_paths.qmpSocket, ignored);
+        fs::remove(m_paths.spiceSocket, ignored);
+        releaseInstanceLock();
+        m_cleanupOwner = false;
         return;
     }
 
@@ -232,6 +256,13 @@ void VirtualMachine::cleanup()
             m_hugepagesModified = false;
         }
     }
+    std::error_code ignored;
+    fs::remove(m_paths.qmpSocket, ignored);
+    fs::remove(m_paths.spiceSocket, ignored);
+    fs::remove(m_paths.tpmSocket, ignored);
+    fs::remove(m_paths.lookingGlass, ignored);
+    releaseInstanceLock();
+    m_cleanupOwner = false;
 }
 
 bool VirtualMachine::checkRequirements() const
@@ -263,9 +294,21 @@ bool VirtualMachine::checkRequirements() const
     std::cout << "[VxM] Found OVMF VARS: " << Config::OvmfVarsTemplatePath << std::endl;
 
     // 2. Check Guest OS ISO
-    if (!fs::exists(Config::GuestIso)) {
-        std::cerr << "[Error] Guest OS ISO not found at: " << Config::GuestIso << std::endl;
+    if (!m_paths.installationImage.empty() && !fs::exists(m_paths.installationImage)) {
+        std::cerr << "[Error] Guest OS ISO not found at: " << m_paths.installationImage << std::endl;
         return false;
+    }
+
+    if (!usesPassthrough()) {
+        if (access("/dev/kvm", R_OK | W_OK) != 0) {
+            std::cerr << "[Error] The current user cannot access /dev/kvm." << std::endl;
+            return false;
+        }
+        if (m_profile.acceleratedGraphics && access(m_profile.renderNode.c_str(), R_OK | W_OK) != 0) {
+            std::cerr << "[Error] The selected graphics render node is unavailable: " << m_profile.renderNode << std::endl;
+            return false;
+        }
+        return fs::is_regular_file(m_paths.disk) && fs::is_regular_file(m_paths.firmwareVariables);
     }
 
     // 3. Check VirtIO ISO
@@ -284,8 +327,8 @@ bool VirtualMachine::checkRequirements() const
     // 5. Validate IOMMU group isolation for GPU
     std::cout << "[VxM] Validating GPU IOMMU isolation..." << std::endl;
     HardwareDetection hw;
-    ProfileManager pm;
-    Profile profile = pm.loadProfile();
+    ProfileManager pm(m_machineId);
+    Profile profile = m_profile;
     GpuInfo gpu;
 
     try {
@@ -363,88 +406,145 @@ bool VirtualMachine::validateIommuGroup(const std::string &pciAddress) const
     }
 }
 
+bool VirtualMachine::prepareStart()
+{
+    return acquireInstanceLock();
+}
+
 bool VirtualMachine::acquireInstanceLock()
 {
-    // Use flock() for atomic instance locking to prevent TOCTOU race conditions
-    // This is more reliable than the previous check-then-create pattern
-
-    // Open (or create) the lock file
-    m_lockFd = open(Config::InstanceLockFile.c_str(), O_RDWR | O_CREAT, 0644);
     if (m_lockFd < 0) {
-        std::cerr << "[Error] Failed to open instance lock file: " << strerror(errno) << std::endl;
-        return false;
-    }
+        const auto base = runtimeRoot();
+        if (!fs::is_directory(base.parent_path()))
+            throw std::runtime_error("A user runtime directory is required. Set XDG_RUNTIME_DIR before starting VxM.");
+        fs::create_directories(m_paths.runtime);
+        fs::permissions(base, fs::perms::owner_all);
+        fs::permissions(m_paths.runtime, fs::perms::owner_all);
+        fixFileOwnership(base);
 
-    // Try to acquire an exclusive lock (non-blocking)
-    if (flock(m_lockFd, LOCK_EX | LOCK_NB) != 0) {
-        if (errno == EWOULDBLOCK) {
-            // Another process holds the lock - read the PID for informational purposes
-            char buf[32] = {0};
-            lseek(m_lockFd, 0, SEEK_SET);
-            ssize_t n = read(m_lockFd, buf, sizeof(buf) - 1);
-            close(m_lockFd);
-            m_lockFd = -1;
-
-            pid_t existingPid = 0;
-            if (n > 0) {
-                existingPid = static_cast<pid_t>(std::strtol(buf, nullptr, 10));
-            }
-
-            std::cerr << "[Error] Another VxM instance is already running";
-            if (existingPid > 0) {
-                std::cerr << " (PID: " << existingPid << ")";
-            }
-            std::cerr << "." << std::endl;
-            std::cerr << "        Running multiple instances can cause system instability or crashes." << std::endl;
-            return false;
-        } else {
-            std::cerr << "[Error] Failed to acquire instance lock: " << strerror(errno) << std::endl;
-            close(m_lockFd);
-            m_lockFd = -1;
+        // Standard VMs coexist. Passthrough retains exclusive access to host-wide GPU/input/hugepage operations.
+        m_globalLockFd = open((base / "instance.lock").c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+        if (m_globalLockFd < 0 || flock(m_globalLockFd, (usesPassthrough() ? LOCK_EX : LOCK_SH) | LOCK_NB) != 0) {
+            if (m_globalLockFd >= 0) close(m_globalLockFd);
+            m_globalLockFd = -1;
+            std::cerr << "[Error] Another VxM instance is already running or its lock is unavailable." << std::endl;
             return false;
         }
+        m_lockFd = open(m_paths.lock.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+        if (m_lockFd < 0 || flock(m_lockFd, LOCK_EX | LOCK_NB) != 0) {
+            if (m_lockFd >= 0) close(m_lockFd);
+            m_lockFd = -1;
+            releaseInstanceLock();
+            std::cerr << "[Error] Could not lock this virtual machine." << std::endl;
+            return false;
+        }
+        // Configuration may have changed while this launcher was waiting for the lock.
+        // Reload under the VM lock so deletion cannot resurrect a cached VM record.
+        try {
+            if (!m_machineId.empty()) {
+                auto current = ProfileManager(m_machineId).loadProfile();
+                if (current.graphicsMode != m_profile.graphicsMode) {
+                    releaseInstanceLock();
+                    m_profile = current;
+                    m_paths = MachinePaths::forMachine(m_machineId, current.installationImage);
+                    return acquireInstanceLock();
+                }
+                m_profile = current;
+                m_paths = MachinePaths::forMachine(m_machineId, current.installationImage);
+            }
+            fixFileOwnership(base / "instance.lock");
+            fixFileOwnership(m_paths.lock);
+            m_cleanupOwner = true;
+        } catch (...) { releaseInstanceLock(); throw; }
     }
-
-    // We have the lock - write our PID to the file
-    if (ftruncate(m_lockFd, 0) != 0) {
-        std::cerr << "[Warning] Failed to truncate lock file: " << strerror(errno) << std::endl;
-    }
-    lseek(m_lockFd, 0, SEEK_SET);
-
-    std::string pidStr = std::to_string(getpid());
-    if (write(m_lockFd, pidStr.c_str(), pidStr.size()) < 0) {
-        std::cerr << "[Warning] Failed to write PID to lock file: " << strerror(errno) << std::endl;
-    }
-
-    // Keep m_lockFd open - the lock is held as long as the file descriptor is open
+    // The child updates this PID just before it becomes QEMU; the parent retains the locks.
+    const std::string pid = std::to_string(getpid());
+    if (ftruncate(m_lockFd, 0) != 0 || lseek(m_lockFd, 0, SEEK_SET) < 0
+        || write(m_lockFd, pid.data(), pid.size()) != static_cast<ssize_t>(pid.size()))
+        throw std::runtime_error("Could not write the virtual machine PID.");
     return true;
+}
+
+void VirtualMachine::reserveResources()
+{
+    const auto allocationPath = runtimeRoot() / "allocation.lock";
+    const int guard = open(allocationPath.c_str(), O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (guard < 0) throw std::runtime_error("Could not open the resource allocation lock.");
+    if (flock(guard, LOCK_EX) != 0) { close(guard); throw std::runtime_error("Could not lock resource allocation."); }
+    try {
+        fixFileOwnership(allocationPath);
+        ResourceBudget budget {};
+        const auto threads = sysconf(_SC_NPROCESSORS_ONLN);
+        if (threads < 1) throw std::runtime_error("Could not determine host CPU availability.");
+        budget.hostThreads = static_cast<uint64_t>(threads);
+        std::ifstream memory("/proc/meminfo");
+        std::string key, line;
+        while (memory >> key) {
+            uint64_t value;
+            if (key == "MemTotal:" || key == "MemAvailable:") {
+                memory >> value;
+                if (key == "MemTotal:") budget.totalMemoryGiB = value / (1024 * 1024);
+                else budget.availableMemoryGiB = value / (1024 * 1024);
+            }
+            std::getline(memory, line);
+        }
+        for (const auto &entry : fs::directory_iterator(runtimeRoot())) {
+            if (!entry.is_directory() || entry.path() == m_paths.runtime) continue;
+            const int lock = open((entry.path() / "instance.lock").c_str(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+            if (lock < 0) continue;
+            if (flock(lock, LOCK_EX | LOCK_NB) != 0 && errno == EWOULDBLOCK) {
+                uint64_t reservedThreads = 0, reservedMemory = 0;
+                std::ifstream reservation(entry.path() / "resources");
+                if (reservation >> reservedThreads >> reservedMemory) {
+                    budget.reservedThreads += reservedThreads;
+                    budget.reservedMemoryGiB += reservedMemory;
+                }
+            }
+            close(lock);
+        }
+        HardwareDetection hardware;
+        const auto cpu = hardware.detectCpuTopology();
+        const auto allocation = allocateResources({m_profile.overrideCpu ? static_cast<uint64_t>(m_profile.cpuCores) : cpu.allocatedCores,
+            cpu.threadsPerCore, m_profile.overrideRam ? m_profile.ramSize : hardware.getSafeRamAmount(m_profile.maxRam),
+            !m_profile.overrideCpu}, budget);
+        m_allocatedCores = allocation.cores;
+        m_allocatedMemory = allocation.memoryGiB;
+        std::ofstream reservation(m_paths.runtime / "resources");
+        if (!(reservation << allocation.cores * allocation.threadsPerCore << ' ' << allocation.memoryGiB << '\n'))
+            throw std::runtime_error("Could not save the resource reservation.");
+        reservation.close();
+        fixFileOwnership(m_paths.runtime / "resources");
+        close(guard);
+    } catch (...) { close(guard); throw; }
 }
 
 void VirtualMachine::releaseInstanceLock()
 {
-    // Use flock() release - closing the fd automatically releases the lock
     if (m_lockFd >= 0) {
-        // Explicitly release the lock before closing
+        std::error_code ignored;
+        fs::remove(m_paths.runtime / "resources", ignored);
+        ftruncate(m_lockFd, 0);
         flock(m_lockFd, LOCK_UN);
         close(m_lockFd);
         m_lockFd = -1;
     }
-
-    // Also remove the lock file for cleanliness
-    if (fs::exists(Config::InstanceLockFile)) {
-        fs::remove(Config::InstanceLockFile);
+    if (m_globalLockFd >= 0) {
+        flock(m_globalLockFd, LOCK_UN);
+        close(m_globalLockFd);
+        m_globalLockFd = -1;
     }
+    // Keep lock files in place so a waiter cannot lock a replaced inode.
 }
 
 pid_t VirtualMachine::startTpmEmulator()
 {
     // Create TPM state directory
-    fs::create_directories(Config::TpmStateDir);
-    fixFileOwnership(Config::TpmStateDir);
+    fs::create_directories(m_paths.tpmState);
+    fixFileOwnership(m_paths.tpmState);
 
     // Remove old socket if it exists
-    if (fs::exists(Config::TpmSocketPath)) {
-        fs::remove(Config::TpmSocketPath);
+    if (fs::exists(m_paths.tpmSocket)) {
+        fs::remove(m_paths.tpmSocket);
     }
 
     std::cout << "[VxM] Starting TPM 2.0 emulator..." << std::endl;
@@ -464,8 +564,8 @@ pid_t VirtualMachine::startTpmEmulator()
         }
 
         execlp("swtpm", "swtpm", "socket",
-               "--tpmstate", ("dir=" + Config::TpmStateDir.string()).c_str(),
-               "--ctrl", ("type=unixio,path=" + Config::TpmSocketPath.string()).c_str(),
+               "--tpmstate", ("dir=" + m_paths.tpmState.string()).c_str(),
+               "--ctrl", ("type=unixio,path=" + m_paths.tpmSocket.string()).c_str(),
                "--tpm2",
                "--log", "level=20",
                nullptr);
@@ -475,12 +575,13 @@ pid_t VirtualMachine::startTpmEmulator()
 
     // Parent process - wait a moment for socket to be created
     for (int i = 0; i < 20; i++) {
-        if (fs::exists(Config::TpmSocketPath)) {
+        if (fs::exists(m_paths.tpmSocket)) {
             std::cout << "[VxM] TPM emulator started (PID: " << pid << ")." << std::endl;
 
             // Fix ownership of files created by swtpm (socket, etc)
             usleep(100000); // give it a moment
-            fixFileOwnership(Config::TpmStateDir);
+            fixFileOwnership(m_paths.tpmState);
+            fixFileOwnership(m_paths.tpmSocket);
 
             return pid;
         }
@@ -562,7 +663,8 @@ bool VirtualMachine::reserveHugepages(uint64_t ramGb)
 
         // FIX: Ensure /dev/hugepages is mounted and accessible
         // After we drop privileges, QEMU needs to be able to open files in /dev/hugepages
-        const char* sudoUser = std::getenv("SUDO_USER");
+        const auto invokingName = invokingUserName();
+    const char *sudoUser = geteuid() == 0 && invokingUserId() != 0 ? invokingName.c_str() : nullptr;
         if (sudoUser && sudoUser[0] != '\0') {
             struct passwd* pwd = getpwnam(sudoUser);
             if (pwd) {
@@ -663,25 +765,27 @@ bool VirtualMachine::reserveHugepages(uint64_t ramGb)
 
 void VirtualMachine::initializeCrate()
 {
+    const auto diskSizeGb = m_machineId.empty() ? Config::DiskSizeGb
+        : ProfileManager(m_machineId).loadProfile().diskSizeGb;
     // Create directories
-    fs::create_directories(Config::ImageDir);
+    fs::create_directories(m_paths.disk.parent_path());
     fs::create_directories(Config::IsoDir);
     fs::create_directories(Config::RomsDir);
-    fs::create_directories(Config::TpmStateDir);
+    fs::create_directories(m_paths.tpmState);
 
     // Create C: Drive using fork/exec to avoid command injection
-    if (!fs::exists(Config::GuestImage)) {
-        std::cout << "[VxM] Creating C: Drive (" << Config::DiskSizeGb << "GB)..." << std::endl;
+    if (!fs::exists(m_paths.disk)) {
+        std::cout << "[VxM] Creating C: Drive (" << diskSizeGb << "GB)..." << std::endl;
 
         pid_t pid = fork();
         if (pid == -1) {
             throw std::runtime_error("Failed to fork process.");
         } else if (pid == 0) {
             // Child process
-            std::string sizeArg = std::to_string(Config::DiskSizeGb) + "G";
+            std::string sizeArg = std::to_string(diskSizeGb) + "G";
             execlp("qemu-img", "qemu-img", "create", "-f", "raw",
                    "-o", "preallocation=full",
-                   Config::GuestImage.string().c_str(),
+                   m_paths.disk.string().c_str(),
                    sizeArg.c_str(), nullptr);
             // If execlp returns, it failed
             std::cerr << "[Error] Failed to execute qemu-img" << std::endl;
@@ -693,12 +797,12 @@ void VirtualMachine::initializeCrate()
             if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
                 throw std::runtime_error("Failed to create disk image.");
             }
-            fixFileOwnership(Config::GuestImage);
+            fixFileOwnership(m_paths.disk);
         }
     }
 
     // Download VirtIO drivers ISO if not present
-    if (!fs::exists(Config::VirtioIso)) {
+    if (usesPassthrough() && !fs::exists(Config::VirtioIso)) {
         std::cout << "[VxM] VirtIO drivers ISO not found. Downloading..." << std::endl;
         std::cout << "[VxM] Source: " << Config::VirtioDriversUrl << std::endl;
 
@@ -744,10 +848,10 @@ void VirtualMachine::initializeCrate()
     }
 
     // Check for Guest OS ISO and provide guidance
-    if (!fs::exists(Config::GuestIso)) {
+    if (!m_paths.installationImage.empty() && !fs::exists(m_paths.installationImage)) {
         std::cout << "\n[VxM] Guest OS ISO not found." << std::endl;
         std::cout << "      Please obtain an installation ISO and place it at:" << std::endl;
-        std::cout << "      " << Config::GuestIso << std::endl;
+        std::cout << "      " << m_paths.installationImage << std::endl;
         std::cout << "\n      For a guest OS, you can use:" << std::endl;
         std::cout << "      - Windows 11: https://www.microsoft.com/software-download/windows11" << std::endl;
         std::cout << "      - Windows 10: https://www.microsoft.com/software-download/windows10ISO" << std::endl;
@@ -758,14 +862,17 @@ void VirtualMachine::initializeCrate()
         std::cout << "            - ReviOS:  https://revi.cc (Windows-based)" << std::endl;
     }
 
-    // Provide guidance about GPU ROM files for reset bug
-    std::cout << "\n[VxM] Note: If you have an AMD Polaris or Vega GPU, you may need a patched ROM file." << std::endl;
-    std::cout << "      ROM files should be placed in: " << Config::RomsDir << std::endl;
-    std::cout << "      Named as: <device_id>.rom (e.g., 0x67df.rom for RX 580)" << std::endl;
-    std::cout << "      VxM will automatically detect and warn if your GPU requires a ROM file.\n" << std::endl;
+    if (usesPassthrough()) {
+        // Provide guidance about GPU ROM files for reset bug
+        std::cout << "\n[VxM] Note: If you have an AMD Polaris or Vega GPU, you may need a patched ROM file." << std::endl;
+        std::cout << "      ROM files should be placed in: " << Config::RomsDir << std::endl;
+        std::cout << "      Named as: <device_id>.rom (e.g., 0x67df.rom for RX 580)" << std::endl;
+        std::cout << "      VxM will automatically detect and warn if your GPU requires a ROM file.\n" << std::endl;
+
+    }
 
     // Initialize OVMF variables file if it doesn't exist
-    if (!fs::exists(Config::OvmfVarsPath)) {
+    if (!fs::exists(m_paths.firmwareVariables)) {
         std::cout << "[VxM] Initializing UEFI variables..." << std::endl;
 
         // Need to find OVMF paths first
@@ -773,18 +880,19 @@ void VirtualMachine::initializeCrate()
             throw std::runtime_error("Cannot initialize OVMF variables: firmware files not found.");
         }
 
-        fs::copy_file(Config::OvmfVarsTemplatePath, Config::OvmfVarsPath);
+        fs::copy_file(Config::OvmfVarsTemplatePath, m_paths.firmwareVariables);
+        fs::permissions(m_paths.firmwareVariables, fs::perms::owner_read | fs::perms::owner_write,
+            fs::perm_options::add);
         std::cout << "[VxM] UEFI variables initialized from: " << Config::OvmfVarsTemplatePath.filename() << std::endl;
-        fixFileOwnership(Config::OvmfVarsPath);
+        fixFileOwnership(m_paths.firmwareVariables);
     }
 
     // Fix ownership of all VxM directories if running as root
     std::vector<fs::path> dirsToFix = {
-        Config::VxmDir,
-        Config::ImageDir,
+        m_paths.directory,
         Config::IsoDir,
         Config::RomsDir,
-        Config::TpmStateDir
+        m_paths.tpmState
     };
 
     for (const auto& dir : dirsToFix) {
@@ -796,6 +904,10 @@ void VirtualMachine::initializeCrate()
 
 void VirtualMachine::start()
 {
+    if (!usesPassthrough()) {
+        startStandard();
+        return;
+    }
     // 1. Acquire instance lock to prevent concurrent VMs
     if (!acquireInstanceLock()) {
         throw std::runtime_error("Failed to acquire instance lock. Another VM may be running.");
@@ -803,8 +915,8 @@ void VirtualMachine::start()
 
     // Detect Hardware Profile
     HardwareDetection hw;
-    ProfileManager pm;
-    Profile profile = pm.loadProfile();
+    ProfileManager pm(m_machineId);
+    Profile profile = m_profile;
     GpuInfo gpu;
 
     if (!profile.selectedGpuPci.empty()) {
@@ -822,14 +934,19 @@ void VirtualMachine::start()
         gpu = hw.findPassthroughGpu();
     }
     CpuInfo cpu = hw.detectCpuTopology();
-    uint64_t ram = hw.getSafeRamAmount(profile.maxRam);
+    uint64_t ram = m_allocatedMemory;
+    cpu.allocatedCores = static_cast<uint32_t>(m_allocatedCores);
+    if (profile.overrideCpu || profile.overrideRam) {
+        ProfileManager::validateResources(profile);
+
+    }
 
     // 2. Reserve hugepages for better performance
     bool useHugepages = reserveHugepages(ram);
 
     // CRITICAL: Write initial state file NOW to ensure cleanup can happen even if we fail later.
     // This protects against hugepage leaks if GPU binding or TPM startup fails.
-    fs::path statePath = Config::VxmDir / ".runtime_state";
+    fs::path statePath = m_paths.state;
     {
         std::ofstream stateFile(statePath);
         if (stateFile) {
@@ -849,7 +966,9 @@ void VirtualMachine::start()
         mac = hw.generateMacAddress();
         profile.macAddress = mac;
         pm.saveProfile(profile);
-        fixFileOwnership(fs::path(Config::HomeDir) / ".config" / "vxm" / "vxm.conf");
+        fixFileOwnership(m_machineId.empty()
+            ? fs::path(Config::HomeDir) / ".config" / "vxm" / "vxm.conf"
+            : m_paths.directory / "config.json");
     }
 
     std::cout << "[VxM] Hardware Profile:" << std::endl;
@@ -960,7 +1079,8 @@ void VirtualMachine::start()
 
     // FIX: Set permissions on VFIO devices so unprivileged QEMU can access them
     // After binding devices to vfio-pci, we need to make /dev/vfio/* accessible
-    const char* sudoUser = std::getenv("SUDO_USER");
+    const auto invokingName = invokingUserName();
+    const char *sudoUser = geteuid() == 0 && invokingUserId() != 0 ? invokingName.c_str() : nullptr;
     if (sudoUser && sudoUser[0] != '\0') {
         struct passwd* pwd = getpwnam(sudoUser);
         if (pwd) {
@@ -1036,7 +1156,8 @@ void VirtualMachine::start()
     args.push_back("qemu-system-x86_64");
 
     // Machine Type with hypervisor hiding
-    args.push_back("-name"); args.push_back(Config::VmName);
+    args.push_back("-name");
+    args.push_back(m_machineId.empty() ? Config::VmName : m_machineId);
     args.push_back("-enable-kvm");
     // vmport=off: Disables VMware I/O port (helps hide virtualization)
     args.push_back("-machine"); args.push_back("q35,accel=kvm,kernel_irqchip=on,vmport=off");
@@ -1089,9 +1210,9 @@ void VirtualMachine::start()
 
     // Firmware (OVMF)
     args.push_back("-drive");
-    args.push_back("if=pflash,format=raw,readonly=on,file=" + Config::OvmfCodePath.string());
+    args.push_back("if=pflash,format=raw,readonly=on,file=" + qemuPath(Config::OvmfCodePath));
     args.push_back("-drive");
-    args.push_back("if=pflash,format=raw,file=" + Config::OvmfVarsPath.string());
+    args.push_back("if=pflash,format=raw,file=" + qemuPath(m_paths.firmwareVariables));
 
     // VFIO Passthrough (The "Metal" part)
     args.push_back("-device");
@@ -1111,14 +1232,24 @@ void VirtualMachine::start()
 
     // Disk (using virtio-blk, no SCSI controller needed)
     args.push_back("-drive");
-    args.push_back("if=none,id=disk0,cache=none,format=raw,aio=native,file=" + Config::GuestImage.string());
+    args.push_back("if=none,id=disk0,cache=none,format=raw,aio=native,file=" + qemuPath(m_paths.disk));
     args.push_back("-device"); args.push_back("virtio-blk-pci,drive=disk0");
+
+    for (size_t index = 0; index < profile.additionalDisks.size(); ++index) {
+        const auto id = "extra" + std::to_string(index);
+        args.insert(args.end(), {"-drive", "if=none,id=" + id + ",format=raw,file="
+            + qemuPath(m_paths.directory / profile.additionalDisks[index]), "-device", "virtio-blk-pci,drive=" + id});
+    }
 
     // ISOs
     args.push_back("-drive");
-    args.push_back("file=" + Config::GuestIso.string() + ",media=cdrom,index=0");
+    args.push_back("if=none,id=installer,media=cdrom"
+        + (m_paths.installationImage.empty() ? std::string() : ",format=raw") + ",readonly=on"
+        + (m_paths.installationImage.empty() ? std::string() : ",file=" + qemuPath(m_paths.installationImage)));
+    args.push_back("-device"); args.push_back("ide-cd,bus=ide.1,drive=installer");
     args.push_back("-drive");
-    args.push_back("file=" + Config::VirtioIso.string() + ",media=cdrom,index=1");
+    args.push_back("if=none,id=drivers,media=cdrom,format=raw,readonly=on,file=" + qemuPath(Config::VirtioIso));
+    args.push_back("-device"); args.push_back("ide-cd,bus=ide.2,drive=drivers");
 
     // Network
     args.push_back("-netdev");
@@ -1127,9 +1258,9 @@ void VirtualMachine::start()
     args.push_back("virtio-net,netdev=network0,mac=" + mac);
 
     // TPM 2.0
-    if (m_tpmPid > 0 && fs::exists(Config::TpmSocketPath)) {
+    if (m_tpmPid > 0 && fs::exists(m_paths.tpmSocket)) {
         args.push_back("-chardev");
-        args.push_back("socket,id=chrtpm,path=" + Config::TpmSocketPath.string());
+        args.push_back("socket,id=chrtpm,path=" + qemuPath(m_paths.tpmSocket));
         args.push_back("-tpmdev");
         args.push_back("emulator,id=tpm0,chardev=chrtpm");
         args.push_back("-device");
@@ -1172,7 +1303,7 @@ void VirtualMachine::start()
                 std::cout << "[VxM] Looking Glass: Using shared memory file" << std::endl;
                 args.push_back("-object");
                 args.push_back("memory-backend-file,id=ivshmem,share=on,mem-path=" +
-                               Config::LookingGlassShmPath.string() + ",size=" +
+                               qemuPath(m_paths.lookingGlass) + ",size=" +
                                std::to_string(Config::LookingGlassShmSizeMb) + "M");
                 args.push_back("-device");
                 args.push_back("ivshmem-plain,memdev=ivshmem,bus=pcie.0");
@@ -1198,29 +1329,63 @@ void VirtualMachine::start()
         }
     }
 
-    // Execute QEMU
-    std::cout << "[VxM] Igniting..." << std::endl;
-    std::cout << "      QEMU starting with PID: " << getpid() << std::endl;
+    const auto monitor = qmpArguments(m_paths);
+    args.insert(args.end(), monitor.begin(), monitor.end());
+    executeQemu(args);
+}
 
-    // Debug: Print QEMU command (optional, can be removed later)
-    if (std::getenv("VXM_DEBUG")) {
-        std::cout << "\n[VxM Debug] QEMU command:" << std::endl;
-        for (const auto &arg : args) {
-            std::cout << arg << " ";
-        }
-        std::cout << "\n" << std::endl;
-    }
+void VirtualMachine::startLogging()
+{
+    std::cout << "[VxM] Launch log: " << m_paths.log << std::endl;
+    redirectLaunchLog(m_paths.log);
+    fixFileOwnership(m_paths.log);
+}
 
-    std::vector<char*> argv;
-    for (const auto &arg : args) {
-        argv.push_back(const_cast<char*>(arg.c_str()));
+void VirtualMachine::startStandard()
+{
+    if (!acquireInstanceLock())
+        throw std::runtime_error("Another VxM instance is already running.");
+    HardwareDetection hardware;
+    auto cpu = hardware.detectCpuTopology();
+    auto profile = m_profile;
+    const auto memory = m_allocatedMemory;
+    ProfileManager::validateResources(profile);
+    cpu.allocatedCores = static_cast<uint32_t>(m_allocatedCores);
+    if (profile.macAddress.empty()) {
+        profile.macAddress = hardware.generateMacAddress();
+        ProfileManager(m_machineId).saveProfile(profile);
     }
+    // Persist cleanup state before spawning TPM or QEMU.
+    {
+        std::ofstream state(m_paths.state);
+        if (!(state << "-1\n0\n\n\n"))
+            throw std::runtime_error("Could not write virtual machine runtime state.");
+    }
+    m_tpmPid = startTpmEmulator();
+    {
+        std::ofstream state(m_paths.state);
+        if (!(state << m_tpmPid << "\n0\n\n\n"))
+            throw std::runtime_error("Could not save virtual machine runtime state.");
+    }
+    const auto driverIso = fs::is_regular_file(Config::VirtioIso) ? Config::VirtioIso : fs::path();
+    executeQemu(standardQemuArguments(profile, m_paths, cpu, memory,
+        Config::OvmfCodePath, m_tpmPid > 0, driverIso));
+}
+
+void VirtualMachine::executeQemu(const std::vector<std::string> &args)
+{
+    std::cout << "[VxM] QEMU PID: " << getpid() << "\n[VxM] Command:";
+    for (const auto &argument : args) std::cout << ' ' << std::quoted(argument);
+    std::cout << std::endl;
+    std::vector<char *> argv;
+    for (const auto &argument : args) argv.push_back(const_cast<char *>(argument.c_str()));
     argv.push_back(nullptr);
 
     // Drop root privileges before executing QEMU
     // Running QEMU as root is a severe security risk. If a VM escape occurs,
     // the attacker immediately gains root access to the host.
-    sudoUser = std::getenv("SUDO_USER");  // Reuse sudoUser from earlier
+    const auto invokingName = invokingUserName();
+    const char *sudoUser = geteuid() == 0 && invokingUserId() != 0 ? invokingName.c_str() : nullptr;
     if (geteuid() == 0 && sudoUser && sudoUser[0] != '\0') {
         // Get the original user's UID and GID
         struct passwd* pwd = getpwnam(sudoUser);
@@ -1243,15 +1408,19 @@ void VirtualMachine::start()
         // Increase locked memory limit before dropping privileges
         // VFIO needs to lock GPU MMIO regions in memory, which can be large (several GB)
         // Set to unlimited while we're still root, this persists after dropping privileges
-        struct rlimit memlock_limit;
-        memlock_limit.rlim_cur = RLIM_INFINITY;
-        memlock_limit.rlim_max = RLIM_INFINITY;
-        if (setrlimit(RLIMIT_MEMLOCK, &memlock_limit) != 0) {
-            std::cerr << "[Warning] Failed to set RLIMIT_MEMLOCK: " << strerror(errno) << std::endl;
-            std::cerr << "          VFIO may fail to allocate memory for GPU MMIO regions." << std::endl;
+        if (usesPassthrough()) {
+            struct rlimit memlock_limit;
+            memlock_limit.rlim_cur = RLIM_INFINITY;
+            memlock_limit.rlim_max = RLIM_INFINITY;
+            if (setrlimit(RLIMIT_MEMLOCK, &memlock_limit) != 0) {
+                std::cerr << "[Warning] Failed to set RLIMIT_MEMLOCK: " << strerror(errno) << std::endl;
+                std::cerr << "          VFIO may fail to allocate memory for GPU MMIO regions." << std::endl;
+            }
         }
 
-        // Drop privileges: set GID first, then UID (order matters!)
+        // Restore the invoking user's groups before dropping root privileges.
+        if (initgroups(sudoUser, targetGid) != 0)
+            throw std::runtime_error("Failed to initialize the invoking user's groups.");
         if (setgid(targetGid) != 0) {
             std::cerr << "[Error] Failed to drop GID: " << strerror(errno) << std::endl;
             throw std::runtime_error("Failed to drop group privileges");
@@ -1294,29 +1463,29 @@ bool VirtualMachine::createLookingGlassShm(uint64_t sizeMb) const
 {
     uint64_t sizeBytes = sizeMb * 1024 * 1024;
 
-    if (fs::exists(Config::LookingGlassShmPath)) {
-        fs::remove(Config::LookingGlassShmPath);
+    if (fs::exists(m_paths.lookingGlass)) {
+        fs::remove(m_paths.lookingGlass);
     }
 
-    std::ofstream shmFile(Config::LookingGlassShmPath, std::ios::binary);
+    std::ofstream shmFile(m_paths.lookingGlass, std::ios::binary);
     if (!shmFile) {
         std::cerr << "[Error] Failed to create Looking Glass shared memory file." << std::endl;
         return false;
     }
     shmFile.close();
 
-    if (truncate(Config::LookingGlassShmPath.c_str(), sizeBytes) != 0) {
+    if (truncate(m_paths.lookingGlass.c_str(), sizeBytes) != 0) {
         std::cerr << "[Error] Failed to resize Looking Glass shared memory." << std::endl;
         return false;
     }
 
-    fs::permissions(Config::LookingGlassShmPath,
+    fs::permissions(m_paths.lookingGlass,
                     fs::perms::owner_read | fs::perms::owner_write |
                     fs::perms::group_read | fs::perms::group_write);
 
-    fixFileOwnership(Config::LookingGlassShmPath);
+    fixFileOwnership(m_paths.lookingGlass);
 
-    std::cout << "[VxM] Looking Glass shared memory created: " << Config::LookingGlassShmPath
+    std::cout << "[VxM] Looking Glass shared memory created: " << m_paths.lookingGlass
               << " (" << sizeMb << " MB)" << std::endl;
     return true;
 }

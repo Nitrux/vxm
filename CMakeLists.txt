@@ -8,6 +8,14 @@ endif()
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+if(CMAKE_CONFIGURATION_TYPES)
+    foreach(_cfg ${CMAKE_CONFIGURATION_TYPES})
+        string(TOUPPER "${_cfg}" _cfg_upper)
+        set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_${_cfg_upper} "${CMAKE_BINARY_DIR}/bin")
+    endforeach()
+endif()
+
 string(TIMESTAMP VXM_COPYRIGHT_YEAR "%Y")
 add_compile_definitions(VXM_COPYRIGHT_YEAR="${VXM_COPYRIGHT_YEAR}")
 
@@ -23,15 +31,109 @@ add_executable(vxm
     src/main.cpp
     src/HardwareDetection.cpp
     src/VirtualMachine.cpp
+    src/ResourceAllocation.cpp
     src/DeviceManager.cpp
     src/ProfileManager.cpp
+    src/ImageTool.cpp
+    src/MachineOperations.cpp
+    src/MachinePaths.cpp
+    src/UserPaths.cpp
     src/InputManager.cpp
+    src/QemuConfiguration.cpp
+    src/LaunchLog.cpp
+    src/QmpClient.cpp
 )
 
 target_include_directories(vxm PRIVATE src)
 
-install(TARGETS vxm
+find_package(ECM 6.13.0 REQUIRED NO_MODULE)
+list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+
+find_package(Qt6 6.9 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Network Concurrent)
+find_package(KF6 6.13.0 REQUIRED COMPONENTS CoreAddons I18n)
+find_package(MauiKit4 4.0.5 REQUIRED COMPONENTS FileBrowsing)
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(SPICE REQUIRED IMPORTED_TARGET spice-client-glib-2.0>=0.42)
+
+add_executable(vxm-gui
+    src/gui/main.cpp
+    src/gui/MachineManager.cpp
+    src/gui/MachineManager.h
+    src/gui/SpiceConsole.h
+    src/gui/SpiceConsole.cpp
+    src/QmpClient.cpp
+    src/ProfileManager.cpp
+    src/ImageTool.cpp
+    src/MachineOperations.cpp
+    src/HardwareDetection.cpp
+    src/MachinePaths.cpp
+    src/UserPaths.cpp
+    src/qml.qrc
+)
+set_target_properties(vxm-gui PROPERTIES AUTORCC ON AUTOMOC ON)
+target_include_directories(vxm-gui PRIVATE src)
+target_link_libraries(vxm PRIVATE Qt6::Core Qt6::Network)
+
+find_package(Git QUIET)
+set(VXM_GIT_BRANCH "")
+set(VXM_GIT_COMMIT "")
+if(GIT_FOUND AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.git")
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" rev-parse --abbrev-ref HEAD
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        OUTPUT_VARIABLE VXM_GIT_BRANCH
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET)
+    execute_process(
+        COMMAND "${GIT_EXECUTABLE}" rev-parse --short HEAD
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        OUTPUT_VARIABLE VXM_GIT_COMMIT
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET)
+endif()
+if(NOT "$ENV{GITHUB_HEAD_REF}" STREQUAL "")
+    set(VXM_GIT_BRANCH "$ENV{GITHUB_HEAD_REF}")
+elseif(NOT "$ENV{GITHUB_REF_NAME}" STREQUAL "")
+    set(VXM_GIT_BRANCH "$ENV{GITHUB_REF_NAME}")
+endif()
+if(VXM_GIT_COMMIT STREQUAL "" AND NOT "$ENV{GITHUB_SHA}" STREQUAL "")
+    string(SUBSTRING "$ENV{GITHUB_SHA}" 0 7 VXM_GIT_COMMIT)
+endif()
+if(VXM_GIT_BRANCH STREQUAL "")
+    set(VXM_GIT_BRANCH "Stable")
+endif()
+if(VXM_GIT_COMMIT STREQUAL "")
+    set(VXM_GIT_COMMIT "unknown")
+endif()
+
+target_compile_definitions(vxm-gui PRIVATE
+    VXM_VERSION="${PROJECT_VERSION}"
+    VXM_GIT_BRANCH="${VXM_GIT_BRANCH}"
+    VXM_GIT_COMMIT="${VXM_GIT_COMMIT}"
+)
+target_link_libraries(vxm-gui PRIVATE
+    MauiKit4
+    MauiKit4::FileBrowsing
+    PkgConfig::SPICE
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
+    Qt6::Network
+    Qt6::Concurrent
+    KF6::CoreAddons
+    KF6::I18n
+    KF6::I18nQml
+)
+
+install(TARGETS vxm vxm-gui
     RUNTIME DESTINATION bin
+)
+
+include(GNUInstallDirs)
+install(FILES vxm-gui.desktop
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/applications"
 )
 
 set(CPACK_PACKAGE_NAME "vxm")
@@ -42,9 +144,74 @@ set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Nitrux Hypervisor Orchestrator")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "uri_herrera@nxos.org")
 set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "clang, curl, nitrux-vfio-settings, ovmf, qemu-system-gui, qemu-system-x86, qemu-utils, swtpm")
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "clang, coreutils, curl, mauikit (>= 4.0.5), mauikit-filebrowsing (>= 4.0.5), qml6-module-qtcore, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, nitrux-vfio-settings, ovmf, qemu-system-gui, qemu-system-modules-spice, qemu-system-modules-opengl, qemu-system-x86, qemu-utils, swtpm, virt-viewer, pkexec")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 include(CPack)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(vxm-paths-test tests/MachinePathsTest.cpp src/MachinePaths.cpp src/UserPaths.cpp)
+    target_include_directories(vxm-paths-test PRIVATE src)
+    add_test(NAME vxm-machine-paths COMMAND vxm-paths-test)
+
+    add_executable(vxm-profiles-test
+        tests/MachineProfilesTest.cpp
+        src/ProfileManager.cpp
+        src/ImageTool.cpp
+        src/MachineOperations.cpp
+        src/MachinePaths.cpp
+        src/HardwareDetection.cpp
+        src/VirtualMachine.cpp
+        src/ResourceAllocation.cpp
+        src/DeviceManager.cpp
+        src/InputManager.cpp
+        src/QemuConfiguration.cpp
+        src/LaunchLog.cpp
+    )
+    target_include_directories(vxm-profiles-test PRIVATE src)
+    target_link_libraries(vxm-profiles-test PRIVATE Qt6::Core)
+    add_test(NAME vxm-machine-profiles COMMAND vxm-profiles-test)
+
+    add_executable(vxm-standard-test tests/StandardExecutionTest.cpp src/QemuConfiguration.cpp src/LaunchLog.cpp)
+    target_include_directories(vxm-standard-test PRIVATE src)
+    add_test(NAME vxm-standard-execution COMMAND vxm-standard-test)
+
+    add_executable(vxm-resources-test tests/ResourceAllocationTest.cpp src/ResourceAllocation.cpp)
+    target_include_directories(vxm-resources-test PRIVATE src)
+    add_test(NAME vxm-resource-allocation COMMAND vxm-resources-test)
+
+    add_executable(vxm-qemu-smoke-test tests/QemuSmokeTest.cpp src/QemuConfiguration.cpp src/QmpClient.cpp src/UserPaths.cpp)
+    target_include_directories(vxm-qemu-smoke-test PRIVATE src)
+    target_link_libraries(vxm-qemu-smoke-test PRIVATE Qt6::Core Qt6::Network)
+    add_test(NAME vxm-qemu-smoke COMMAND vxm-qemu-smoke-test)
+    set_tests_properties(vxm-qemu-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)
+
+    add_executable(vxm-console-smoke-test
+        tests/ConsoleSmokeTest.cpp src/gui/SpiceConsole.cpp src/gui/SpiceConsole.h
+        src/ProfileManager.cpp src/ImageTool.cpp src/HardwareDetection.cpp
+        src/MachinePaths.cpp src/QemuConfiguration.cpp src/QmpClient.cpp)
+    set_target_properties(vxm-console-smoke-test PROPERTIES AUTOMOC ON)
+    target_include_directories(vxm-console-smoke-test PRIVATE src)
+    target_link_libraries(vxm-console-smoke-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Network PkgConfig::SPICE)
+    add_test(NAME vxm-console-smoke COMMAND vxm-console-smoke-test)
+    set_tests_properties(vxm-console-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    add_executable(vxm-manager-test
+        tests/MachineManagerTest.cpp src/gui/MachineManager.cpp src/gui/MachineManager.h
+        src/ProfileManager.cpp src/ImageTool.cpp src/MachineOperations.cpp
+        src/HardwareDetection.cpp src/MachinePaths.cpp src/QmpClient.cpp)
+    set_target_properties(vxm-manager-test PROPERTIES AUTOMOC ON)
+    target_include_directories(vxm-manager-test PRIVATE src)
+    target_link_libraries(vxm-manager-test PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent)
+    add_test(NAME vxm-gui-manager COMMAND vxm-manager-test)
+
+    find_package(Threads REQUIRED)
+    add_executable(vxm-qmp-test tests/QmpClientTest.cpp src/QmpClient.cpp)
+    target_include_directories(vxm-qmp-test PRIVATE src)
+    target_link_libraries(vxm-qmp-test PRIVATE Qt6::Core Qt6::Network Threads::Threads)
+    add_test(NAME vxm-qmp-protocol COMMAND vxm-qmp-test)
+endif()
 
 if(NOT TARGET uninstall)
     configure_file(

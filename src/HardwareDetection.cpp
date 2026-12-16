@@ -2,6 +2,7 @@
 // Copyright 2026 Nitrux Latinoamericana S.C. <hello@nxos.org>
 
 #include "HardwareDetection.h"
+#include "MachinePaths.h"
 
 #include <fstream>
 #include <filesystem>
@@ -59,19 +60,7 @@ static bool isAudioClass(const fs::path &devicePath)
 // Helper: Get HOME directory safely
 static std::string getHomeDir()
 {
-    const char* home = std::getenv("HOME");
-    if (home && home[0] != '\0') {
-        return std::string(home);
-    }
-
-    // Fallback: try to get from /etc/passwd
-    uid_t uid = getuid();
-    struct passwd* pw = getpwuid(uid);
-    if (pw && pw->pw_dir) {
-        return std::string(pw->pw_dir);
-    }
-
-    return "/root"; // Last resort fallback
+    return userHomeDirectory().string();
 }
 
 // Helper to execute a command and capture output using fork/exec

@@ -3,6 +3,18 @@
 
 #include "ProfileManager.h"
 #include "HardwareDetection.h"
+#include "MachinePaths.h"
+#include "ImageTool.h"
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonArray>
+#include <set>
+#include <QSaveFile>
+#include <QUuid>
+#include <limits>
+#include <stdexcept>
 #include <fstream>
 #include <iostream>
 #include <sstream>
@@ -12,6 +24,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <cerrno>
+#include <sys/stat.h>
 
 namespace VxM
 {
@@ -74,15 +87,294 @@ static bool parseBool(const std::string& value)
     return lower == "true" || lower == "1" || lower == "yes" || lower == "on";
 }
 
-ProfileManager::ProfileManager()
+namespace {
+QJsonObject profileJson(const Profile &p)
 {
-    std::string home = getEffectiveHomeDir();
-    m_configPath = std::filesystem::path(home) / ".config" / "vxm" / "vxm.conf";
+    QJsonObject object {
+        {"schemaVersion", 1},
+        {"id", QString::fromStdString(p.id)},
+        {"name", QString::fromStdString(p.name)},
+        {"installationImage", QString::fromStdString(p.installationImage)},
+        {"configurationMode", p.overrideCpu ? "custom" : "automatic"},
+        {"graphicsMode", QString::fromStdString(p.graphicsMode)},
+        {"displayDevice", QString::fromStdString(p.displayDevice)},
+        {"diskDevice", QString::fromStdString(p.diskDevice)},
+        {"networkDevice", QString::fromStdString(p.networkDevice)},
+        {"diskSizeGiB", static_cast<qint64>(p.diskSizeGb)},
+        {"maxMemoryGiB", static_cast<qint64>(p.maxRam)},
+        {"gpuPci", QString::fromStdString(p.selectedGpuPci)},
+        {"macAddress", QString::fromStdString(p.macAddress)},
+        {"lookingGlassEnabled", p.lookingGlassEnabled},
+        {"ddc", QJsonObject {
+            {"enabled", p.ddcEnabled}, {"monitor", QString::fromStdString(p.ddcMonitor)},
+            {"hostInput", p.ddcHostInput}, {"guestInput", p.ddcGuestInput}
+        }}
+    };
+    QJsonArray forwards, disks;
+    for (const auto &forward : p.portForwards)
+        forwards.append(QJsonObject {{"protocol", QString::fromStdString(forward.protocol)},
+            {"hostPort", forward.hostPort}, {"guestPort", forward.guestPort}});
+    for (const auto &disk : p.additionalDisks) disks.append(QString::fromStdString(disk));
+    object.insert("networkMode", QString::fromStdString(p.networkMode));
+    object.insert("bridgeName", QString::fromStdString(p.bridgeName));
+    object.insert("portForwards", forwards);
+    object.insert("sharedDirectory", QString::fromStdString(p.sharedDirectory));
+    object.insert("clipboardEnabled", p.clipboardEnabled);
+    object.insert("fileTransferEnabled", p.fileTransferEnabled);
+    object.insert("usbRedirection", p.usbRedirection);
+    object.insert("acceleratedGraphics", p.acceleratedGraphics);
+    object.insert("renderNode", QString::fromStdString(p.renderNode));
+    object.insert("additionalDisks", disks);
+    if (p.overrideCpu) {
+        object.insert("cpuCores", p.cpuCores);
+        object.insert("memoryGiB", static_cast<qint64>(p.ramSize));
+    }
+    return object;
+}
+
+void validateRecord(const Profile &p)
+{
+    if (!validMachineId(p.id) || trim(p.name).empty() || p.name.find('\0') != std::string::npos
+        || (!p.installationImage.empty() && !std::filesystem::path(p.installationImage).is_absolute())
+        || p.diskSizeGb == 0 || p.diskSizeGb > static_cast<uint64_t>(std::numeric_limits<qint64>::max()) / (1ULL << 30)
+        || (p.graphicsMode != "standard" && p.graphicsMode != "passthrough")
+        || (p.displayDevice != "virtio" && p.displayDevice != "qxl" && p.displayDevice != "vga")
+        || (p.diskDevice != "sata" && p.diskDevice != "virtio")
+        || (p.networkDevice != "e1000e" && p.networkDevice != "virtio")
+        || p.overrideCpu != p.overrideRam
+        || (p.overrideCpu && (p.cpuCores < 1 || p.ramSize < 4
+            || p.ramSize > static_cast<uint64_t>(std::numeric_limits<qint64>::max()) / (1ULL << 30)))
+        || p.maxRam < 4 || p.maxRam > 256)
+        throw std::runtime_error("Invalid virtual machine configuration.");
+    const auto safe = [](const std::string &value) {
+        return !value.empty() && value.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.:") == std::string::npos;
+    };
+    if ((p.networkMode != "user" && p.networkMode != "bridge" && p.networkMode != "none")
+        || (p.networkMode == "bridge" && !safe(p.bridgeName))
+        || (!p.sharedDirectory.empty() && !std::filesystem::path(p.sharedDirectory).is_absolute())
+        || (p.acceleratedGraphics && (p.displayDevice != "virtio" || p.graphicsMode != "standard"
+            || !std::filesystem::path(p.renderNode).is_absolute())))
+        throw std::runtime_error("Invalid network, shared folder or graphics configuration.");
+    std::set<std::pair<std::string, uint16_t>> ports;
+    for (const auto &forward : p.portForwards) {
+        if ((forward.protocol != "tcp" && forward.protocol != "udp") || !forward.hostPort || !forward.guestPort
+            || !ports.insert({forward.protocol, forward.hostPort}).second)
+            throw std::runtime_error("Port forwards require unique TCP/UDP host ports and nonzero guest ports.");
+    }
+    std::set<std::string> disks;
+    for (const auto &disk : p.additionalDisks) {
+        if (!safe(disk) || disk == "." || disk == ".." || disk == "guest.img"
+            || disk.rfind("disk-", 0) != 0 || !disk.ends_with(".img") || !disks.insert(disk).second)
+            throw std::runtime_error("Invalid additional disk filename.");
+    }
+}
+
+void writeJson(const Profile &p, const std::filesystem::path &path)
+{
+    validateRecord(p);
+    QSaveFile file(QString::fromStdString(path.string()));
+    const QByteArray bytes = QJsonDocument(profileJson(p)).toJson();
+    if (!file.open(QIODevice::WriteOnly) || !file.setPermissions(QFile::ReadOwner | QFile::WriteOwner))
+        throw std::runtime_error("Could not open virtual machine configuration for saving: " + path.string());
+    // Privileged startup can save a MAC address; keep the profile readable by its owner.
+    struct stat directory {};
+    if (geteuid() == 0 && (stat(path.parent_path().c_str(), &directory) != 0
+        || fchown(file.handle(), directory.st_uid, directory.st_gid) != 0))
+        throw std::runtime_error("Could not preserve virtual machine configuration ownership.");
+    if (file.write(bytes) != bytes.size() || !file.commit())
+        throw std::runtime_error("Could not save virtual machine configuration: " + path.string());
+}
+}
+
+ProfileManager::ProfileManager(const std::string &machineId)
+    : m_machineId(machineId)
+{
+    if (machineId.empty()) {
+        m_configPath = std::filesystem::path(getEffectiveHomeDir()) / ".config" / "vxm" / "vxm.conf";
+    } else {
+        m_configPath = MachinePaths::forMachine(machineId).directory / "config.json";
+    }
+}
+
+void ProfileManager::validateResources(const Profile &p)
+{
+    if (!p.overrideCpu && !p.overrideRam)
+        return;
+    HardwareDetection hardware;
+    const auto cpu = hardware.detectCpuTopology();
+    const long threads = sysconf(_SC_NPROCESSORS_ONLN);
+    if (p.cpuCores < 1 || threads < 1 || cpu.threadsPerCore < 1
+        || static_cast<uint64_t>(p.cpuCores) * cpu.threadsPerCore > static_cast<uint64_t>(threads))
+        throw std::runtime_error("The requested CPU cores exceed the host's available cores.");
+    std::ifstream memory("/proc/meminfo");
+    std::string key, rest;
+    uint64_t totalKiB = 0;
+    while (memory >> key) {
+        if (key == "MemTotal:") {
+            memory >> totalKiB;
+            break;
+        }
+        std::getline(memory, rest);
+    }
+    const uint64_t totalGiB = totalKiB / (1024 * 1024);
+    if (p.ramSize < 4 || totalGiB <= 2 || p.ramSize > totalGiB - 2)
+        throw std::runtime_error("Guest memory must be at least 4 GiB and leave at least 2 GiB for the host.");
+}
+
+Profile ProfileManager::createMachine(const Profile &request, const std::filesystem::path &sourceDisk)
+{
+    Profile p = request;
+    p.id = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
+    p.name = trim(p.name);
+    const QFileInfo iso(QString::fromStdString(p.installationImage));
+    if (sourceDisk.empty() && (!iso.isFile() || !iso.isReadable()))
+        throw std::runtime_error("Select a readable installation image file.");
+    p.installationImage = iso.isFile() ? iso.canonicalFilePath().toStdString() : std::string();
+    QString sourceFormat;
+    if (!sourceDisk.empty()) {
+        if (!std::filesystem::is_regular_file(sourceDisk)) throw std::runtime_error("Select a disk image file.");
+        const auto info = QJsonDocument::fromJson(imageTool({"info", "--output=json", QString::fromStdString(sourceDisk.string())})).object();
+        sourceFormat = info.value("format").toString();
+        const auto bytes = info.value("virtual-size").toInteger();
+        if ((sourceFormat != "raw" && sourceFormat != "qcow2") || bytes <= 0
+            || info.contains("backing-filename") || info.value("encrypted").toBool())
+            throw std::runtime_error("Import requires a standalone, unencrypted raw or qcow2 image.");
+        p.diskSizeGb = static_cast<uint64_t>((bytes - 1) / (1LL << 30) + 1);
+    }
+    p.macAddress = HardwareDetection().generateMacAddress();
+    validateRecord(p);
+    validateResources(p);
+
+    const auto directory = MachinePaths::forMachine(p.id).directory;
+    std::filesystem::create_directories(directory.parent_path());
+    const auto staging = directory.parent_path() / (".creating-" + p.id);
+    if (!std::filesystem::create_directory(staging))
+        throw std::runtime_error("Could not create virtual machine directory.");
+    try {
+        std::filesystem::permissions(staging, std::filesystem::perms::owner_all);
+        std::filesystem::create_directory(staging / "tpm");
+        QFile disk(QString::fromStdString((staging / "guest.img").string()));
+        if (!disk.open(QIODevice::WriteOnly | QIODevice::NewOnly)
+            || !disk.setPermissions(QFile::ReadOwner | QFile::WriteOwner)
+            || !disk.resize(static_cast<qint64>(p.diskSizeGb * (1ULL << 30))))
+            throw std::runtime_error("Could not create virtual machine disk.");
+        disk.close();
+        if (!sourceDisk.empty()) {
+            std::filesystem::remove(staging / "guest.img");
+            imageTool({"convert", "-f", sourceFormat, "-O", "raw", QString::fromStdString(sourceDisk.string()),
+                QString::fromStdString((staging / "guest.img").string())});
+            // Round the disk capacity up to the GiB stored in the profile.
+            std::filesystem::resize_file(staging / "guest.img", p.diskSizeGb * (1ULL << 30));
+            std::filesystem::permissions(staging / "guest.img", std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
+        }
+        // UEFI variables are copied from the matching host firmware by init/start.
+        writeJson(p, staging / "config.json");
+        std::filesystem::rename(staging, directory);
+    } catch (...) {
+        std::filesystem::remove_all(staging);
+        throw;
+    }
+    return p;
+}
+
+void ProfileManager::writeRecord(const Profile &profile, const std::filesystem::path &path)
+{
+    writeJson(profile, path);
+}
+
+Profile ProfileManager::readBundle(const std::filesystem::path &directory)
+{
+    QFile file(QString::fromStdString((directory / "config.json").string()));
+    if (!file.open(QIODevice::ReadOnly)) throw std::runtime_error("The VM bundle has no readable configuration.");
+    const auto id = QJsonDocument::fromJson(file.readAll()).object().value("id").toString().toStdString();
+    ProfileManager manager(id);
+    if (!validMachineId(id)) throw std::runtime_error("Invalid VM bundle UUID.");
+    manager.m_configPath = directory / "config.json";
+    return manager.loadProfile();
+}
+
+std::vector<Profile> ProfileManager::listMachines()
+{
+    std::vector<Profile> result;
+    const auto directory = userHomeDirectory() / "VxM" / "machines";
+    if (!std::filesystem::exists(directory))
+        return result;
+    for (const auto &entry : std::filesystem::directory_iterator(directory)) {
+        const auto id = entry.path().filename().string();
+        if (!entry.is_symlink() && entry.is_directory() && validMachineId(id))
+            result.push_back(ProfileManager(id).loadProfile());
+    }
+    std::sort(result.begin(), result.end(), [](const Profile &a, const Profile &b) {
+        return a.name == b.name ? a.id < b.id : a.name < b.name;
+    });
+    return result;
 }
 
 Profile ProfileManager::loadProfile() const
 {
     Profile p;
+    if (!m_machineId.empty()) {
+        if (std::filesystem::is_symlink(m_configPath.parent_path()) || std::filesystem::is_symlink(m_configPath))
+            throw std::runtime_error("A virtual machine configuration cannot be a symbolic link.");
+        QFile file(QString::fromStdString(m_configPath.string()));
+        if (!file.open(QIODevice::ReadOnly))
+            throw std::runtime_error("Could not load virtual machine: " + m_machineId);
+        QJsonParseError error;
+        const auto document = QJsonDocument::fromJson(file.readAll(), &error);
+        const auto object = document.object();
+        if (error.error != QJsonParseError::NoError || !document.isObject()
+            || object.value("schemaVersion").toInt() != 1
+            || object.value("id").toString().toStdString() != m_machineId)
+            throw std::runtime_error("Invalid virtual machine configuration: " + m_machineId);
+        p.id = m_machineId;
+        p.name = object.value("name").toString().toStdString();
+        p.installationImage = object.value("installationImage").toString().toStdString();
+        const auto mode = object.value("configurationMode").toString();
+        if (mode != "automatic" && mode != "custom")
+            throw std::runtime_error("Invalid configuration mode: " + m_machineId);
+        p.overrideCpu = p.overrideRam = mode == "custom";
+        p.cpuCores = object.value("cpuCores").toInt();
+        p.ramSize = object.value("memoryGiB").toInteger();
+        p.diskSizeGb = object.value("diskSizeGiB").toInteger();
+        p.maxRam = object.value("maxMemoryGiB").toInteger();
+        p.graphicsMode = object.value("graphicsMode").toString().toStdString();
+        p.displayDevice = object.value("displayDevice").toString("virtio").toStdString();
+        p.diskDevice = object.value("diskDevice").toString("sata").toStdString();
+        p.networkDevice = object.value("networkDevice").toString("e1000e").toStdString();
+        p.networkMode = object.value("networkMode").toString("user").toStdString();
+        p.bridgeName = object.value("bridgeName").toString().toStdString();
+        for (const auto &entry : object.value("portForwards").toArray()) {
+            const auto forward = entry.toObject();
+            const int host = forward.value("hostPort").toInt(), guest = forward.value("guestPort").toInt();
+            if (host < 1 || host > 65535 || guest < 1 || guest > 65535)
+                throw std::runtime_error("Invalid forwarded port.");
+            p.portForwards.push_back({forward.value("protocol").toString().toStdString(),
+                static_cast<uint16_t>(host), static_cast<uint16_t>(guest)});
+        }
+        p.sharedDirectory = object.value("sharedDirectory").toString().toStdString();
+        p.clipboardEnabled = object.value("clipboardEnabled").toBool(true);
+        p.fileTransferEnabled = object.value("fileTransferEnabled").toBool(true);
+        p.usbRedirection = object.value("usbRedirection").toBool();
+        p.acceleratedGraphics = object.value("acceleratedGraphics").toBool();
+        p.renderNode = object.value("renderNode").toString("/dev/dri/renderD128").toStdString();
+        for (const auto &entry : object.value("additionalDisks").toArray())
+            p.additionalDisks.push_back(entry.toString().toStdString());
+        p.selectedGpuPci = object.value("gpuPci").toString().toStdString();
+        p.macAddress = object.value("macAddress").toString().toStdString();
+        p.lookingGlassEnabled = object.value("lookingGlassEnabled").toBool();
+        const auto ddc = object.value("ddc").toObject();
+        p.ddcEnabled = ddc.value("enabled").toBool();
+        p.ddcMonitor = ddc.value("monitor").toString().toStdString();
+        const auto hostInput = ddc.value("hostInput").toInt(-1);
+        const auto guestInput = ddc.value("guestInput").toInt(-1);
+        if (hostInput < 0 || hostInput > 255 || guestInput < 0 || guestInput > 255)
+            throw std::runtime_error("Invalid monitor configuration: " + m_machineId);
+        p.ddcHostInput = static_cast<uint8_t>(hostInput);
+        p.ddcGuestInput = static_cast<uint8_t>(guestInput);
+        validateRecord(p);
+        return p;
+    }
+    p.graphicsMode = "passthrough"; // Preserve the original VM's launch mode.
     if (!std::filesystem::exists(m_configPath)) {
         return p;
     }
@@ -118,7 +410,23 @@ Profile ProfileManager::loadProfile() const
             value = trim(value.substr(0, commentPos));
         }
 
-        if (key == "gpu") {
+        if (key == "graphics") {
+            if (value != "standard" && value != "passthrough")
+                throw std::runtime_error("Invalid graphics mode.");
+            p.graphicsMode = value;
+        } else if (key == "display_device") {
+            if (value != "virtio" && value != "qxl" && value != "vga")
+                throw std::runtime_error("Invalid display device.");
+            p.displayDevice = value;
+        } else if (key == "disk_device") {
+            if (value != "sata" && value != "virtio")
+                throw std::runtime_error("Invalid disk device.");
+            p.diskDevice = value;
+        } else if (key == "network_device") {
+            if (value != "e1000e" && value != "virtio")
+                throw std::runtime_error("Invalid network device.");
+            p.networkDevice = value;
+        } else if (key == "gpu") {
             p.selectedGpuPci = value;
         } else if (key == "mac") {
             p.macAddress = value;
@@ -153,6 +461,12 @@ Profile ProfileManager::loadProfile() const
 
 void ProfileManager::saveProfile(const Profile &profile)
 {
+    if (!m_machineId.empty()) {
+        if (profile.id != m_machineId)
+            throw std::runtime_error("A virtual machine UUID cannot be changed.");
+        writeJson(profile, m_configPath);
+        return;
+    }
     if (m_configPath.empty()) {
         std::cerr << "[Error] Config path is empty. Cannot save profile." << std::endl;
         return;
@@ -197,6 +511,10 @@ void ProfileManager::saveProfile(const Profile &profile)
     file << "# This file is automatically generated by VxM\n";
     file << "\n";
 
+    file << "graphics=" << profile.graphicsMode << "\n";
+    file << "display_device=" << profile.displayDevice << "\n";
+    file << "disk_device=" << profile.diskDevice << "\n";
+    file << "network_device=" << profile.networkDevice << "\n";
     if (!profile.selectedGpuPci.empty()) {
         file << "gpu=" << profile.selectedGpuPci << "\n";
     }

@@ -4,6 +4,9 @@
 #ifndef VIRTUALMACHINE_H
 #define VIRTUALMACHINE_H
 
+#include "MachinePaths.h"
+#include "ProfileManager.h"
+
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -16,7 +19,13 @@ namespace VxM
 class VirtualMachine
 {
 public:
-    VirtualMachine();
+    explicit VirtualMachine(const std::string &machineId = {});
+    bool prepareStart();
+    void startLogging();
+    void reserveResources();
+    bool usesPassthrough() const { return m_profile.graphicsMode == "passthrough"; }
+    const MachinePaths &paths() const { return m_paths; }
+    const std::string &machineId() const { return m_machineId; }
     ~VirtualMachine();
 
     /**
@@ -52,7 +61,8 @@ public:
     static void reset();
 
 private:
-    std::vector<std::string> buildQemuArgs() const;
+    void startStandard();
+    void executeQemu(const std::vector<std::string> &arguments);
 
     /**
      * @brief Validates that the GPU is in an isolated IOMMU group.
@@ -112,6 +122,14 @@ private:
      * @param path The file or directory path to fix ownership for.
      */
     void fixFileOwnership(const std::filesystem::path& path) const;
+
+    std::string m_machineId;
+    Profile m_profile;
+    MachinePaths m_paths;
+    int m_globalLockFd = -1;
+    uint64_t m_allocatedCores = 0;
+    uint64_t m_allocatedMemory = 0;
+    bool m_cleanupOwner = false;
 
     // Track bound devices and state for cleanup
     std::vector<std::string> m_boundDevices;

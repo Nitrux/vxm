@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/org/nitrux/vxm/src">
+        <file>main.qml</file>
+        <file>views/Sidebar.qml</file>
+        <file>widgets/NewVirtualMachineDialog.qml</file>
+        <file>views/sidebar/virtual_machines/VirtualMachinesPage.qml</file>
+    </qresource>
+</RCC>
