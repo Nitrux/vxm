@@ -1701,5 +1701,45 @@ TolkTolk records: [["0c967059d5d1823360cdc0f009f013e4758daf5bd81e69dc6231efdf38b
 TolkTolk records: [["71d6449c0087002e76893d20fcc879ff3c9b39454ab9130ac68e7d33e640729b", "contextual:d009e4012a1bf01c3a0c7bd7e9d3eb58ea9170ebced018cffc6c4f6e643edc13"]]</translatorcomment>
             <translation>创建快照以保存当前的虚拟机状态。</translation>
         </message>
+        <message>
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>关闭</translation>
+        </message>
+        <message>
+            <source>Delete</source>
+            <translation>删除</translation>
+        </message>
+        <message>
+            <source>Restore</source>
+            <translation>恢复</translation>
+        </message>
+        <message>
+            <source>Delete the selected VM, disk or snapshot and its stored data? This cannot be undone.</source>
+            <translation>删除所选虚拟机、磁盘或快照及其存储的数据？此操作无法撤销。</translation>
+        </message>
+        <message>
+            <source>Restore this snapshot? The VM's current disks, firmware, TPM and configuration will be replaced.</source>
+            <translation>恢复此快照？虚拟机当前的磁盘、固件、TPM 和配置将被替换。</translation>
+        </message>
+        <message>
+            <source>Snapshot Name</source>
+            <translation>快照名称</translation>
+        </message>
+        <message>
+            <source>Identify this saved VM state.</source>
+            <translation>为此保存的虚拟机状态命名。</translation>
+        </message>
+        <message>
+            <source>Enter a name</source>
+            <translation>输入名称</translation>
+        </message>
+        <message>
+            <source>Enter a name to continue.</source>
+            <translation>请输入名称以继续。</translation>
+        </message>
     </context>
 </TS>

@@ -50,6 +50,7 @@ Maui.InfoDialog
     Component.onCompleted:
     {
         const button = standardButton(Dialog.Apply)
+        standardButton(Dialog.Close).text = qsTranslate("main", "Close")
         button.text = Qt.binding(() => qsTranslate("main", "Create Snapshot"))
         button.enabled = Qt.binding(() => managementDialog.editable)
     }

@@ -1701,5 +1701,45 @@ TolkTolk records: [["56930a3f401f93941962ed1472619beb34277ead583ef989aa40ef80342
 TolkTolk records: [["b1cb8a57c60027e6ab4df92aac59410112258425af2080d75b6a5649822eeae7", "contextual:be1f0a23992f411b2cb4743c82f049fd112b7ed46e2e79917b910bc62c99c8b0"]]</translatorcomment>
             <translation>Erstellen Sie einen Snapshot, um den aktuellen Zustand der virtuellen Maschine zu speichern.</translation>
         </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Abbrechen</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Schließen</translation>
+        </message>
+        <message>
+            <source>Delete</source>
+            <translation>Löschen</translation>
+        </message>
+        <message>
+            <source>Restore</source>
+            <translation>Wiederherstellen</translation>
+        </message>
+        <message>
+            <source>Delete the selected VM, disk or snapshot and its stored data? This cannot be undone.</source>
+            <translation>Die ausgewählte VM, Festplatte oder Momentaufnahme und die gespeicherten Daten löschen? Diese Aktion kann nicht rückgängig gemacht werden.</translation>
+        </message>
+        <message>
+            <source>Restore this snapshot? The VM's current disks, firmware, TPM and configuration will be replaced.</source>
+            <translation>Diese Momentaufnahme wiederherstellen? Die aktuellen Festplatten, die Firmware, das TPM und die Konfiguration der VM werden ersetzt.</translation>
+        </message>
+        <message>
+            <source>Snapshot Name</source>
+            <translation>Name der Momentaufnahme</translation>
+        </message>
+        <message>
+            <source>Identify this saved VM state.</source>
+            <translation>Benennen Sie diesen gespeicherten VM-Zustand.</translation>
+        </message>
+        <message>
+            <source>Enter a name</source>
+            <translation>Namen eingeben</translation>
+        </message>
+        <message>
+            <source>Enter a name to continue.</source>
+            <translation>Geben Sie einen Namen ein, um fortzufahren.</translation>
+        </message>
     </context>
 </TS>

@@ -90,19 +90,19 @@ TolkTolk records: [["ed3c891ee31a00fdb95359ac52cb2774a055cb20a039b38faf849bbe149
             <source>%1 h %2 min</source>
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["4505711ca5463513dbca8b37d56af04e6bea827d3f6d59ac004e1b4d64a7321c", "contextual:2aefbc3ddee7fa9682b3d22d84c1a3b17350ded7714508fbc00aad231425c8f6"]]</translatorcomment>
-            <translation>"%1 hora %2 minutos"</translation>
+            <translation>%1 h %2 min</translation>
         </message>
         <message>
             <source>%1 min</source>
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["84c60741914b243ebcfda81745a0bf1a397f964309ff4086e53990bfd52689a6", "contextual:6a949ba0354b4afac35ff7b211712a43b51c297b6c7ca19180be541787846b42"]]</translatorcomment>
-            <translation>%1 1 min</translation>
+            <translation>%1 min</translation>
         </message>
         <message>
             <source>%1 s</source>
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["c49236b2eeb2435a61debf2ef0ecec9b44f3acb6fc1e6ac0543d0cd709853331", "contextual:6a949ba0354b4afac35ff7b211712a43b51c297b6c7ca19180be541787846b42"]]</translatorcomment>
-            <translation>„%1 s“</translation>
+            <translation>%1 s</translation>
         </message>
         <message>
             <source>Statistics Unavailable</source>
@@ -354,7 +354,7 @@ TolkTolk records: [["78fbefe74df581a52c0ac33fb42aa618d606998bfa371be3a46a3abb66b
             <source>Standard display</source>
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["4b81fedb0b8d0e3e670c956fdb1ea39dcc749b352d728a8247f218589a60ca7f", "contextual:5fb6a1b2f78863aa7ead59f9e630f33ba9ff47cd88dead54541c125aea98ec72"]]</translatorcomment>
-            <translation>pantalla estándar</translation>
+            <translation>Pantalla estándar</translation>
         </message>
         <message>
             <source>Display Preview</source>
@@ -474,7 +474,7 @@ TolkTolk records: [["236b669ad94c8c9587fdf9468d59bf51895d0ef41905530b74393d0de6d
             <source>Virtual display or dedicated GPU.</source>
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["c6a388c1377f54e12c7d1fb291e34d531962001b2c5e44663e029cf4afaeea1a", "contextual:6093171315cb9c6af2280921225da2a85237575c17719274bad963342305211d"]]</translatorcomment>
-            <translation>pantalla virtual o GPU dedicada.</translation>
+            <translation>Pantalla virtual o GPU dedicada.</translation>
         </message>
         <message>
             <source>Graphics device presented to the guest.</source>
@@ -528,7 +528,7 @@ TolkTolk records: [["546d48ad09c3b3821035361132a30c064b42ec9ece8b6fc00284f7de19f
             <source>Export</source>
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["3664895579f0a7e68c4aa09c91316e20239bc74499010e6423ece40cad7c28f7", "contextual:bab9a7dcadf2e8d0e523469acfe2ff08e9d990a80715ae6f8d9ebc4e0634e3f8"]]</translatorcomment>
-            <translation>Export</translation>
+            <translation>Exportar</translation>
         </message>
     </context>
     <context>
@@ -645,7 +645,7 @@ TolkTolk records: [["3f3a9f9e67b32cf941be8721ab3f1b2a25e389479c22cf509e1b78a9e61
             <source>Standard display</source>
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["4b81fedb0b8d0e3e670c956fdb1ea39dcc749b352d728a8247f218589a60ca7f", "contextual:5f7dd99199d3614459234c280db9749a83be514f8d7858b5d1ab1596955aa2cb"]]</translatorcomment>
-            <translation>pantalla estándar</translation>
+            <translation>Pantalla estándar</translation>
         </message>
         <message>
             <source>GPU passthrough</source>
@@ -954,7 +954,7 @@ TolkTolk records: [["4987ed3a50cb2a12986294569480d459a110eecd93bf2b606075c264557
             <source>Standard display</source>
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["4b81fedb0b8d0e3e670c956fdb1ea39dcc749b352d728a8247f218589a60ca7f", "contextual:357e1a2d775924577ee30a309851fafaab52619c72800e65ae1daee5b2cfe140"]]</translatorcomment>
-            <translation>pantalla estándar</translation>
+            <translation>Pantalla estándar</translation>
         </message>
         <message>
             <source>GPU passthrough</source>
@@ -1700,6 +1700,46 @@ TolkTolk records: [["67613f5d3d7b088d455420dbdf49ded1ec3fdf1e66f067ee03b7aed6602
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["ac94ef2f8eeee9ba148ace799f10e338e90cbcbd0f8b39c8a93bbede3907beb4", "contextual:b9f9d60a0b5ec50b91927978931ccc59c20a253370880d6502f162169030e4a9"]]</translatorcomment>
             <translation>Cree una instantánea para guardar el estado actual de la máquina virtual.</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Cancelar</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Cerrar</translation>
+        </message>
+        <message>
+            <source>Delete</source>
+            <translation>Borrar</translation>
+        </message>
+        <message>
+            <source>Restore</source>
+            <translation>Restaurar</translation>
+        </message>
+        <message>
+            <source>Delete the selected VM, disk or snapshot and its stored data? This cannot be undone.</source>
+            <translation>¿Borrar la máquina virtual, el disco o la instantánea seleccionados y sus datos almacenados? Esta acción no se puede deshacer.</translation>
+        </message>
+        <message>
+            <source>Restore this snapshot? The VM's current disks, firmware, TPM and configuration will be replaced.</source>
+            <translation>¿Restaurar esta instantánea? Se reemplazarán los discos, el firmware, el TPM y la configuración actuales de la máquina virtual.</translation>
+        </message>
+        <message>
+            <source>Snapshot Name</source>
+            <translation>Nombre de la instantánea</translation>
+        </message>
+        <message>
+            <source>Identify this saved VM state.</source>
+            <translation>Identifique este estado guardado de la máquina virtual.</translation>
+        </message>
+        <message>
+            <source>Enter a name</source>
+            <translation>Introduzca un nombre</translation>
+        </message>
+        <message>
+            <source>Enter a name to continue.</source>
+            <translation>Introduzca un nombre para continuar.</translation>
         </message>
     </context>
 </TS>

@@ -1701,5 +1701,45 @@ TolkTolk records: [["a327b8db8539474dc18df5439448e21989951548f300b270de4b4ff4096
 TolkTolk records: [["cc36a5e11cffe1d9fc4a048b94dbad2aaa5a8fe586d4320bcfca4469c172332e", "contextual:a9af21fbb0b47719969f846a6d05349c0864205c4036c72d743fd068b06fc266"]]</translatorcomment>
             <translation>Crie um snapshot para salvar o estado atual da máquina virtual.</translation>
         </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Cancelar</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Fechar</translation>
+        </message>
+        <message>
+            <source>Delete</source>
+            <translation>Excluir</translation>
+        </message>
+        <message>
+            <source>Restore</source>
+            <translation>Restaurar</translation>
+        </message>
+        <message>
+            <source>Delete the selected VM, disk or snapshot and its stored data? This cannot be undone.</source>
+            <translation>Excluir a máquina virtual, o disco ou o instantâneo selecionado e os dados armazenados? Esta ação não pode ser desfeita.</translation>
+        </message>
+        <message>
+            <source>Restore this snapshot? The VM's current disks, firmware, TPM and configuration will be replaced.</source>
+            <translation>Restaurar este instantâneo? Os discos, o firmware, o TPM e a configuração atuais da máquina virtual serão substituídos.</translation>
+        </message>
+        <message>
+            <source>Snapshot Name</source>
+            <translation>Nome do instantâneo</translation>
+        </message>
+        <message>
+            <source>Identify this saved VM state.</source>
+            <translation>Identifique este estado salvo da máquina virtual.</translation>
+        </message>
+        <message>
+            <source>Enter a name</source>
+            <translation>Digite um nome</translation>
+        </message>
+        <message>
+            <source>Enter a name to continue.</source>
+            <translation>Digite um nome para continuar.</translation>
+        </message>
     </context>
 </TS>
