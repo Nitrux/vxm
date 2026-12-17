@@ -32,7 +32,7 @@ std::filesystem::path runtimeRoot() { return testRoot / "runtime"; }
 }
 // Observe the real QEMU channels without depending on SpiceConsole's private session.
 struct AudioChannels {
-    SpiceChannel *playback = nullptr, *record = nullptr;
+    SpiceChannel *playback = nullptr, *record = nullptr, *display = nullptr;
     guint signal;
     gulong hook;
     AudioChannels() {
@@ -43,6 +43,7 @@ struct AudioChannels {
             auto *channel = SPICE_CHANNEL(g_value_get_object(&values[1]));
             if (SPICE_IS_PLAYBACK_CHANNEL(channel)) g_set_object(&self->playback, channel);
             if (SPICE_IS_RECORD_CHANNEL(channel)) g_set_object(&self->record, channel);
+            if (SPICE_IS_DISPLAY_CHANNEL(channel)) g_set_object(&self->display, channel);
             return TRUE;
         }, this, nullptr);
         g_type_class_unref(type);
@@ -51,6 +52,7 @@ struct AudioChannels {
         g_signal_remove_emission_hook(signal, hook);
         g_clear_object(&playback);
         g_clear_object(&record);
+        g_clear_object(&display);
     }
 };
 static void require(bool value, const char *message) { if (!value) throw std::runtime_error(message); }
@@ -178,6 +180,31 @@ int main(int argc, char **argv)
         for (int y = 0; y < displaySize.height(); y += std::max(1, displaySize.height() / 64))
             for (int x = 0; x < displaySize.width(); x += std::max(1, displaySize.width() / 64))
                 require(image.pixelColor(left + x, top + y).alpha() == 255, "Guest framebuffer contains transparent pixels");
+        VxM::QmpClient::execute(paths.qmpSocket, "stop");
+        require(until([&] { window.update(); window.grabWindow(); return console.presentationStatistics().value("frameCopies").toULongLong() > 0; }),
+            "Presentation counters did not record frame copies");
+        QCoreApplication::processEvents(); window.grabWindow();
+        const auto beforeDamage = console.presentationStatistics();
+        const auto guest = console.guestSize();
+        require(audioChannels.display != nullptr, "Display channel is missing");
+        // Two distant updates must remain disjoint and coalesce before the next Qt frame.
+        g_signal_emit_by_name(audioChannels.display, "display-invalidate", 0, 0, 2, 2);
+        g_signal_emit_by_name(audioChannels.display, "display-invalidate", guest.width() - 2, guest.height() - 2, 2, 2);
+        require(until([&] {
+            window.update(); window.grabWindow();
+            return console.presentationStatistics().value("frameCopies").toULongLong() > beforeDamage.value("frameCopies").toULongLong();
+        }), "Damage did not schedule presentation without a polling timer");
+        const auto afterDamage = console.presentationStatistics();
+        require(afterDamage.value("copiedPixels").toULongLong() - beforeDamage.value("copiedPixels").toULongLong() == 8,
+            "Disjoint damage copied the intervening framebuffer");
+        require(afterDamage.value("frameCopies").toULongLong() - beforeDamage.value("frameCopies").toULongLong() == 1,
+            "A burst of invalidations produced redundant frame copies");
+        if (window.rhi()) {
+            require(afterDamage.value("textureAllocations") == beforeDamage.value("textureAllocations"), "An update recreated the display texture");
+            require(afterDamage.value("uploadedPixels").toULongLong() - beforeDamage.value("uploadedPixels").toULongLong() == 8,
+                "Partial texture upload included unchanged pixels");
+        }
+        VxM::QmpClient::execute(paths.qmpSocket, "cont");
         SpiceConsole preview(window.contentItem());
         preview.setPreview(true);
         preview.setSize(window.size() / 2);

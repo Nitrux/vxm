@@ -50,6 +50,9 @@ find_package(ECM 6.13.0 REQUIRED NO_MODULE)
 list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 
 find_package(Qt6 6.9 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Network Concurrent)
+if(NOT TARGET Qt6::GuiPrivate)
+    find_package(Qt6 6.9 REQUIRED COMPONENTS GuiPrivate)
+endif()
 find_package(KF6 6.13.0 REQUIRED COMPONENTS CoreAddons I18n)
 find_package(MauiKit4 4.0.5 REQUIRED COMPONENTS FileBrowsing TextEditor)
 find_package(PkgConfig REQUIRED)
@@ -120,6 +123,7 @@ target_link_libraries(vxm-gui PRIVATE
     PkgConfig::SPICE
     PkgConfig::GSTREAMER
     PkgConfig::EGL
+    Qt6::GuiPrivate
     Qt6::Core
     Qt6::Gui
     Qt6::Qml
@@ -199,16 +203,33 @@ if(BUILD_TESTING)
     add_test(NAME vxm-arm-smoke COMMAND vxm-qemu-smoke-test)
     set_tests_properties(vxm-arm-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 ENVIRONMENT "VXM_TEST_ARCHITECTURE=aarch64")
 
+    add_executable(vxm-glib-bridge-test tests/GlibEventBridgeTest.cpp)
+    target_include_directories(vxm-glib-bridge-test PRIVATE src)
+    target_link_libraries(vxm-glib-bridge-test PRIVATE Qt6::Core PkgConfig::SPICE)
+    add_test(NAME vxm-glib-bridge COMMAND vxm-glib-bridge-test)
+    add_test(NAME vxm-glib-bridge-fallback COMMAND vxm-glib-bridge-test)
+    set_tests_properties(vxm-glib-bridge-fallback PROPERTIES ENVIRONMENT "QT_NO_GLIB=1")
+
+    add_executable(vxm-framebuffer-test tests/FramebufferTextureTest.cpp)
+    target_include_directories(vxm-framebuffer-test PRIVATE src)
+    target_link_libraries(vxm-framebuffer-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::GuiPrivate)
+    add_test(NAME vxm-framebuffer-texture COMMAND vxm-framebuffer-test)
+    set_tests_properties(vxm-framebuffer-texture PROPERTIES SKIP_RETURN_CODE 77)
+
     add_executable(vxm-console-smoke-test
         tests/ConsoleSmokeTest.cpp src/gui/SpiceConsole.cpp src/gui/SpiceConsole.h
         src/backend/machines/ProfileManager.cpp src/backend/storage/ImageTool.cpp src/backend/hardware/HardwareDetection.cpp
         src/backend/paths/MachinePaths.cpp src/backend/qemu/QemuConfiguration.cpp src/backend/qemu/QmpClient.cpp)
     set_target_properties(vxm-console-smoke-test PROPERTIES AUTOMOC ON)
     target_include_directories(vxm-console-smoke-test PRIVATE src)
-    target_link_libraries(vxm-console-smoke-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Network Qt6::Concurrent PkgConfig::SPICE PkgConfig::GSTREAMER PkgConfig::EGL)
+    target_link_libraries(vxm-console-smoke-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Network Qt6::Concurrent Qt6::GuiPrivate PkgConfig::SPICE PkgConfig::GSTREAMER PkgConfig::EGL)
     add_test(NAME vxm-console-smoke COMMAND vxm-console-smoke-test)
     set_tests_properties(vxm-console-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    add_test(NAME vxm-console-no-glib COMMAND vxm-console-smoke-test)
+    set_tests_properties(vxm-console-no-glib PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;QT_NO_GLIB=1")
 
     add_executable(vxm-manager-test
         tests/MachineManagerTest.cpp src/gui/MachineManager.cpp src/gui/MachineManager.h

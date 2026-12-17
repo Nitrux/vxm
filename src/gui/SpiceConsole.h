@@ -28,6 +28,7 @@ public:
     QVariantList usbDevices() const;
     QString displayTransport() const;
     QString hostRenderer() const;
+    Q_INVOKABLE QVariantMap presentationStatistics();
     Q_INVOKABLE void reconnect();
     Q_INVOKABLE void sendFiles(const QList<QUrl> &files);
     Q_INVOKABLE void sendCtrlAltDelete();
@@ -44,6 +45,7 @@ signals:
     void errorOccurred(const QString &message);
     void transferProgress(qreal fraction);
 protected:
+    void updatePolish() override;
     QSGNode *updatePaintNode(QSGNode *node, UpdatePaintNodeData *) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;

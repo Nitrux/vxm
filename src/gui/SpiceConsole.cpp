@@ -4,6 +4,11 @@
 #include <spice/vd_agent.h>
 #include <gst/gst.h>
 #include "SpiceConsole.h"
+#include "FramebufferTexture.h"
+#include "GlibEventBridge.h"
+#include <QRegion>
+#include <QThread>
+#include <ctime>
 #include "backend/machines/ProfileManager.h"
 #include "backend/qemu/QmpClient.h"
 #include <QClipboard>
@@ -47,13 +52,14 @@ struct FrameNode : QSGSimpleTextureNode {
     quint64 serial = 0;
     std::shared_ptr<DmaFrame> scanout;
     QSGTexture *ownedTexture = nullptr;
+    FramebufferTexture *framebufferTexture = nullptr;
     GLuint glTexture = 0;
     EGLDisplay display = EGL_NO_DISPLAY;
     EGLImageKHR image = EGL_NO_IMAGE_KHR;
     ~FrameNode() override { clear(); }
     void clear() {
         delete ownedTexture;
-        ownedTexture = nullptr;
+        ownedTexture = nullptr; framebufferTexture = nullptr;
         if (glTexture && QOpenGLContext::currentContext())
             QOpenGLContext::currentContext()->extraFunctions()->glDeleteTextures(1, &glTexture);
         if (image != EGL_NO_IMAGE_KHR) {
@@ -125,7 +131,11 @@ struct SpiceConsole::Session {
     SpiceUsbDeviceManager *usb = nullptr;
     GPtrArray *devices = nullptr;
     QImage surface, frame;
-    QRect dirty;
+    QRegion dirty, uploadDamage;
+    std::shared_ptr<PresentationCounters> counters = std::make_shared<PresentationCounters>();
+    QElapsedTimer statisticsClock;
+    std::clock_t lastCpu = std::clock();
+    quint64 lastPresented = 0;
     std::shared_ptr<DmaFrame> scanout;
     quint64 frameSerial = 0, connectionSerial = 0;
     bool glCapable = false, glRejected = false, pendingGlDraw = false;
@@ -138,17 +148,11 @@ struct SpiceConsole::Session {
     GCancellable *transfers = nullptr;
     bool preview = false;
     QElapsedTimer frameRefresh;
-    QTimer pump, resize, previewTimer;
+    QTimer resize, previewTimer;
     explicit Session(SpiceConsole *owner) : view(owner) {
         previewTimer.setInterval(1000);
         QObject::connect(&previewTimer, &QTimer::timeout, view, [this] { refreshPreview(); });
-        pump.setInterval(16);
-        QObject::connect(&pump, &QTimer::timeout, view, [this] {
-            // Bound work per tick so a busy guest cannot starve the Qt event loop.
-            for (int count = 0; count < 64 && g_main_context_pending(nullptr); ++count)
-                g_main_context_iteration(nullptr, false);
-            refreshFrame();
-        });
+        statisticsClock.start();
         resize.setSingleShot(true);
         resize.setInterval(250);
         QObject::connect(&resize, &QTimer::timeout, view, [this] {
@@ -160,7 +164,7 @@ struct SpiceConsole::Session {
     }
     ~Session() { close(); }
     void close() {
-        pump.stop(); resize.stop(); previewTimer.stop();
+        resize.stop(); previewTimer.stop();
         if (interactiveConsoles.value(id) == view) interactiveConsoles.remove(id);
         if (previewConsoles.value(id) == view) previewConsoles.remove(id);
         frameRefresh.invalidate();
@@ -180,7 +184,7 @@ struct SpiceConsole::Session {
             g_object_unref(session);
         }
         session = nullptr; main = nullptr; display = nullptr; inputs = nullptr; usb = nullptr;
-        surface = {}; frame = {}; dirty = {}; connected = agent = false;
+        surface = {}; frame = {}; dirty = {}; uploadDamage = {}; connected = agent = false;
         emit view->integrationChanged(); emit view->guestSizeChanged(); emit view->renderingChanged(); view->update();
     }
     void refreshPreview() {
@@ -194,14 +198,17 @@ struct SpiceConsole::Session {
                 return;
             }
             scanout.reset();
+            source->d->refreshFrame(); // Keep passive previews current while the viewer is hidden.
             if (source->d->frame.isNull()) return;
             const auto size = view->size().toSize();
             frame = size.isEmpty() ? source->d->frame.copy()
                 : source->d->frame.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            uploadDamage = frame.rect();
             ++frameSerial;
             emit view->guestSizeChanged();
             view->update();
         } else if (!session) view->reconnect();
+        else refreshFrame();
     }
     QRectF target() const {
         const auto guest = view->guestSize();
@@ -214,21 +221,28 @@ struct SpiceConsole::Session {
         if (preview && !frame.isNull() && frameRefresh.isValid() && frameRefresh.elapsed() < previewTimer.interval()) return;
         if (frame.size() != surface.size()) {
             frame = QImage(surface.size(), QImage::Format_RGB32);
+            uploadDamage = {};
             dirty = surface.rect();
         }
         const auto region = dirty.intersected(surface.rect());
         dirty = {};
         if (region.isEmpty()) return;
-        // Copy each changed row once; Qt uploads the owned image directly to a scene-graph texture.
-        const auto pixels = surface.format() == QImage::Format_RGB32 ? surface
-            : surface.convertToFormat(QImage::Format_RGB32);
-        for (int row = region.top(); row <= region.bottom(); ++row) {
-            const auto *source = reinterpret_cast<const QRgb *>(pixels.constScanLine(row)) + region.x();
-            auto *target = reinterpret_cast<QRgb *>(frame.scanLine(row)) + region.x();
-            // SPICE xRGB leaves the high byte undefined. The scene graph must receive
-            // opaque pixels even when that unused byte is zero in the guest buffer.
-            std::transform(source, source + region.width(), target, [](QRgb pixel) { return pixel | 0xff000000u; });
+        QElapsedTimer timer; timer.start();
+        // Preserve disjoint damage and normalize xRGB's unused high byte to opaque.
+        for (const auto &rect : region) {
+            const auto converted = surface.format() == QImage::Format_RGB32 ? QImage()
+                : surface.copy(rect).convertToFormat(QImage::Format_RGB32);
+            for (int row = rect.top(); row <= rect.bottom(); ++row) {
+                const auto *source = converted.isNull()
+                    ? reinterpret_cast<const QRgb *>(surface.constScanLine(row)) + rect.x()
+                    : reinterpret_cast<const QRgb *>(converted.constScanLine(row - rect.y()));
+                auto *target = reinterpret_cast<QRgb *>(frame.scanLine(row)) + rect.x();
+                std::transform(source, source + rect.width(), target, [](QRgb pixel) { return pixel | 0xff000000u; });
+            }
+            counters->copiedPixels += quint64(rect.width()) * rect.height();
         }
+        counters->copyNs += timer.nsecsElapsed(); ++counters->copies;
+        uploadDamage |= region;
         ++frameSerial;
         if (preview) frameRefresh.start();
         view->update();
@@ -356,11 +370,13 @@ struct SpiceConsole::Session {
                 s->refreshFrame(); emit s->view->guestSizeChanged(); s->resize.start();
             }), self);
             g_signal_connect(channel, "display-primary-destroy", G_CALLBACK(+[](SpiceDisplayChannel *, gpointer data) {
-                auto *s = static_cast<Session *>(data); s->surface = {}; s->frame = {}; s->dirty = {}; emit s->view->guestSizeChanged(); s->view->update();
+                auto *s = static_cast<Session *>(data); s->surface = {}; s->frame = {}; s->dirty = {}; s->uploadDamage = {}; emit s->view->guestSizeChanged(); s->view->update();
             }), self);
             g_signal_connect(channel, "display-invalidate", G_CALLBACK(+[](SpiceDisplayChannel *, gint x, gint y, gint width, gint height, gpointer data) {
                 auto *s = static_cast<Session *>(data);
-                s->dirty = s->dirty.united(QRect(x, y, width, height).intersected(s->surface.rect()));
+                s->dirty |= QRect(x, y, width, height).intersected(s->surface.rect());
+                ++s->counters->invalidations;
+                s->view->polish(); s->view->update();
             }), self);
         } else if (SPICE_IS_INPUTS_CHANNEL(channel)) self->inputs = SPICE_INPUTS_CHANNEL(channel);
         spice_channel_connect(channel);
@@ -369,6 +385,7 @@ struct SpiceConsole::Session {
 
 SpiceConsole::SpiceConsole(QQuickItem *parent) : QQuickItem(parent), d(std::make_unique<Session>(this))
 {
+    GlibEventBridge::ensure();
     setFlag(ItemHasContents, true);
     connect(this, &QQuickItem::windowChanged, this, &SpiceConsole::configureWindow);
     if (window()) configureWindow(window());
@@ -448,7 +465,7 @@ void SpiceConsole::reconnect()
         g_signal_connect(d->session, "channel-destroy", G_CALLBACK(+[](SpiceSession *, SpiceChannel *channel, gpointer data) {
             auto *s = static_cast<Session *>(data);
             if (channel == reinterpret_cast<SpiceChannel *>(s->main)) { s->notifyDisconnected(); s->main = nullptr; s->agent = s->connected = false; }
-            if (channel == reinterpret_cast<SpiceChannel *>(s->display)) { s->notifyDisconnected(); s->display = nullptr; s->surface = {}; s->frame = {}; s->dirty = {}; emit s->view->guestSizeChanged(); s->view->update(); }
+            if (channel == reinterpret_cast<SpiceChannel *>(s->display)) { s->notifyDisconnected(); s->display = nullptr; s->surface = {}; s->frame = {}; s->dirty = {}; s->uploadDamage = {}; emit s->view->guestSizeChanged(); s->view->update(); }
             if (channel == reinterpret_cast<SpiceChannel *>(s->inputs)) { s->inputs = nullptr; s->keys.clear(); s->buttons = 0; }
             emit s->view->integrationChanged();
         }), d.get());
@@ -470,12 +487,15 @@ void SpiceConsole::reconnect()
             emit errorOccurred(tr("Could not start the SPICE connection."));
             d->notifyDisconnected();
         }
-        d->pump.start();
     } catch (const std::exception &error) { emit errorOccurred(QString::fromUtf8(error.what())); }
 }
 void SpiceConsole::configureWindow(QQuickWindow *window)
 {
     if (!window) return;
+    const auto counters = d->counters;
+    connect(window, &QQuickWindow::frameSwapped, this, [counters] {
+        if (counters->awaitingPresentation.exchange(false)) ++counters->presented;
+    }, Qt::DirectConnection);
     const QPointer<SpiceConsole> guard(this);
     const auto probe = [guard] {
         auto *context = QOpenGLContext::currentContext();
@@ -531,16 +551,63 @@ QSGNode *SpiceConsole::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
             }), QQuickWindow::AfterRenderingStage);
         }
     } else if (node->serial != d->frameSerial || !node->texture()) {
-        node->clear();
-        node->ownedTexture = window()->createTextureFromImage(d->frame, QQuickWindow::TextureIsOpaque);
-        if (!node->ownedTexture) { delete node; return nullptr; }
-        node->setTexture(node->ownedTexture);
+        if (auto *rhi = window()->rhi()) {
+            bool allocated = false;
+            if (!node->framebufferTexture || node->framebufferTexture->textureSize() != d->frame.size()) {
+                node->clear();
+                node->framebufferTexture = new FramebufferTexture(rhi, d->frame.size(), d->counters);
+                node->ownedTexture = node->framebufferTexture;
+                if (!node->framebufferTexture->valid()) { delete node; return nullptr; }
+                node->setTexture(node->ownedTexture);
+                allocated = true;
+            }
+            node->framebufferTexture->updateImage(d->frame, allocated ? QRegion(d->frame.rect()) : d->uploadDamage);
+        } else {
+            // The software scene graph exposes no mutable public texture API.
+            QElapsedTimer timer; timer.start();
+            node->clear();
+            node->ownedTexture = window()->createTextureFromImage(d->frame, QQuickWindow::TextureIsOpaque);
+            if (!node->ownedTexture) { delete node; return nullptr; }
+            node->setTexture(node->ownedTexture);
+            ++d->counters->allocations; ++d->counters->uploads;
+            d->counters->uploadNs += timer.nsecsElapsed();
+            d->counters->uploadedPixels += quint64(d->frame.width()) * d->frame.height();
+        }
+        d->uploadDamage = {};
+        node->markDirty(QSGNode::DirtyMaterial);
         node->setTextureCoordinatesTransform(QSGSimpleTextureNode::NoTransform);
+        d->counters->awaitingPresentation = true;
     }
     node->serial = d->frameSerial;
     node->setFiltering(QSGTexture::Linear);
     node->setRect(d->target());
     return node;
+}
+void SpiceConsole::updatePolish() { d->refreshFrame(); }
+QVariantMap SpiceConsole::presentationStatistics()
+{
+    const auto &c = *d->counters;
+    const auto elapsed = d->statisticsClock.nsecsElapsed();
+    const auto cpu = std::clock();
+    const auto frames = c.presented.load();
+    const double seconds = double(elapsed) / 1e9;
+    const double cpuPercent = seconds > 0 ? 100.0 * double(cpu - d->lastCpu) / CLOCKS_PER_SEC
+        / seconds / std::max(1, QThread::idealThreadCount()) : 0;
+    QVariantMap result {
+        {"framesPerSecond", seconds > 0 ? double(frames - d->lastPresented) / seconds : 0},
+        {"cpuPercent", std::clamp(cpuPercent, 0.0, 100.0)},
+        {"copyMilliseconds", c.copies ? double(c.copyNs) / double(c.copies) / 1e6 : 0},
+        {"uploadSubmitMilliseconds", c.uploads ? double(c.uploadNs) / double(c.uploads) / 1e6 : 0},
+        {"frameCopies", QVariant::fromValue<qulonglong>(c.copies)},
+        {"textureUploads", QVariant::fromValue<qulonglong>(c.uploads)},
+        {"textureAllocations", QVariant::fromValue<qulonglong>(c.allocations)},
+        {"copiedPixels", QVariant::fromValue<qulonglong>(c.copiedPixels)},
+        {"uploadedPixels", QVariant::fromValue<qulonglong>(c.uploadedPixels)},
+        {"damageEvents", QVariant::fromValue<qulonglong>(c.invalidations)},
+        {"presentedFrames", QVariant::fromValue<qulonglong>(frames)}
+    };
+    d->statisticsClock.restart(); d->lastCpu = cpu; d->lastPresented = frames;
+    return result;
 }
 void SpiceConsole::geometryChange(const QRectF &now, const QRectF &previous) {
     QQuickItem::geometryChange(now, previous); if (d) d->resize.start();
