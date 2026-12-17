@@ -152,7 +152,7 @@ set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Nitrux Hypervisor Orchestrator")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "uri_herrera@nxos.org")
 set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "clang, coreutils, curl, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-pulseaudio, mauikit (>= 4.0.5), mauikit-filebrowsing (>= 4.0.5), mauikit-texteditor (>= 4.0.5), qml6-module-qtcore, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, nitrux-vfio-settings, ovmf, qemu-system-gui, qemu-system-modules-spice, qemu-system-modules-opengl, qemu-system-x86, qemu-utils, swtpm, virt-viewer, pkexec, pciutils, python3-virt-firmware, openssl")
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "clang, coreutils, curl, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-pulseaudio, mauikit (>= 4.0.5), mauikit-filebrowsing (>= 4.0.5), mauikit-texteditor (>= 4.0.5), qml6-module-qtcore, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, nitrux-vfio-settings, ovmf, qemu-efi-aarch64, qemu-system-gui, qemu-system-modules-spice, qemu-system-modules-opengl, qemu-system-x86, qemu-system-arm, qemu-utils, swtpm, virt-viewer, pkexec, pciutils, python3-virt-firmware, openssl")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 include(CPack)
 
