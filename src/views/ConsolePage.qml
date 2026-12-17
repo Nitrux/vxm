@@ -28,7 +28,7 @@ Maui.Page
     headBar.preferredHeight: Maui.Style.rowHeightAlt
     headBar.topPadding: Maui.Style.defaultPadding
     headBar.bottomPadding: Maui.Style.defaultPadding
-    headBar.forceCenterMiddleContent: false
+    headBar.forceCenterMiddleContent: true
     footBar.visible: false
     function sendFiles(urls) { consoleView.sendFiles(urls) }
 
@@ -154,6 +154,7 @@ Maui.Page
         visible: !consolePage.compactLayout
         Layout.fillWidth: true
         text: consolePage.machine ? consolePage.machine.name : qsTranslate("main", "Console")
+        horizontalAlignment: Text.AlignHCenter
         elide: Text.ElideRight
     }
     headBar.rightContent: [

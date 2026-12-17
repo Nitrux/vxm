@@ -10,7 +10,7 @@ import "widgets"
 Maui.ApplicationWindow
 {
     id: root
-    title: qsTr("Virtual Machines")
+    title: root.consoleMachine ? root.consoleMachine.name : qsTr("Virtual Machines")
     color: "transparent"
     background: null
 
