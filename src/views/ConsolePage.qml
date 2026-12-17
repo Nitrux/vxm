@@ -15,7 +15,8 @@ Maui.Page
     readonly property bool compactLayout: Maui.Handy.isMobile || width < Maui.Style.units.gridUnit * 42
     readonly property bool paused: machine !== null && machine.state === "paused"
     readonly property bool activeMachine: machine !== null && ["running", "paused"].includes(machine.state)
-    readonly property var configuration: machine ? machineManager.configuration(machineId) : ({})
+    property var configuration: ({})
+    onMachineIdChanged: configuration = machineId.length > 0 ? machineManager.configuration(machineId) : ({})
     signal backRequested()
     signal fullscreenRequested()
     signal filesRequested()
@@ -118,7 +119,7 @@ Maui.Page
                 enabled: (consolePage.configuration.sharedDirectory || "").length > 0
                 onTriggered:
                 {
-                    const folder = machineManager.configuration(consolePage.machineId).sharedDirectory
+                    const folder = consolePage.configuration.sharedDirectory
                     if (folder) Qt.openUrlExternally("file://" + folder)
                 }
             }
@@ -213,7 +214,6 @@ Maui.Page
         id: liveInformation
         title: qsTr("VM Information")
         property var statistics: ({})
-        property var presentation: ({})
         function bytes(value) { return value === undefined ? "—" : Maui.Handy.formatSize(value) }
         function duration(seconds)
         {
@@ -231,14 +231,14 @@ Maui.Page
         Binding { target: liveInformation.contentItem; property: "rightPadding"; value: Maui.Style.contentMargins + liveInformation.contentItem.effectiveScrollBarWidth }
         Binding { target: liveInformation.footer; property: "padding"; value: Maui.Style.contentMargins }
 
-        onAboutToShow: { statistics = ({}); presentation = consoleView.presentationStatistics(); machineManager.requestStatistics(consolePage.machineId) }
+        onAboutToShow: { statistics = ({}); machineManager.requestStatistics(consolePage.machineId) }
         onRejected: close()
         Timer
         {
             interval: 2000
             repeat: true
             running: liveInformation.visible && consolePage.visible
-            onTriggered: { presentation = consoleView.presentationStatistics(); machineManager.requestStatistics(consolePage.machineId) }
+            onTriggered: machineManager.requestStatistics(consolePage.machineId)
         }
         Connections
         {
@@ -277,10 +277,6 @@ Maui.Page
                  stacked: true},
                 {label: qsTr("Host CPU Pressure"), description: qsTr("Time tasks waited for CPU during the last ten seconds."), value: liveInformation.statistics.cpuPressure === undefined ? "—" : qsTr("%1%").arg(liveInformation.statistics.cpuPressure.toFixed(1))},
                 {label: qsTr("Host Memory Pressure"), description: qsTr("Time tasks stalled on memory during the last ten seconds."), value: liveInformation.statistics.memoryPressure === undefined ? "—" : qsTr("%1%").arg(liveInformation.statistics.memoryPressure.toFixed(1))},
-                {label: qsTr("Viewer Frame Rate"), description: qsTr("Updated guest frames presented per second."), value: liveInformation.presentation.framesPerSecond === undefined ? "—" : qsTr("%1 FPS").arg(liveInformation.presentation.framesPerSecond.toFixed(1))},
-                {label: qsTr("Framebuffer Copy"), description: qsTr("Average CPU time copying changed guest pixels and preparing texture updates."), value: liveInformation.presentation.copyMilliseconds === undefined ? "—" : qsTr("%1 ms").arg(liveInformation.presentation.copyMilliseconds.toFixed(3))},
-                {label: qsTr("Texture Upload Submission"), description: qsTr("Average CPU time submitting texture updates; GPU execution time is excluded."), value: liveInformation.presentation.uploadSubmitMilliseconds === undefined ? "—" : qsTr("%1 ms").arg(liveInformation.presentation.uploadSubmitMilliseconds.toFixed(3))},
-                {label: qsTr("VxM CPU Usage"), description: qsTr("VxM process CPU usage across the host’s logical processors."), value: liveInformation.presentation.cpuPercent === undefined ? "—" : qsTr("%1%").arg(liveInformation.presentation.cpuPercent.toFixed(1))},
                 {label: qsTr("Guest Integration"), description: qsTr("Connection to the SPICE guest tools."), value: !consoleView.connected ? qsTr("Console disconnected") : consoleView.agentConnected ? qsTr("Connected") : qsTr("Disconnected")}
             ]
             delegate: Maui.FlexSectionItem

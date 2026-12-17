@@ -2,6 +2,7 @@
 // Copyright 2026 Nitrux Latinoamericana S.C. <hello@nxos.org>
 
 #include "VirtualMachine.h"
+#include <iterator>
 #include "backend/qemu/FirmwareSettings.h"
 #include "backend/hardware/ResourceAllocation.h"
 #include "backend/hardware/HardwareDetection.h"
@@ -358,10 +359,7 @@ bool VirtualMachine::validateIommuGroup(const std::string &pciAddress) const
         fs::path devicesInGroup = iommuGroupPath / "devices";
 
         // Count devices in the IOMMU group
-        int deviceCount = 0;
-        for (const auto &entry : fs::directory_iterator(devicesInGroup)) {
-            deviceCount++;
-        }
+        const auto deviceCount = std::distance(fs::directory_iterator(devicesInGroup), fs::directory_iterator());
 
         // Allow up to 4 devices (VGA + Audio + USB-C + Serial on modern cards)
         if (deviceCount > 4) {

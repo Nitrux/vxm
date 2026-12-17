@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #pragma once
-#include <QElapsedTimer>
 #include <QImage>
 #include <QRegion>
 #include <QSGTexture>
@@ -9,9 +8,8 @@
 #include <memory>
 
 struct PresentationCounters {
-    std::atomic<quint64> copyNs{0}, uploadNs{0}, copies{0}, uploads{0}, copiedPixels{0}, uploadedPixels{0};
-    std::atomic<quint64> allocations{0}, presented{0}, invalidations{0};
-    std::atomic<bool> awaitingPresentation{false};
+    std::atomic<quint64> copies{0}, uploads{0}, copiedPixels{0}, uploadedPixels{0};
+    std::atomic<quint64> allocations{0};
 };
 
 // Owned exclusively by the scene graph. Uploads hold small immutable damage snapshots,
@@ -39,7 +37,6 @@ public:
     bool hasAlphaChannel() const override { return false; }
     bool hasMipmaps() const override { return false; }
     void updateImage(const QImage &frame, const QRegion &damage) {
-        QElapsedTimer timer; timer.start();
         pendingDamage_ |= damage.intersected(frame.rect());
         pending_.clear(); // Keep the newest pixels for all unsubmitted damage.
         for (const auto &rect : pendingDamage_) {
@@ -50,17 +47,14 @@ public:
             patch.setSourceSize(image.size());
             pending_.append(QRhiTextureUploadEntry(0, 0, patch));
         }
-        counters_->copyNs += timer.nsecsElapsed();
     }
     void commitTextureOperations(QRhi *, QRhiResourceUpdateBatch *batch) override {
         if (pending_.isEmpty() || !texture_) return;
-        QElapsedTimer timer; timer.start();
         QRhiTextureUploadDescription upload;
         upload.setEntries(pending_.cbegin(), pending_.cend());
         batch->uploadTexture(texture_, upload);
         for (const auto &rect : pendingDamage_) counters_->uploadedPixels += quint64(rect.width()) * rect.height();
         ++counters_->uploads;
-        counters_->uploadNs += timer.nsecsElapsed(); // CPU submission time, not GPU execution time.
         pending_.clear(); pendingDamage_ = {};
     }
 };

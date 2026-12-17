@@ -146,6 +146,7 @@ ColumnLayout
     Maui.SectionItem
     {
         Layout.fillWidth: true
+        enabled: dialog.editable
         flat: true
         leftPadding: 0
         rightPadding: 0

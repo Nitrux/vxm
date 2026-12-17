@@ -4,7 +4,7 @@
 #include "backend/machines/ProfileManager.h"
 #include "backend/qemu/QemuConfiguration.h"
 #include "backend/qemu/QmpClient.h"
-#include "backend/Config.h"
+#include "backend/qemu/LaunchRequirements.h"
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>
@@ -70,9 +70,10 @@ int main(int argc, char **argv)
     QGuiApplication app(argc, argv);
     const auto executable = qEnvironmentVariable("VXM_TEST_QEMU", QStandardPaths::findExecutable("qemu-system-x86_64"));
     auto code = qEnvironmentVariable("VXM_TEST_OVMF_CODE"), variables = qEnvironmentVariable("VXM_TEST_OVMF_VARS");
-    if ((code.isEmpty() || variables.isEmpty()) && VxM::Config::findOvmfPaths()) {
-        code = QString::fromStdString(VxM::Config::OvmfCodePath.string());
-        variables = QString::fromStdString(VxM::Config::OvmfVarsTemplatePath.string());
+    if (code.isEmpty() || variables.isEmpty()) {
+        const auto requirements = VxM::inspectLaunch(VxM::Profile());
+        code = QString::fromStdString(requirements.firmwareCode.string());
+        variables = QString::fromStdString(requirements.firmwareVariables.string());
     }
     if (executable.isEmpty() || code.isEmpty() || variables.isEmpty()) return 77;
     QTemporaryDir temporary;
@@ -181,10 +182,10 @@ int main(int argc, char **argv)
             for (int x = 0; x < displaySize.width(); x += std::max(1, displaySize.width() / 64))
                 require(image.pixelColor(left + x, top + y).alpha() == 255, "Guest framebuffer contains transparent pixels");
         VxM::QmpClient::execute(paths.qmpSocket, "stop");
-        require(until([&] { window.update(); window.grabWindow(); return console.presentationStatistics().value("frameCopies").toULongLong() > 0; }),
+        require(until([&] { window.update(); window.grabWindow(); return console.framebufferStatistics().value("frameCopies").toULongLong() > 0; }),
             "Presentation counters did not record frame copies");
         QCoreApplication::processEvents(); window.grabWindow();
-        const auto beforeDamage = console.presentationStatistics();
+        const auto beforeDamage = console.framebufferStatistics();
         const auto guest = console.guestSize();
         require(audioChannels.display != nullptr, "Display channel is missing");
         // Two distant updates must remain disjoint and coalesce before the next Qt frame.
@@ -192,9 +193,9 @@ int main(int argc, char **argv)
         g_signal_emit_by_name(audioChannels.display, "display-invalidate", guest.width() - 2, guest.height() - 2, 2, 2);
         require(until([&] {
             window.update(); window.grabWindow();
-            return console.presentationStatistics().value("frameCopies").toULongLong() > beforeDamage.value("frameCopies").toULongLong();
+            return console.framebufferStatistics().value("frameCopies").toULongLong() > beforeDamage.value("frameCopies").toULongLong();
         }), "Damage did not schedule presentation without a polling timer");
-        const auto afterDamage = console.presentationStatistics();
+        const auto afterDamage = console.framebufferStatistics();
         require(afterDamage.value("copiedPixels").toULongLong() - beforeDamage.value("copiedPixels").toULongLong() == 8,
             "Disjoint damage copied the intervening framebuffer");
         require(afterDamage.value("frameCopies").toULongLong() - beforeDamage.value("frameCopies").toULongLong() == 1,
@@ -232,9 +233,21 @@ int main(int argc, char **argv)
         VxM::QmpClient::execute(paths.qmpSocket, "stop");
         preview.reconnect();
         require(until([&] { return !preview.guestSize().isEmpty(); }), "Paused VM preview failed");
+        const auto waitPreviewTick = [&] {
+            QElapsedTimer idlePreview; idlePreview.start();
+            while (idlePreview.elapsed() < 1200) {
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+                window.grabWindow(); QThread::msleep(10);
+            }
+        };
+        waitPreviewTick(); // Drain updates already queued before QMP paused the VM.
+        const auto settled = preview.framebufferStatistics();
+        waitPreviewTick();
+        require(preview.framebufferStatistics().value("textureUploads") == settled.value("textureUploads"),
+            "Unchanged shared preview uploaded another texture");
         preview.setMachineId({});
         require(preview.guestSize().isEmpty(), "Preview did not clear after disconnect");
-        // GL scanouts can have no QMP surface: preview must work without QMP capture at all.
+        // Preview must work without writing QMP screenshots.
         const auto monitor = paths.qmpSocket;
         const auto hiddenMonitor = paths.runtime / "qmp-hidden.sock";
         std::filesystem::rename(monitor, hiddenMonitor);

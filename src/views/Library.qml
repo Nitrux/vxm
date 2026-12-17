@@ -14,7 +14,9 @@ Maui.Page
     property string searchQuery: ""
     property string contextMachineId: ""
     readonly property var contextMachine: machines.find(item => item.id === contextMachineId) || null
-    readonly property var shownMachines: machines.filter(item => item.name.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+    readonly property string normalizedSearchQuery: searchQuery.trim().toLowerCase()
+    readonly property var shownMachines: normalizedSearchQuery.length === 0 ? machines
+        : machines.filter(item => item.name.toLowerCase().includes(normalizedSearchQuery))
     signal machineSelected(var machine)
     signal machineActivated(var machine)
     signal actionRequested(string action, var machine)

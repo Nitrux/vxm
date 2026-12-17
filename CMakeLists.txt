@@ -49,6 +49,7 @@ target_include_directories(vxm PRIVATE src)
 find_package(ECM 6.13.0 REQUIRED NO_MODULE)
 list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 
+set(QT_NO_PRIVATE_MODULE_WARNING ON)
 find_package(Qt6 6.9 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Network Concurrent)
 if(NOT TARGET Qt6::GuiPrivate)
     find_package(Qt6 6.9 REQUIRED COMPONENTS GuiPrivate)
@@ -58,7 +59,6 @@ find_package(MauiKit4 4.0.5 REQUIRED COMPONENTS FileBrowsing TextEditor)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SPICE REQUIRED IMPORTED_TARGET spice-client-glib-2.0>=0.42)
 pkg_check_modules(GSTREAMER REQUIRED IMPORTED_TARGET gstreamer-1.0)
-pkg_check_modules(EGL REQUIRED IMPORTED_TARGET egl)
 
 add_executable(vxm-gui
     src/gui/main.cpp
@@ -122,7 +122,6 @@ target_link_libraries(vxm-gui PRIVATE
     MauiKit4::TextEditor
     PkgConfig::SPICE
     PkgConfig::GSTREAMER
-    PkgConfig::EGL
     Qt6::GuiPrivate
     Qt6::Core
     Qt6::Gui
@@ -222,7 +221,7 @@ if(BUILD_TESTING)
         src/backend/paths/MachinePaths.cpp src/backend/qemu/QemuConfiguration.cpp src/backend/qemu/QmpClient.cpp)
     set_target_properties(vxm-console-smoke-test PROPERTIES AUTOMOC ON)
     target_include_directories(vxm-console-smoke-test PRIVATE src)
-    target_link_libraries(vxm-console-smoke-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Network Qt6::Concurrent Qt6::GuiPrivate PkgConfig::SPICE PkgConfig::GSTREAMER PkgConfig::EGL)
+    target_link_libraries(vxm-console-smoke-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Network Qt6::Concurrent Qt6::GuiPrivate PkgConfig::SPICE PkgConfig::GSTREAMER)
     add_test(NAME vxm-console-smoke COMMAND vxm-console-smoke-test)
     set_tests_properties(vxm-console-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
