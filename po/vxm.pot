@@ -16,18 +16,18 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/gui/main.cpp:47
+#: src/gui/main.cpp:50
 msgid "Developer"
 msgstr ""
 
-#: src/gui/main.cpp:41
+#: src/gui/main.cpp:44
 msgid "Hypervisor orchestration utility for Nitrux."
 msgstr ""
 
-#: src/gui/main.cpp:39
+#: src/gui/main.cpp:42
 msgid "VxM"
 msgstr ""
 
-#: src/gui/main.cpp:43
+#: src/gui/main.cpp:46
 msgid "© %1 Made by Nitrux | Built with MauiKit"
 msgstr ""

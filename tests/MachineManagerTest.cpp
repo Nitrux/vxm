@@ -70,14 +70,25 @@ int main(int argc, char **argv)
         require(manager.machines().first().toMap().value("logo").toUrl() == logoUrl, "Library did not receive the selected logo");
         auto values = manager.configuration(id);
         values.insert("name", "Edited");
+        values.insert("secureBoot", "enabled");
         values.insert("diskDevice", "nvme");
+        values.insert("diskIoMode", "io_uring");
+        values.insert("diskCacheMode", "none");
+        values.insert("networkDevice", "virtio");
+        values.insert("networkMode", "tap");
+        values.insert("tapName", "tap0");
         values.insert("installationImage", QUrl::fromLocalFile(QString::fromStdString(iso.string())).toString(QUrl::FullyEncoded));
         values.insert("portForwards", "tcp:2222:22;udp:5353:53");
         values.insert("sharedDirectory", temporary.path());
         values.insert("clipboardEnabled", false);
         perform(id, "save", values);
         require(manager.configuration(id).value("name").toString() == "Edited", "GUI settings were not saved");
+        require(manager.configuration(id).value("secureBoot").toString() == "enabled", "Secure Boot policy did not persist");
         require(manager.configuration(id).value("diskDevice").toString() == "nvme", "GUI NVMe selection was not saved");
+        require(manager.configuration(id).value("diskIoMode").toString() == "io_uring"
+            && manager.configuration(id).value("diskCacheMode").toString() == "none", "Disk I/O configuration did not persist");
+        require(manager.configuration(id).value("networkMode").toString() == "tap"
+            && manager.configuration(id).value("tapName").toString() == "tap0", "TAP configuration did not persist");
         values.insert("logo", "");
         perform(id, "save", values);
         require(VxM::ProfileManager(id.toStdString()).loadProfile().logo.empty()

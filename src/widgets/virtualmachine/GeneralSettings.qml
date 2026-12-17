@@ -9,6 +9,7 @@ ColumnLayout
 {
     required property var dialog
     property alias nameField: machineNameField
+    property alias secureBootField: secureBootField
 
     Layout.fillWidth: true
     spacing: dialog.spacing
@@ -139,6 +140,78 @@ ColumnLayout
         {
             checked: dialog.customConfigurationEnabled
             onToggled: dialog.customConfigurationEnabled = checked
+        }
+    }
+
+    Maui.SectionItem
+    {
+        Layout.fillWidth: true
+        flat: true
+        leftPadding: 0
+        rightPadding: 0
+        label1.text: qsTranslate("NewVirtualMachineDialog", "Secure Boot")
+        label2.text: dialog.editing
+            ? (dialog.savedConfiguration.secureBootState === "enabled" ? qsTranslate("NewVirtualMachineDialog", "Firmware setting: Enabled.")
+               : dialog.savedConfiguration.secureBootState === "disabled" ? qsTranslate("NewVirtualMachineDialog", "Firmware setting: Disabled.")
+               : dialog.savedConfiguration.secureBootState === "setup" ? qsTranslate("NewVirtualMachineDialog", "Firmware is in Setup Mode; platform keys are not enrolled.")
+               : dialog.savedConfiguration.secureBootState === "uninitialized" ? qsTranslate("NewVirtualMachineDialog", "Firmware will be initialized at the first boot.")
+               : qsTranslate("NewVirtualMachineDialog", "Firmware setting is unavailable."))
+               + " " + qsTranslate("NewVirtualMachineDialog", "Changes apply at the next boot.")
+            : qsTranslate("NewVirtualMachineDialog", "Verify signed boot software using this VM's enrolled certificates.")
+        label2.wrapMode: Text.Wrap
+    }
+    ComboBox
+    {
+        id: secureBootField
+        Layout.fillWidth: true
+        enabled: dialog.editable
+        textRole: "label"
+        valueRole: "value"
+        model: ListModel
+        {
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "Disabled"); value: "disabled" }
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "Enabled"); value: "enabled" }
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "Keep current firmware setting"); value: "preserve" }
+        }
+        popup.enter: Transition { PropertyAction { property: "scale"; value: 1 } }
+    }
+    Maui.FlexSectionItem
+    {
+        Layout.fillWidth: true
+        visible: dialog.editing
+        enabled: dialog.editable
+        flat: true
+        leftPadding: 0
+        rightPadding: 0
+        label1.text: qsTranslate("NewVirtualMachineDialog", "Trusted certificate")
+        label2.text: dialog.secureBootCertificate.toString().length
+            ? decodeURIComponent(dialog.secureBootCertificate.toString().split("/").pop())
+            : qsTranslate("NewVirtualMachineDialog", "Trust a kernel or EFI signing certificate in this VM when you save. Existing certificates and boot entries are kept.")
+        label2.wrapMode: Text.Wrap
+        Button
+        {
+            text: qsTranslate("NewVirtualMachineDialog", "Browse")
+            onClicked: certificatePicker.createObject(dialog.parent).open()
+        }
+        ToolButton
+        {
+            visible: dialog.secureBootCertificate.toString().length > 0
+            icon.name: "edit-clear"
+            text: qsTranslate("NewVirtualMachineDialog", "Clear selection")
+            display: ToolButton.IconOnly
+            onClicked: dialog.secureBootCertificate = ""
+        }
+    }
+    Component
+    {
+        id: certificatePicker
+        FB.FileDialog
+        {
+            mode: FB.FileDialog.Modes.Open
+            singleSelection: true
+            browser.settings.filters: ["*.cer", "*.crt", "*.der", "*.pem"]
+            onUrlsSelected: (urls) => { if (urls.length) dialog.secureBootCertificate = urls[0] }
+            onClosed: destroy()
         }
     }
 }

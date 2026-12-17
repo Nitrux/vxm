@@ -17,7 +17,7 @@ private:
 };
 class MachineOperations {
 public:
-    static void save(const Profile &profile);
+    static void save(const Profile &profile, const std::filesystem::path &certificate = {});
     static void remove(const std::string &id);
     static Profile clone(const std::string &id, const std::string &name);
     static void exportMachine(const std::string &id, const std::filesystem::path &destination);

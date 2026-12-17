@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "MachineOperations.h"
+#include "backend/qemu/FirmwareSettings.h"
 #include "backend/paths/MachinePaths.h"
 #include "backend/hardware/HardwareDetection.h"
 #include <QDateTime>
@@ -114,7 +115,7 @@ MachineLock::MachineLock(const std::string &id)
     }
 }
 MachineLock::~MachineLock() { if (m_file >= 0) close(m_file); if (m_global >= 0) close(m_global); }
-void MachineOperations::save(const Profile &profile)
+void MachineOperations::save(const Profile &profile, const fs::path &certificate)
 {
     MachineLock lock(profile.id);
     const auto current = ProfileManager(profile.id).loadProfile();
@@ -141,6 +142,20 @@ void MachineOperations::save(const Profile &profile)
             throw std::runtime_error("The disk image is already larger than the requested capacity; shrinking is not supported.");
         fs::resize_file(disk, bytes);
         // Keep an enlarged disk intact if saving the profile fails.
+    }
+    const auto variables = MachinePaths::forMachine(profile.id).firmwareVariables;
+    if (profile.secureBoot != current.secureBoot || !certificate.empty()) {
+        if (!fs::exists(variables) && !certificate.empty())
+            throw std::runtime_error("Start this VM once before enrolling a certificate.");
+        if (fs::exists(variables)) {
+            auto firmwareProfile = profile;
+            const auto requirements = inspectSavedLaunch(profile, variables);
+            if (requirements.firmwareCode.empty()) throw std::runtime_error(requirements.message());
+            firmwareProfile.firmwareCode = requirements.firmwareCode.string();
+            firmwareProfile.firmwareTemplate = requirements.firmwareVariables.string();
+            FirmwareSettings::apply(firmwareProfile, variables, certificate, [&] { ProfileManager(profile.id).saveProfile(firmwareProfile); });
+            return;
+        }
     }
     ProfileManager(profile.id).saveProfile(profile);
 }

@@ -28,6 +28,7 @@ fi
     gettext \
     gnupg \
     gnupg2 \
+    libegl-dev \
     libgstreamer1.0-dev \
     libkf6config-dev \
     libkf6coreaddons-dev \

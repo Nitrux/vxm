@@ -12,7 +12,19 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <QKeyEvent>
-#include <QPainter>
+#include <QQuickWindow>
+#include <QSGSimpleTextureNode>
+#include <QSGTexture>
+#include <QOpenGLContext>
+#include <QOpenGLExtraFunctions>
+#include <QMouseEvent>
+#include <QWheelEvent>
+#include <QRunnable>
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <cstring>
 #include <QPointer>
 #include <QSet>
 #include <QTimer>
@@ -22,6 +34,68 @@
 namespace {
 QHash<QString, QPointer<SpiceConsole>> interactiveConsoles;
 QHash<QString, QPointer<SpiceConsole>> previewConsoles;
+
+// Keep a duplicated DMA-BUF descriptor alive independently of the SPICE channel.
+struct DmaFrame {
+    int fd = -1;
+    QSize size;
+    uint32_t stride = 0, format = 0;
+    bool topDown = true;
+    ~DmaFrame() { if (fd >= 0) ::close(fd); }
+};
+struct FrameNode : QSGSimpleTextureNode {
+    quint64 serial = 0;
+    std::shared_ptr<DmaFrame> scanout;
+    QSGTexture *ownedTexture = nullptr;
+    GLuint glTexture = 0;
+    EGLDisplay display = EGL_NO_DISPLAY;
+    EGLImageKHR image = EGL_NO_IMAGE_KHR;
+    ~FrameNode() override { clear(); }
+    void clear() {
+        delete ownedTexture;
+        ownedTexture = nullptr;
+        if (glTexture && QOpenGLContext::currentContext())
+            QOpenGLContext::currentContext()->extraFunctions()->glDeleteTextures(1, &glTexture);
+        if (image != EGL_NO_IMAGE_KHR) {
+            auto destroy = reinterpret_cast<PFNEGLDESTROYIMAGEKHRPROC>(eglGetProcAddress("eglDestroyImageKHR"));
+            if (destroy) destroy(display, image);
+        }
+        glTexture = 0; image = EGL_NO_IMAGE_KHR; display = EGL_NO_DISPLAY; scanout.reset();
+    }
+    bool importFrame(const std::shared_ptr<DmaFrame> &frame, QQuickWindow *window) {
+        clear();
+        auto *context = QOpenGLContext::currentContext();
+        display = eglGetCurrentDisplay();
+        auto create = reinterpret_cast<PFNEGLCREATEIMAGEKHRPROC>(eglGetProcAddress("eglCreateImageKHR"));
+        using BindImage = void (*)(GLenum, void *);
+        auto bind = context ? reinterpret_cast<BindImage>(context->getProcAddress("glEGLImageTargetTexture2DOES")) : nullptr;
+        if (!context || !create || !bind || display == EGL_NO_DISPLAY) return false;
+        const EGLint attributes[] = {
+            EGL_WIDTH, frame->size.width(), EGL_HEIGHT, frame->size.height(),
+            EGL_LINUX_DRM_FOURCC_EXT, static_cast<EGLint>(frame->format),
+            EGL_DMA_BUF_PLANE0_FD_EXT, frame->fd, EGL_DMA_BUF_PLANE0_OFFSET_EXT, 0,
+            EGL_DMA_BUF_PLANE0_PITCH_EXT, static_cast<EGLint>(frame->stride), EGL_NONE
+        };
+        image = create(display, EGL_NO_CONTEXT, EGL_LINUX_DMA_BUF_EXT, nullptr, attributes);
+        if (image == EGL_NO_IMAGE_KHR) return false;
+        auto *gl = context->extraFunctions();
+        GLint previous = 0; gl->glGetIntegerv(GL_TEXTURE_BINDING_2D, &previous);
+        gl->glGenTextures(1, &glTexture); gl->glBindTexture(GL_TEXTURE_2D, glTexture);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        gl->glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        bind(GL_TEXTURE_2D, image);
+        const auto error = gl->glGetError();
+        gl->glBindTexture(GL_TEXTURE_2D, previous);
+        if (error != GL_NO_ERROR) return false;
+        auto *wrapped = QNativeInterface::QSGOpenGLTexture::fromNative(glTexture, window, frame->size);
+        if (!wrapped) return false;
+        ownedTexture = wrapped; setTexture(wrapped); scanout = frame;
+        setTextureCoordinatesTransform(frame->topDown ? NoTransform : MirrorVertically);
+        return true;
+    }
+};
 
 QString audioRequirements()
 {
@@ -52,6 +126,10 @@ struct SpiceConsole::Session {
     GPtrArray *devices = nullptr;
     QImage surface, frame;
     QRect dirty;
+    std::shared_ptr<DmaFrame> scanout;
+    quint64 frameSerial = 0, connectionSerial = 0;
+    bool glCapable = false, glRejected = false, pendingGlDraw = false;
+    QString hostRenderer;
     QSet<unsigned> keys;
     int buttons = 0;
     bool audio = false, disconnectNotified = false;
@@ -86,6 +164,8 @@ struct SpiceConsole::Session {
         if (interactiveConsoles.value(id) == view) interactiveConsoles.remove(id);
         if (previewConsoles.value(id) == view) previewConsoles.remove(id);
         frameRefresh.invalidate();
+        ++connectionSerial; ++frameSerial;
+        pendingGlDraw = false; scanout.reset();
         disconnectNotified = false;
         view->releaseInput();
         if (transfers) { g_cancellable_cancel(transfers); g_object_unref(transfers); transfers = nullptr; }
@@ -101,23 +181,32 @@ struct SpiceConsole::Session {
         }
         session = nullptr; main = nullptr; display = nullptr; inputs = nullptr; usb = nullptr;
         surface = {}; frame = {}; dirty = {}; connected = agent = false;
-        emit view->integrationChanged(); emit view->guestSizeChanged(); view->update();
+        emit view->integrationChanged(); emit view->guestSizeChanged(); emit view->renderingChanged(); view->update();
     }
     void refreshPreview() {
         if (id.isEmpty() || !view->isVisible()) return;
         const auto source = interactiveConsoles.value(id);
         if (source && source != view) {
+            if (source->d->scanout) {
+                scanout = source->d->scanout;
+                frame = {}; ++frameSerial;
+                emit view->guestSizeChanged(); emit view->renderingChanged(); view->update();
+                return;
+            }
+            scanout.reset();
             if (source->d->frame.isNull()) return;
             const auto size = view->size().toSize();
             frame = size.isEmpty() ? source->d->frame.copy()
                 : source->d->frame.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            ++frameSerial;
             emit view->guestSizeChanged();
             view->update();
         } else if (!session) view->reconnect();
     }
     QRectF target() const {
-        if (frame.isNull()) return {};
-        const QSizeF size = QSizeF(frame.size()).scaled(QSizeF(view->width(), view->height()), Qt::KeepAspectRatio);
+        const auto guest = view->guestSize();
+        if (guest.isEmpty()) return {};
+        const QSizeF size = QSizeF(guest).scaled(QSizeF(view->width(), view->height()), Qt::KeepAspectRatio);
         return QRectF((view->width() - size.width()) / 2, (view->height() - size.height()) / 2, size.width(), size.height());
     }
     void refreshFrame() {
@@ -130,14 +219,17 @@ struct SpiceConsole::Session {
         const auto region = dirty.intersected(surface.rect());
         dirty = {};
         if (region.isEmpty()) return;
-        // Coalesce SPICE invalidations and copy only changed pixels once per display tick.
-        const QImage pixels = surface.copy(region).convertToFormat(QImage::Format_RGB32);
-        for (int row = 0; row < region.height(); ++row) {
-            auto *target = reinterpret_cast<QRgb *>(frame.scanLine(region.y() + row)) + region.x();
-            const auto *source = reinterpret_cast<const QRgb *>(pixels.constScanLine(row));
-            for (int column = 0; column < region.width(); ++column)
-                target[column] = source[column] | 0xff000000;
+        // Copy each changed row once; Qt uploads the owned image directly to a scene-graph texture.
+        const auto pixels = surface.format() == QImage::Format_RGB32 ? surface
+            : surface.convertToFormat(QImage::Format_RGB32);
+        for (int row = region.top(); row <= region.bottom(); ++row) {
+            const auto *source = reinterpret_cast<const QRgb *>(pixels.constScanLine(row)) + region.x();
+            auto *target = reinterpret_cast<QRgb *>(frame.scanLine(row)) + region.x();
+            // SPICE xRGB leaves the high byte undefined. The scene graph must receive
+            // opaque pixels even when that unused byte is zero in the guest buffer.
+            std::transform(source, source + region.width(), target, [](QRgb pixel) { return pixel | 0xff000000u; });
         }
+        ++frameSerial;
         if (preview) frameRefresh.start();
         view->update();
     }
@@ -228,6 +320,29 @@ struct SpiceConsole::Session {
             int id = -1; g_object_get(channel, "channel-id", &id, nullptr);
             if (id != 0) return;
             self->display = SPICE_DISPLAY_CHANNEL(channel);
+            g_signal_connect(channel, "notify::gl-scanout", G_CALLBACK(+[](GObject *object, GParamSpec *, gpointer data) {
+                auto *s = static_cast<Session *>(data);
+                const auto *incoming = spice_display_channel_get_gl_scanout(SPICE_DISPLAY_CHANNEL(object));
+                s->scanout.reset();
+                if (incoming && incoming->fd >= 0 && incoming->width > 0 && incoming->height > 0
+                    && incoming->width <= 16384 && incoming->height <= 16384) {
+                    auto frame = std::make_shared<DmaFrame>();
+                    frame->fd = fcntl(incoming->fd, F_DUPFD_CLOEXEC, 0);
+                    frame->size = QSize(incoming->width, incoming->height);
+                    frame->stride = incoming->stride; frame->format = incoming->format; frame->topDown = incoming->y0top;
+                    if (frame->fd >= 0) s->scanout = std::move(frame);
+                }
+                ++s->frameSerial;
+                emit s->view->guestSizeChanged(); emit s->view->renderingChanged(); s->view->update();
+            }), self);
+            g_signal_connect(channel, "gl-draw", G_CALLBACK(+[](SpiceDisplayChannel *display, guint, guint, guint, guint, gpointer data) {
+                auto *s = static_cast<Session *>(data);
+                if (!s->scanout || !s->view->isVisible() || !s->view->window() || !s->view->window()->isExposed()) {
+                    spice_display_channel_gl_draw_done(display);
+                    return;
+                }
+                s->pendingGlDraw = true; ++s->frameSerial; s->view->update();
+            }), self);
             g_signal_connect(channel, "channel-event", G_CALLBACK(connectionEvent), self);
             g_signal_connect(channel, "display-primary-create", G_CALLBACK(+[](SpiceDisplayChannel *, gint format, gint width,
                 gint height, gint stride, gint, gpointer bytes, gpointer data) {
@@ -252,14 +367,21 @@ struct SpiceConsole::Session {
     }
 };
 
-SpiceConsole::SpiceConsole(QQuickItem *parent) : QQuickPaintedItem(parent), d(std::make_unique<Session>(this))
+SpiceConsole::SpiceConsole(QQuickItem *parent) : QQuickItem(parent), d(std::make_unique<Session>(this))
 {
+    setFlag(ItemHasContents, true);
+    connect(this, &QQuickItem::windowChanged, this, &SpiceConsole::configureWindow);
+    if (window()) configureWindow(window());
     setAcceptedMouseButtons(Qt::LeftButton | Qt::RightButton | Qt::MiddleButton);
     setFlag(ItemIsFocusScope, true);
     connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, [this] { d->publishClipboard(); });
     connect(this, &QQuickItem::activeFocusChanged, this, [this] { if (hasActiveFocus()) d->publishClipboard(); });
 }
-SpiceConsole::~SpiceConsole() = default;
+SpiceConsole::~SpiceConsole()
+{
+    disconnect(this, &QQuickItem::windowChanged, this, &SpiceConsole::configureWindow);
+    if (window()) disconnect(window(), nullptr, this, nullptr);
+}
 QString SpiceConsole::machineId() const { return d->id; }
 bool SpiceConsole::preview() const { return d->preview; }
 void SpiceConsole::setPreview(bool preview) {
@@ -269,7 +391,9 @@ void SpiceConsole::setPreview(bool preview) {
     emit previewChanged();
     reconnect();
 }
-QSize SpiceConsole::guestSize() const { return d->frame.size(); }
+QSize SpiceConsole::guestSize() const { return d->scanout ? d->scanout->size : d->frame.size(); }
+QString SpiceConsole::displayTransport() const { return d->scanout ? tr("SPICE GL / DMA-BUF") : tr("SPICE framebuffer / scene graph"); }
+QString SpiceConsole::hostRenderer() const { return d->hostRenderer; }
 bool SpiceConsole::connected() const { return d->connected; }
 bool SpiceConsole::agentConnected() const { return d->agent; }
 bool SpiceConsole::transferAvailable() const {
@@ -310,7 +434,10 @@ void SpiceConsole::reconnect()
         const auto uri = VxM::QmpClient::spiceUri(VxM::MachinePaths::forMachine(profile.id)).toUtf8();
         const auto audioError = d->preview ? QString() : audioRequirements();
         d->audio = !d->preview && audioError.isEmpty();
-        g_object_set(d->session, "uri", uri.constData(), "enable-audio", d->audio ? TRUE : FALSE,
+        // SpiceGlScanout has no DRM modifier/plane offsets: importing a tiled buffer can
+        // succeed but display corrupted pixels. Request framebuffer transport instead.
+        g_object_set(d->session, "gl-scanout", FALSE,
+            "uri", uri.constData(), "enable-audio", d->audio ? TRUE : FALSE,
             "shared-dir", d->preview || profile.sharedDirectory.empty() ? nullptr : profile.sharedDirectory.c_str(), nullptr);
         if (d->audio && !spice_audio_get(d->session, nullptr)) {
             d->audio = false;
@@ -346,17 +473,85 @@ void SpiceConsole::reconnect()
         d->pump.start();
     } catch (const std::exception &error) { emit errorOccurred(QString::fromUtf8(error.what())); }
 }
-void SpiceConsole::paint(QPainter *painter) { if (!d->frame.isNull()) painter->drawImage(d->target(), d->frame); }
+void SpiceConsole::configureWindow(QQuickWindow *window)
+{
+    if (!window) return;
+    const QPointer<SpiceConsole> guard(this);
+    const auto probe = [guard] {
+        auto *context = QOpenGLContext::currentContext();
+        const auto display = eglGetCurrentDisplay();
+        const char *extensions = display != EGL_NO_DISPLAY ? eglQueryString(display, EGL_EXTENSIONS) : nullptr;
+        const bool capable = context && extensions && QByteArray(extensions).contains("EGL_EXT_image_dma_buf_import")
+            && context->getProcAddress("glEGLImageTargetTexture2DOES");
+        const auto renderer = context ? QString::fromLatin1(reinterpret_cast<const char *>(context->extraFunctions()->glGetString(GL_RENDERER))) : QString();
+        if (!guard) return;
+        QMetaObject::invokeMethod(guard, [guard, capable, renderer] {
+            if (!guard) return;
+            const bool changed = guard->d->glCapable != capable;
+            guard->d->glCapable = capable; guard->d->hostRenderer = renderer;
+            emit guard->renderingChanged();
+            if (changed && guard->d->session) guard->reconnect();
+        }, Qt::QueuedConnection);
+    };
+    connect(window, &QQuickWindow::sceneGraphInitialized, this, probe, Qt::DirectConnection);
+    if (window->isSceneGraphInitialized()) window->scheduleRenderJob(QRunnable::create(probe), QQuickWindow::BeforeRenderingStage);
+    window->update();
+}
+
+QSGNode *SpiceConsole::updatePaintNode(QSGNode *old, UpdatePaintNodeData *)
+{
+    auto *node = static_cast<FrameNode *>(old);
+    if (!window() || guestSize().isEmpty()) { delete node; return nullptr; }
+    if (!node) node = new FrameNode;
+    if (d->scanout) {
+        if (node->scanout != d->scanout && !node->importFrame(d->scanout, window())) {
+            const QPointer<SpiceConsole> guard(this);
+            QMetaObject::invokeMethod(this, [guard] {
+                if (!guard || guard->d->glRejected) return;
+                guard->d->glRejected = true;
+                emit guard->errorOccurred(tr("GPU display import failed. Reconnecting with the compatible framebuffer display."));
+                guard->reconnect();
+            }, Qt::QueuedConnection);
+            delete node; return nullptr;
+        }
+        node->markDirty(QSGNode::DirtyMaterial);
+        if (d->pendingGlDraw) {
+            d->pendingGlDraw = false;
+            const auto serial = d->connectionSerial;
+            auto *channel = SPICE_DISPLAY_CHANNEL(g_object_ref(d->display));
+            const QPointer<SpiceConsole> guard(this);
+            window()->scheduleRenderJob(QRunnable::create([guard, channel, serial] {
+                // Finish sampling the shared buffer before QEMU is allowed to overwrite it.
+                if (auto *context = QOpenGLContext::currentContext()) context->extraFunctions()->glFinish();
+                QMetaObject::invokeMethod(QCoreApplication::instance(), [guard, channel, serial] {
+                    if (guard && guard->d->display == channel && guard->d->connectionSerial == serial)
+                        spice_display_channel_gl_draw_done(channel);
+                    g_object_unref(channel);
+                }, Qt::QueuedConnection);
+            }), QQuickWindow::AfterRenderingStage);
+        }
+    } else if (node->serial != d->frameSerial || !node->texture()) {
+        node->clear();
+        node->ownedTexture = window()->createTextureFromImage(d->frame, QQuickWindow::TextureIsOpaque);
+        if (!node->ownedTexture) { delete node; return nullptr; }
+        node->setTexture(node->ownedTexture);
+        node->setTextureCoordinatesTransform(QSGSimpleTextureNode::NoTransform);
+    }
+    node->serial = d->frameSerial;
+    node->setFiltering(QSGTexture::Linear);
+    node->setRect(d->target());
+    return node;
+}
 void SpiceConsole::geometryChange(const QRectF &now, const QRectF &previous) {
-    QQuickPaintedItem::geometryChange(now, previous); if (d) d->resize.start();
+    QQuickItem::geometryChange(now, previous); if (d) d->resize.start();
 }
 void SpiceConsole::mouseMoveEvent(QMouseEvent *event) {
-    if (!d->inputs || d->frame.isNull()) return;
+    if (!d->inputs || guestSize().isEmpty()) return;
     const auto rect = d->target();
     if (rect.isEmpty()) return;
     const auto point = event->position() - rect.topLeft();
-    spice_inputs_channel_position(d->inputs, std::clamp(qRound(point.x() * d->frame.width() / rect.width()), 0, d->frame.width() - 1),
-        std::clamp(qRound(point.y() * d->frame.height() / rect.height()), 0, d->frame.height() - 1), 0, d->buttons);
+    spice_inputs_channel_position(d->inputs, std::clamp(qRound(point.x() * guestSize().width() / rect.width()), 0, guestSize().width() - 1),
+        std::clamp(qRound(point.y() * guestSize().height() / rect.height()), 0, guestSize().height() - 1), 0, d->buttons);
     event->accept();
 }
 static int button(Qt::MouseButton button) {
@@ -415,7 +610,7 @@ void SpiceConsole::releaseInput() {
     }
     d->keys.clear(); d->buttons = 0;
 }
-void SpiceConsole::focusOutEvent(QFocusEvent *event) { releaseInput(); QQuickPaintedItem::focusOutEvent(event); }
+void SpiceConsole::focusOutEvent(QFocusEvent *event) { releaseInput(); QQuickItem::focusOutEvent(event); }
 void SpiceConsole::sendCtrlAltDelete() {
     if (!d->inputs) return;
     for (const auto key : {0x1d, 0x38, 0x153}) spice_inputs_channel_key_press(d->inputs, key);

@@ -10,6 +10,8 @@ ColumnLayout
     required property var dialog
     property alias storageSlider: storageSizeSlider
     property alias diskDeviceField: diskDeviceField
+    property alias ioField: ioField
+    property alias cacheField: cacheField
 
     Layout.fillWidth: true
     spacing: dialog.spacing
@@ -211,6 +213,61 @@ ColumnLayout
             ListElement { label: qsTranslate("NewVirtualMachineDialog", "Virtio"); value: "virtio" }
             ListElement { label: qsTranslate("NewVirtualMachineDialog", "NVMe"); value: "nvme" }
         }
+    }
+
+    Maui.SectionItem
+    {
+        Layout.fillWidth: true
+        visible: dialog.editing
+        enabled: dialog.editable
+        flat: true
+        leftPadding: 0
+        rightPadding: 0
+        label1.text: qsTranslate("NewVirtualMachineDialog", "Disk I/O")
+        label2.text: qsTranslate("NewVirtualMachineDialog", "Virtio disks use dedicated I/O threads. io_uring requires host and QEMU support.")
+        label2.wrapMode: Text.Wrap
+    }
+    ComboBox
+    {
+        id: ioField
+        Layout.fillWidth: true
+        visible: dialog.editing
+        enabled: dialog.editable
+        textRole: "label"
+        valueRole: "value"
+        model: ListModel
+        {
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "Threaded"); value: "threads" }
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "io_uring"); value: "io_uring" }
+        }
+        popup.enter: Transition { PropertyAction { property: "scale"; value: 1 } }
+    }
+    Maui.SectionItem
+    {
+        Layout.fillWidth: true
+        visible: dialog.editing
+        enabled: dialog.editable
+        flat: true
+        leftPadding: 0
+        rightPadding: 0
+        label1.text: qsTranslate("NewVirtualMachineDialog", "Host disk cache")
+        label2.text: qsTranslate("NewVirtualMachineDialog", "Direct I/O bypasses the host page cache. Both modes honor guest flush requests.")
+        label2.wrapMode: Text.Wrap
+    }
+    ComboBox
+    {
+        id: cacheField
+        Layout.fillWidth: true
+        visible: dialog.editing
+        enabled: dialog.editable
+        textRole: "label"
+        valueRole: "value"
+        model: ListModel
+        {
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "Host cache"); value: "writeback" }
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "Direct I/O"); value: "none" }
+        }
+        popup.enter: Transition { PropertyAction { property: "scale"; value: 1 } }
     }
 
     Maui.SectionItem

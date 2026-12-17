@@ -21,31 +21,31 @@ msgstr ""
 # Machine translated by TolkTolk.
 # TolkTolk records:
 # [["c37cafd1a5bd62cb3d6b56d276e11f734d70b430b6c14280864f8ffee818ce83",
-# "contextual:65422ecbeb6c7a817bd6d5dba32cf20d99612827915de22ac60549b2ee9653e8"]]
-#: src/gui/main.cpp:47
+# "contextual:09d314178bea6c6ceb359b03cc2e3adbad02d49e058f0c624aec3c57be8c77a3"]]
+#: src/gui/main.cpp:50
 msgid "Developer"
 msgstr "Développeur"
 
 # Machine translated by TolkTolk.
 # TolkTolk records:
 # [["b78cd34233c2a29ee62761080814306836b7bbf2a4ebb8dfd7d739ee2e7fd03f",
-# "contextual:ccc37bc9f2d290d361b2f0791e9ab6501238b9e9e1964990b1c70eca27c77296"]]
-#: src/gui/main.cpp:41
+# "contextual:6b37e9c655aabdc366fb50d8c82c11e77fe54cfbe86fc106c0c2e4570291c209"]]
+#: src/gui/main.cpp:44
 msgid "Hypervisor orchestration utility for Nitrux."
 msgstr "Utilitaire d'orchestration des hyperviseurs pour Nitrux."
 
 # Machine translated by TolkTolk.
 # TolkTolk records:
 # [["1c975b96ec0d357d5b603edde4a385a99197c3f0869219575ae6cb4527dfb518",
-# "contextual:cc23e8ca746d8f0a555bd381179fdd45fe26bd3aeaafc2c141f53ee47dd8a02c"]]
-#: src/gui/main.cpp:39
+# "contextual:3c26209ff4d67fa15efd38089bb45c8b9659a2bc74ea5fa58f3a383f56b3cd4f"]]
+#: src/gui/main.cpp:42
 msgid "VxM"
 msgstr "VxM"
 
 # Machine translated by TolkTolk.
 # TolkTolk records:
 # [["58888b99b892cc1ef327952f9c2e2abd23ecc69af7d0173ae6599a34d6b11c91",
-# "contextual:748cdf27f7ace7e5342e1fb5d85923c8e08be67b016e2b977f1a3baa948498ba"]]
-#: src/gui/main.cpp:43
+# "contextual:179caba6810a6423c2e0822d003072bdb77ab6553183f83cf72d48c593ca83b0"]]
+#: src/gui/main.cpp:46
 msgid "© %1 Made by Nitrux | Built with MauiKit"
 msgstr "© %1 Créé par Nitrux | Construit avec MauiKit"

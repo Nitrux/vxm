@@ -42,7 +42,7 @@ int main()
         require(has(args, "4,sockets=1,cores=2,threads=2"), "CPU topology is wrong");
         require(has(args, "8G"), "Memory was not applied");
         require(has(args, "ide-hd,bus=ide.0,drive=systemdisk,bootindex=1"), "Default SATA disk missing");
-        require(has(args, "if=none,id=systemdisk,format=raw,file=/tmp/guest,, disk.img"), "Disk path was not escaped");
+        require(has(args, "if=none,id=systemdisk,format=raw,file=/tmp/guest,, disk.img,cache=writeback,aio=threads"), "Disk path was not escaped");
         require(has(args, "if=none,id=installer,media=cdrom,format=raw,readonly=on,file=/tmp/installer,, image.iso"), "Installation media incorrect");
         require(has(args, "e1000e,netdev=network0,mac=52:54:00:12:34:56"), "Default network device missing");
         require(has(args, "unix=on,addr=/tmp/spice.sock,disable-ticketing=on"), "Private SPICE endpoint missing");
@@ -61,13 +61,23 @@ int main()
         profile.diskDevice = "virtio";
         profile.networkDevice = "virtio";
         args = VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false, "/tmp/drivers.iso");
-        require(has(args, "qxl") && has(args, "virtio-blk-pci,drive=systemdisk,bootindex=1"), "Device choices ignored");
+        require(has(args, "qxl") && has(args, "virtio-blk-pci,drive=systemdisk,bootindex=1,iothread=storage0,num-queues=4"), "Device choices ignored");
         require(has(args, "virtio-net-pci,netdev=network0,mac=52:54:00:12:34:56"), "Virtio network ignored");
         require(!has(args, "tpm-tis,tpmdev=tpm0") && has(args, "ide-cd,bus=ide.2,drive=drivers"), "Optional devices incorrect");
+        require(has(args, "iothread,id=storage0"), "Virtio system disk has no I/O thread");
+        profile.diskIoMode = "io_uring"; profile.diskCacheMode = "none";
+        args = VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false);
+        require(has(args, "if=none,id=systemdisk,format=raw,file=/tmp/guest,, disk.img,cache=none,aio=io_uring"), "Disk I/O settings ignored");
+        profile.diskIoMode = "invalid";
+        bool invalidIoRejected = false;
+        try { VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false); }
+        catch (...) { invalidIoRejected = true; }
+        require(invalidIoRejected, "Invalid disk I/O mode accepted");
+        profile.diskIoMode = "threads"; profile.diskCacheMode = "writeback";
         profile.diskDevice = "nvme";
         args = VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false);
         require(has(args, "nvme,drive=systemdisk,serial=vxm-systemdisk,bootindex=1"), "NVMe system disk missing");
-        require(!has(args, "virtio-blk-pci,drive=systemdisk,bootindex=1")
+        require(!has(args, "virtio-blk-pci,drive=systemdisk,bootindex=1,iothread=storage0,num-queues=4")
             && !has(args, "ide-hd,bus=ide.0,drive=systemdisk,bootindex=1"), "NVMe selection retained another system disk device");
         profile.diskDevice = "invalid";
         bool invalidStorageRejected = false;
@@ -87,10 +97,14 @@ int main()
         args = VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false);
         require(has(args, "if=none,id=installer,media=cdrom,readonly=on"), "Ejected optical drive still requires an ISO");
         require(has(args, "user,id=network0,hostfwd=tcp:127.0.0.1:2222-:22"), "Forwarding is missing or exposed on all host interfaces");
-        require(has(args, "virtio-vga-gl") && has(args, "egl-headless,rendernode=/dev/dri/renderD128"), "VirGL display configuration is incomplete");
+        const auto display = std::find(args.begin(), args.end(), "-display");
+        require(has(args, "virtio-vga-gl") && display != args.end() && std::next(display) != args.end()
+            && *std::next(display) == "egl-headless,rendernode=/dev/dri/renderD128", "VirGL rendering GPU was not applied");
+        require(std::none_of(args.begin(), args.end(), [](const auto &value) { return value.find(",gl=on") != std::string::npos; }),
+            "Framebuffer SPICE was combined with a second OpenGL display backend");
         require(has(args, "virtserialport,bus=serial0.0,chardev=webdav,name=org.spice-space.webdav.0"), "Shared-folder channel missing");
         require(has(args, "usb-redir,chardev=usbredir0,bus=xhci.0") && has(args, "usb-redir,chardev=usbredir1,bus=xhci.0"), "USB redirection missing");
-        require(has(args, "virtio-blk-pci,drive=extra0"), "Additional disk missing");
+        require(has(args, "virtio-blk-pci,drive=extra0,iothread=storage1,num-queues=4"), "Additional disk missing");
         require(has(args, "unix=on,addr=/tmp/spice.sock,disable-ticketing=on,disable-copy-paste=on,disable-agent-file-xfer=on"), "Disabled guest integration was ignored");
         profile.networkMode = "none";
         args = VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false);
@@ -98,12 +112,26 @@ int main()
         profile.networkMode = "bridge"; profile.bridgeName = "br0";
         args = VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false);
         require(has(args, "bridge,id=network0,br=br0"), "Bridge selection ignored");
+        profile.networkMode = "tap"; profile.tapName = "tap0";
+        args = VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false);
+        require(has(args, "tap,id=network0,ifname=tap0,script=no,downscript=no,vhost=on"), "TAP/vhost backend missing");
+        profile.networkDevice = "e1000e";
+        bool invalidTapRejected = false;
+        try { VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false); }
+        catch (...) { invalidTapRejected = true; }
+        require(invalidTapRejected, "TAP/vhost accepted a non-Virtio adapter");
+        profile.networkMode = "user"; profile.networkDevice = "virtio";
         profile.displayDevice = "invalid";
         bool rejected = false;
         try { VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false); }
         catch (...) { rejected = true; }
         require(rejected, "Invalid display device accepted");
 
+        profile = VxM::Profile();
+        profile.secureBoot = "enabled";
+        args = VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.secboot.fd", false);
+        require(has(args, VxM::usesKvm(profile) ? "q35,accel=kvm,smm=on" : "q35,accel=tcg,smm=on")
+            && has(args, "driver=cfi.pflash01,property=secure,value=on"), "Secure Boot firmware protection missing");
         profile = VxM::Profile();
         profile.architecture = "aarch64";
         profile.diskDevice = "virtio";
@@ -131,6 +159,13 @@ int main()
         std::ofstream(fixture / "vars.fd") << "variables";
         readiness = VxM::inspectLaunch(profile, {{fixture / "code.fd", fixture / "vars.fd"}});
         require(readiness.errors.empty() && !readiness.executable.empty(), "Readable firmware and executable not detected");
+        profile.firmwareCode = (fixture / "code.fd").string();
+        profile.firmwareTemplate = (fixture / "vars.fd").string();
+        require(VxM::inspectLaunch(profile, {}).firmwareCode == fixture / "code.fd", "Saved firmware selection was discarded");
+        std::ofstream(fixture / "saved.fd") << "different-size";
+        require(VxM::inspectLaunch(profile, {{fixture / "code.fd", fixture / "vars.fd"}}, fixture / "saved.fd").firmwareCode.empty(),
+            "An incompatible firmware variable-store size was accepted");
+        profile.firmwareCode.clear(); profile.firmwareTemplate.clear();
         profile.graphicsMode = "passthrough";
         require(!VxM::inspectLaunch(profile, {{fixture / "code.fd", fixture / "vars.fd"}}).errors.empty(), "ARM GPU passthrough passed preflight");
         setenv("PATH", previousPath.c_str(), 1);

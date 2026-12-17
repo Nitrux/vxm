@@ -2,6 +2,7 @@
 #include "QemuConfiguration.h"
 #include "LaunchRequirements.h"
 #include <stdexcept>
+#include <algorithm>
 
 namespace VxM {
 std::string qemuOptionValue(const std::string &value)
@@ -30,12 +31,17 @@ std::vector<std::string> standardQemuArguments(const Profile &profile, const Mac
         || (profile.displayDevice != "virtio" && profile.displayDevice != "qxl" && profile.displayDevice != "vga")
         || (profile.diskDevice != "sata" && profile.diskDevice != "virtio" && profile.diskDevice != "nvme")
         || (profile.networkDevice != "e1000e" && profile.networkDevice != "virtio")
+        || (profile.diskIoMode != "threads" && profile.diskIoMode != "io_uring")
+        || (profile.diskCacheMode != "writeback" && profile.diskCacheMode != "none")
+        || (profile.networkMode == "tap" && (profile.networkDevice != "virtio" || profile.tapName.empty()))
         || cpu.allocatedCores == 0 || cpu.threadsPerCore == 0 || memoryGiB == 0)
         throw std::runtime_error("Invalid standard virtual machine device configuration.");
     const auto option = [](const auto &path) { return qemuOptionValue(path.string()); };
+    const auto diskOptions = ",cache=" + profile.diskCacheMode + ",aio=" + profile.diskIoMode;
+    const auto queues = std::to_string(std::min<uint64_t>(4, uint64_t(cpu.allocatedCores) * cpu.threadsPerCore));
     std::vector<std::string> args {
         qemuExecutable(profile), "-name", qemuOptionValue(profile.name.empty() ? "VxM" : profile.name),
-        "-machine", std::string(arm ? "virt" : "q35") + (kvm ? ",accel=kvm" : ",accel=tcg"),
+        "-machine", std::string(arm ? "virt" : "q35") + (kvm ? ",accel=kvm" : ",accel=tcg") + (!arm && profile.secureBoot == "enabled" ? ",smm=on" : ""),
         "-cpu", kvm ? (!arm && (cpu.isRyzen || cpu.vendor == "AuthenticAMD") && cpu.threadsPerCore > 1
             ? "host,topoext=on" : "host") : arm ? "cortex-a72" : "max",
         "-smp", std::to_string(cpu.allocatedCores * cpu.threadsPerCore) + ",sockets=1,cores="
@@ -44,9 +50,9 @@ std::vector<std::string> standardQemuArguments(const Profile &profile, const Mac
         "-m", std::to_string(memoryGiB) + "G",
         "-drive", "if=pflash,format=raw,readonly=on,file=" + option(firmwareCode),
         "-drive", "if=pflash,format=raw,file=" + option(paths.firmwareVariables),
-        "-drive", "if=none,id=systemdisk,format=raw,file=" + option(paths.disk),
+        "-drive", "if=none,id=systemdisk,format=raw,file=" + option(paths.disk) + diskOptions,
         "-device", profile.diskDevice == "nvme" ? "nvme,drive=systemdisk,serial=vxm-systemdisk,bootindex=1"
-            : profile.diskDevice == "virtio" ? "virtio-blk-pci,drive=systemdisk,bootindex=1"
+            : profile.diskDevice == "virtio" ? "virtio-blk-pci,drive=systemdisk,bootindex=1,iothread=storage0,num-queues=" + queues
             : "ide-hd,bus=ide.0,drive=systemdisk,bootindex=1",
         "-drive", "if=none,id=installer,media=cdrom"
             + (paths.installationImage.empty() ? std::string() : ",format=raw") + ",readonly=on"
@@ -66,12 +72,16 @@ std::vector<std::string> standardQemuArguments(const Profile &profile, const Mac
         "-audiodev", "spice,id=audio0", "-device", "ich9-intel-hda",
         "-device", "hda-duplex,audiodev=audio0"
     };
+    if (!arm && profile.secureBoot == "enabled") args.insert(args.end(), {"-global", "driver=cfi.pflash01,property=secure,value=on"});
+    if (profile.diskDevice == "virtio") args.insert(args.end(), {"-object", "iothread,id=storage0"});
     if (arm) args.insert(args.end(), {"-device", "scsi-cd,bus=scsi0.0,drive=installer,bootindex=2", "-device",
         profile.acceleratedGraphics ? "virtio-gpu-gl-pci" : "virtio-gpu-pci"});
     else if (profile.acceleratedGraphics) args.insert(args.end(), {"-device", "virtio-vga-gl"});
     if (profile.networkMode != "none") {
         std::string network;
-        if (profile.networkMode == "bridge") network = "bridge,id=network0,br=" + qemuOptionValue(profile.bridgeName);
+        if (profile.networkMode == "tap") network = "tap,id=network0,ifname=" + qemuOptionValue(profile.tapName)
+            + ",script=no,downscript=no,vhost=on";
+        else if (profile.networkMode == "bridge") network = "bridge,id=network0,br=" + qemuOptionValue(profile.bridgeName);
         else if (profile.networkMode == "user") {
             network = "user,id=network0";
             for (const auto &forward : profile.portForwards)
@@ -85,7 +95,9 @@ std::vector<std::string> standardQemuArguments(const Profile &profile, const Mac
     for (size_t index = 0; index < profile.additionalDisks.size(); ++index) {
         const auto id = "extra" + std::to_string(index);
         args.insert(args.end(), {"-drive", "if=none,id=" + id + ",format=raw,file="
-            + option(paths.directory / profile.additionalDisks[index]), "-device", "virtio-blk-pci,drive=" + id});
+            + option(paths.directory / profile.additionalDisks[index]) + diskOptions,
+            "-object", "iothread,id=storage" + std::to_string(index + 1),
+            "-device", "virtio-blk-pci,drive=" + id + ",iothread=storage" + std::to_string(index + 1) + ",num-queues=" + queues});
     }
     if (!profile.sharedDirectory.empty()) {
         args.insert(args.end(), {"-chardev", "spiceport,id=webdav,name=org.spice-space.webdav.0",

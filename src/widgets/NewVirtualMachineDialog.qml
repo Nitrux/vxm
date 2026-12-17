@@ -32,6 +32,7 @@ Maui.InfoDialog
     readonly property var pendingConfiguration: buildConfiguration()
     readonly property bool hasChanges: editing && initialConfiguration.length > 0
         && JSON.stringify(pendingConfiguration) !== initialConfiguration
+    property url secureBootCertificate: ""
     property bool saving: false
     property string errorMessage: ""
     readonly property bool editing: machineId.length > 0
@@ -269,6 +270,8 @@ Maui.InfoDialog
     function buildConfiguration()
     {
         const configuration = {
+            secureBoot: generalSettings.secureBootField.currentValue,
+            secureBootCertificate: control.secureBootCertificate.toString(),
             architecture: control.architecture,
             name: generalSettings.nameField.text.trim(),
             logo: control.logo.toString(),
@@ -287,6 +290,9 @@ Maui.InfoDialog
         if (!editing) return configuration
         Object.assign(configuration, {
             diskDevice: storageSettings.diskDeviceField.currentValue,
+            diskIoMode: storageSettings.ioField.currentValue,
+            diskCacheMode: storageSettings.cacheField.currentValue,
+            tapName: networkSettings.tapField.text.trim(),
             networkDevice: networkSettings.deviceField.currentValue,
             networkMode: networkSettings.modeField.currentValue,
             bridgeName: networkSettings.bridgeField.text.trim(), portForwards: integrationSettings.forwardsField.text,
@@ -353,6 +359,8 @@ Maui.InfoDialog
         control.initialConfiguration = ""
         control.integrationSettingsVisible = false
         control.errorMessage = ""
+        control.secureBootCertificate = ""
+        generalSettings.secureBootField.currentIndex = 0
         control.maximumStorageGiB = machineManager.availableStorageGiB()
         control.hardwareLimits = machineManager.hardwareLimits()
         control.gpuBindingEnabled = false
@@ -363,6 +371,7 @@ Maui.InfoDialog
         storageSettings.storageSlider.value = storageSettings.storageSlider.from
         if (!editing) return
         const values = savedConfiguration
+        generalSettings.secureBootField.currentIndex = generalSettings.secureBootField.indexOfValue(values.secureBoot || "preserve")
         control.architecture = values.architecture || "x86_64"
         generalSettings.nameField.text = values.name || ""
         control.logo = values.logo || ""
@@ -374,6 +383,9 @@ Maui.InfoDialog
         graphicsSettings.modeField.currentIndex = Math.max(0, graphicsSettings.modeField.indexOfValue(values.graphicsMode))
         graphicsSettings.displayDeviceField.currentIndex = Math.max(0, graphicsSettings.displayDeviceField.indexOfValue(values.displayDevice))
         storageSettings.diskDeviceField.currentIndex = Math.max(0, storageSettings.diskDeviceField.indexOfValue(values.diskDevice))
+        storageSettings.ioField.currentIndex = Math.max(0, storageSettings.ioField.indexOfValue(values.diskIoMode || "threads"))
+        storageSettings.cacheField.currentIndex = Math.max(0, storageSettings.cacheField.indexOfValue(values.diskCacheMode || "writeback"))
+        networkSettings.tapField.text = values.tapName || ""
         networkSettings.deviceField.currentIndex = Math.max(0, networkSettings.deviceField.indexOfValue(values.networkDevice))
         networkSettings.modeField.currentIndex = Math.max(0, networkSettings.modeField.indexOfValue(values.networkMode))
         networkSettings.bridgeField.text = values.bridgeName || ""

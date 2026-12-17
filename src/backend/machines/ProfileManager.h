@@ -25,10 +25,15 @@ struct Profile
     std::string logo;
     std::string architecture = "x86_64";
     std::string installationImage;
+    std::string secureBoot = "disabled";
+    std::string firmwareCode, firmwareTemplate;
     std::string graphicsMode = "standard";
     std::string displayDevice = "virtio";
     std::string diskDevice = "sata";
     std::string networkDevice = "e1000e";
+    std::string diskIoMode = "threads";
+    std::string diskCacheMode = "writeback";
+    std::string tapName;
     uint64_t diskSizeGb = 64;
     std::string networkMode = "user";
     std::string bridgeName;

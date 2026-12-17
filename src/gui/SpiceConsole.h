@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #pragma once
-#include <QQuickPaintedItem>
+#include <QQuickItem>
 #include <QVariantList>
 #include <memory>
-class SpiceConsole : public QQuickPaintedItem {
+class SpiceConsole : public QQuickItem {
     Q_OBJECT
     Q_PROPERTY(QString machineId READ machineId WRITE setMachineId NOTIFY machineIdChanged)
     Q_PROPERTY(bool preview READ preview WRITE setPreview NOTIFY previewChanged)
     Q_PROPERTY(QSize guestSize READ guestSize NOTIFY guestSizeChanged)
+    Q_PROPERTY(QString displayTransport READ displayTransport NOTIFY renderingChanged)
+    Q_PROPERTY(QString hostRenderer READ hostRenderer NOTIFY renderingChanged)
     Q_PROPERTY(bool connected READ connected NOTIFY integrationChanged)
     Q_PROPERTY(bool agentConnected READ agentConnected NOTIFY integrationChanged)
     Q_PROPERTY(bool transferAvailable READ transferAvailable NOTIFY integrationChanged)
@@ -24,7 +26,8 @@ public:
     bool agentConnected() const;
     bool transferAvailable() const;
     QVariantList usbDevices() const;
-    void paint(QPainter *painter) override;
+    QString displayTransport() const;
+    QString hostRenderer() const;
     Q_INVOKABLE void reconnect();
     Q_INVOKABLE void sendFiles(const QList<QUrl> &files);
     Q_INVOKABLE void sendCtrlAltDelete();
@@ -36,10 +39,12 @@ signals:
     void guestSizeChanged();
     void integrationChanged();
     void disconnected();
+    void renderingChanged();
     void usbDevicesChanged();
     void errorOccurred(const QString &message);
     void transferProgress(qreal fraction);
 protected:
+    QSGNode *updatePaintNode(QSGNode *node, UpdatePaintNodeData *) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
@@ -49,6 +54,7 @@ protected:
     void focusOutEvent(QFocusEvent *event) override;
     void geometryChange(const QRectF &now, const QRectF &previous) override;
 private:
+    void configureWindow(QQuickWindow *window);
     struct Session;
     std::unique_ptr<Session> d;
 };

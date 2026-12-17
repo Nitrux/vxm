@@ -2,6 +2,7 @@
 // Copyright 2026 Nitrux Latinoamericana S.C. <hello@nxos.org>
 
 #include "VirtualMachine.h"
+#include "backend/qemu/FirmwareSettings.h"
 #include "backend/hardware/ResourceAllocation.h"
 #include "backend/hardware/HardwareDetection.h"
 #include "ProfileManager.h"
@@ -268,7 +269,7 @@ void VirtualMachine::cleanup()
 
 bool VirtualMachine::checkRequirements() const
 {
-    const auto requirements = inspectLaunch(m_profile);
+    const auto requirements = inspectSavedLaunch(m_profile, m_paths.firmwareVariables);
     if (!requirements.errors.empty()) {
         std::cerr << "[Error] " << requirements.message() << std::endl;
         return false;
@@ -850,14 +851,14 @@ void VirtualMachine::initializeCrate()
 
     }
 
+    const auto requirements = inspectSavedLaunch(m_profile, m_paths.firmwareVariables);
+    if (!requirements.errors.empty()) throw std::runtime_error(requirements.message());
+    Config::OvmfCodePath = requirements.firmwareCode;
+    Config::OvmfVarsTemplatePath = requirements.firmwareVariables;
+
     // Initialize OVMF variables file if it doesn't exist
     if (!fs::exists(m_paths.firmwareVariables)) {
         std::cout << "[VxM] Initializing UEFI variables..." << std::endl;
-
-        const auto requirements = inspectLaunch(m_profile);
-        if (!requirements.errors.empty()) throw std::runtime_error(requirements.message());
-        Config::OvmfCodePath = requirements.firmwareCode;
-        Config::OvmfVarsTemplatePath = requirements.firmwareVariables;
 
         fs::copy_file(Config::OvmfVarsTemplatePath, m_paths.firmwareVariables);
         fs::permissions(m_paths.firmwareVariables, fs::perms::owner_read | fs::perms::owner_write,
@@ -865,6 +866,13 @@ void VirtualMachine::initializeCrate()
         std::cout << "[VxM] UEFI variables initialized from: " << Config::OvmfVarsTemplatePath.filename() << std::endl;
         fixFileOwnership(m_paths.firmwareVariables);
     }
+
+    auto firmwareProfile = m_profile;
+    firmwareProfile.firmwareCode = Config::OvmfCodePath.string();
+    firmwareProfile.firmwareTemplate = Config::OvmfVarsTemplatePath.string();
+    FirmwareSettings::apply(firmwareProfile, m_paths.firmwareVariables, {}, [&] { ProfileManager(m_profile.id).saveProfile(firmwareProfile); });
+    fixFileOwnership(m_paths.firmwareVariables);
+    m_profile = firmwareProfile;
 
     // Fix ownership of all VxM directories if running as root
     std::vector<fs::path> dirsToFix = {
@@ -1140,6 +1148,10 @@ void VirtualMachine::start()
     args.push_back("-enable-kvm");
     // vmport=off: Disables VMware I/O port (helps hide virtualization)
     args.push_back("-machine"); args.push_back("q35,accel=kvm,kernel_irqchip=on,vmport=off");
+    if (m_profile.secureBoot == "enabled") {
+        args.back() += ",smm=on";
+        args.insert(args.end(), {"-global", "driver=cfi.pflash01,property=secure,value=on"});
+    }
 
     // CPU configuration with Hyper-V enlightenments for Windows 11 compatibility
     // Modern NVIDIA drivers (465+) and Windows 11 work BETTER when they know they're virtualized

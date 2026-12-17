@@ -269,6 +269,13 @@ Maui.Page
                 {label: qsTr("Disk Read"), description: qsTr("Total bytes read through the VM’s block devices."), value: liveInformation.bytes(liveInformation.statistics.diskRead)},
                 {label: qsTr("Disk Written"), description: qsTr("Total bytes written through the VM’s block devices."), value: liveInformation.bytes(liveInformation.statistics.diskWritten)},
                 {label: qsTr("Display Resolution"), description: qsTr("Current guest display size."), value: consoleView.guestSize.width > 0 ? qsTr("%1 × %2").arg(consoleView.guestSize.width).arg(consoleView.guestSize.height) : "—"},
+                {label: qsTr("Display Transport"), description: qsTr("How VxM presents the guest display."), value: consoleView.displayTransport},
+                {label: qsTr("VM Rendering GPU"), description: qsTr("Host GPU selected for the VM’s virtual 3D acceleration."),
+                 value: !consolePage.configuration.acceleratedGraphics ? qsTr("Not used")
+                     : (machineManager.renderDevices().find(device => device.value === consolePage.configuration.renderNode) || {}).label || qsTr("Unavailable"),
+                 stacked: true},
+                {label: qsTr("Host CPU Pressure"), description: qsTr("Time tasks waited for CPU during the last ten seconds."), value: liveInformation.statistics.cpuPressure === undefined ? "—" : qsTr("%1%").arg(liveInformation.statistics.cpuPressure.toFixed(1))},
+                {label: qsTr("Host Memory Pressure"), description: qsTr("Time tasks stalled on memory during the last ten seconds."), value: liveInformation.statistics.memoryPressure === undefined ? "—" : qsTr("%1%").arg(liveInformation.statistics.memoryPressure.toFixed(1))},
                 {label: qsTr("Guest Integration"), description: qsTr("Connection to the SPICE guest tools."), value: !consoleView.connected ? qsTr("Console disconnected") : consoleView.agentConnected ? qsTr("Connected") : qsTr("Disconnected")}
             ]
             delegate: Maui.FlexSectionItem
@@ -276,13 +283,21 @@ Maui.Page
                 required property var modelData
                 Layout.fillWidth: true
                 flat: true
-                wide: true
+                wide: modelData.stacked !== true
                 leftPadding: 0
                 rightPadding: 0
                 label1.text: modelData.label
                 label2.text: modelData.description
                 label2.wrapMode: Text.Wrap
-                Label { Layout.fillWidth: true; Layout.minimumWidth: 0; text: modelData.value; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight }
+                Label
+                {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    text: modelData.value
+                    horizontalAlignment: modelData.stacked === true ? Text.AlignLeft : Text.AlignRight
+                    wrapMode: modelData.stacked === true ? Text.Wrap : Text.NoWrap
+                    elide: modelData.stacked === true ? Text.ElideNone : Text.ElideRight
+                }
             }
         }
     }

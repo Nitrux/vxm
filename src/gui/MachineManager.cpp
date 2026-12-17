@@ -4,6 +4,7 @@
 #include "backend/paths/MachinePaths.h"
 #include "backend/qemu/QmpClient.h"
 #include "backend/qemu/LaunchRequirements.h"
+#include "backend/qemu/FirmwareSettings.h"
 #include "backend/machines/MachineOperations.h"
 #include "backend/hardware/HardwareDetection.h"
 #include <QRegularExpression>
@@ -379,6 +380,7 @@ QString MachineManager::createMachine(const QVariantMap &configuration)
 {
     try {
         VxM::Profile profile;
+        profile.secureBoot = configuration.value("secureBoot", QStringLiteral("disabled")).toString().toStdString();
         profile.architecture = configuration.value("architecture", QStringLiteral("x86_64")).toString().toStdString();
         profile.name = configuration.value("name").toString().trimmed().toStdString();
         const QUrl logoUrl(configuration.value("logo").toString());
@@ -578,11 +580,15 @@ void applyConfiguration(VxM::Profile &profile, const QVariantMap &options)
         profile.cpuCores = static_cast<int>(cores);
         profile.ramSize = static_cast<uint64_t>(memory);
     }
+    if (options.contains("secureBoot")) profile.secureBoot = options.value("secureBoot").toString().toStdString();
     profile.graphicsMode = options.value("graphicsMode").toString().toStdString();
     profile.displayDevice = options.value("displayDevice").toString().toStdString();
     profile.diskDevice = options.value("diskDevice").toString().toStdString();
     profile.networkDevice = options.value("networkDevice").toString().toStdString();
     profile.networkMode = options.value("networkMode").toString().toStdString();
+    if (options.contains("diskIoMode")) profile.diskIoMode = options.value("diskIoMode").toString().toStdString();
+    if (options.contains("diskCacheMode")) profile.diskCacheMode = options.value("diskCacheMode").toString().toStdString();
+    if (options.contains("tapName")) profile.tapName = options.value("tapName").toString().trimmed().toStdString();
     profile.bridgeName = options.value("bridgeName").toString().trimmed().toStdString();
     profile.sharedDirectory = options.value("sharedDirectory").toString().trimmed().toStdString();
     profile.clipboardEnabled = options.value("clipboardEnabled").toBool();
@@ -611,11 +617,17 @@ QVariantMap MachineManager::configuration(const QString &id)
             forwards << QStringLiteral("%1:%2:%3").arg(QString::fromStdString(f.protocol)).arg(f.hostPort).arg(f.guestPort);
         QStringList disks;
         for (const auto &disk : p.additionalDisks) disks << QString::fromStdString(disk);
-        return {{"architecture", QString::fromStdString(p.architecture)}, {"name", QString::fromStdString(p.name)},
+        QString secureBootState = QStringLiteral("unavailable");
+        if (!VxM::QmpClient::launchLocked(VxM::MachinePaths::forMachine(p.id))) {
+            try { secureBootState = VxM::FirmwareSettings::status(VxM::MachinePaths::forMachine(p.id).firmwareVariables); } catch (...) {}
+        }
+        return {{"secureBootState", secureBootState}, {"secureBoot", QString::fromStdString(p.secureBoot)}, {"architecture", QString::fromStdString(p.architecture)}, {"name", QString::fromStdString(p.name)},
             {"logo", p.logo.empty() ? QUrl() : QUrl::fromLocalFile(QString::fromStdString(p.logo))}, {"installationImage", QString::fromStdString(p.installationImage)},
             {"customConfiguration", p.overrideCpu}, {"cpuCores", p.cpuCores}, {"memoryGiB", QVariant::fromValue<qulonglong>(p.ramSize)},
             {"graphicsMode", QString::fromStdString(p.graphicsMode)}, {"displayDevice", QString::fromStdString(p.displayDevice)},
             {"diskDevice", QString::fromStdString(p.diskDevice)}, {"networkDevice", QString::fromStdString(p.networkDevice)},
+            {"diskIoMode", QString::fromStdString(p.diskIoMode)}, {"diskCacheMode", QString::fromStdString(p.diskCacheMode)},
+            {"tapName", QString::fromStdString(p.tapName)},
             {"diskSizeGiB", QVariant::fromValue<qulonglong>(p.diskSizeGb)}, {"networkMode", QString::fromStdString(p.networkMode)},
             {"bridgeName", QString::fromStdString(p.bridgeName)}, {"portForwards", forwards.join(';')},
             {"sharedDirectory", QString::fromStdString(p.sharedDirectory)}, {"clipboardEnabled", p.clipboardEnabled},
@@ -659,6 +671,13 @@ void MachineManager::requestStatistics(const QString &id)
             const auto memory = VxM::QmpClient::execute(paths.qmpSocket, "query-memory-size-summary", {}, 1000).toObject();
             const auto disks = VxM::QmpClient::execute(paths.qmpSocket, "query-blockstats", {}, 1000).toArray();
             result.insert("available", true);
+            for (const auto &resource : {QStringLiteral("cpu"), QStringLiteral("memory")}) {
+                QFile pressure(QStringLiteral("/proc/pressure/%1").arg(resource));
+                if (!pressure.open(QIODevice::ReadOnly)) continue;
+                const auto line = pressure.readLine().simplified().split(' ');
+                for (const auto &field : line) if (field.startsWith("avg10="))
+                    result.insert(resource + QStringLiteral("Pressure"), field.mid(6).toDouble());
+            }
             result.insert("vcpus", cpus.size());
             result.insert("assignedMemory", memory.value("base-memory").toVariant().toULongLong()
                 + memory.value("plugged-memory").toVariant().toULongLong());
@@ -731,7 +750,8 @@ void MachineManager::performOperation(const QString &id, const QString &action, 
                 auto profile = VxM::ProfileManager(machine).loadProfile();
                 applyConfiguration(profile, options);
                 if (options.contains("diskSizeGiB")) profile.diskSizeGb = capacity(options);
-                VxM::MachineOperations::save(profile);
+                const QUrl certificate(options.value("secureBootCertificate").toString());
+                VxM::MachineOperations::save(profile, certificate.isLocalFile() ? certificate.toLocalFile().toStdString() : certificate.toString().toStdString());
             } else if (action == "media") {
                 auto profile = VxM::ProfileManager(machine).loadProfile();
                 profile.installationImage = path;

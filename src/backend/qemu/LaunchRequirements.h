@@ -2,6 +2,7 @@
 #pragma once
 #include "backend/machines/ProfileManager.h"
 #include <cstdlib>
+#include <algorithm>
 #include <filesystem>
 #include <sstream>
 #include <string>
@@ -77,7 +78,7 @@ struct LaunchRequirements {
         return result;
     }
 };
-inline LaunchRequirements inspectLaunch(const Profile &profile, const std::vector<FirmwarePair> &pairs)
+inline LaunchRequirements inspectLaunch(const Profile &profile, const std::vector<FirmwarePair> &pairs, const std::filesystem::path &saved = {})
 {
     LaunchRequirements result;
     if (profile.architecture != "x86_64" && profile.architecture != "aarch64") {
@@ -86,19 +87,44 @@ inline LaunchRequirements inspectLaunch(const Profile &profile, const std::vecto
     }
     if (profile.graphicsMode == "passthrough" && (profile.architecture != "x86_64" || hostArchitecture() != "x86_64"))
         result.errors.push_back("GPU passthrough requires an x86-64 guest and host.");
+    if (profile.networkMode == "tap") {
+        if (profile.networkDevice != "virtio") result.errors.push_back("TAP/vhost networking requires a Virtio network adapter.");
+        if (profile.tapName.empty() || profile.tapName.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.") != std::string::npos
+            || !std::filesystem::exists(std::filesystem::path("/sys/class/net") / profile.tapName / "tun_flags"))
+            result.errors.push_back("Select an existing persistent TAP interface owned by your user.");
+        if (access("/dev/net/tun", R_OK | W_OK) != 0 || access("/dev/vhost-net", R_OK | W_OK) != 0)
+            result.errors.push_back("TAP/vhost networking requires read/write access to /dev/net/tun and /dev/vhost-net.");
+    }
     result.executable = findExecutable(qemuExecutable(profile));
     if (result.executable.empty()) result.errors.push_back("QEMU executable not found: " + qemuExecutable(profile) + ". Install QEMU for the selected architecture.");
-    for (const auto &[code, variables] : pairs) {
+    auto candidates = pairs;
+    if (!profile.firmwareCode.empty()) candidates = {{profile.firmwareCode, profile.firmwareTemplate}};
+    if (profile.secureBoot == "enabled" && profile.firmwareCode.empty() && !std::filesystem::exists(saved))
+        std::stable_sort(candidates.begin(), candidates.end(), [](const auto &a, const auto &b) {
+            return (a.second.string().find(".ms.") != std::string::npos) > (b.second.string().find(".ms.") != std::string::npos);
+        });
+    for (const auto &[code, variables] : candidates) {
         std::error_code error;
         if (std::filesystem::is_regular_file(code, error) && access(code.c_str(), R_OK) == 0
             && std::filesystem::is_regular_file(variables, error) && access(variables.c_str(), R_OK) == 0) {
+            if (!saved.empty() && std::filesystem::is_regular_file(saved, error)
+                && std::filesystem::file_size(saved, error) != std::filesystem::file_size(variables, error)) continue;
+            if (profile.secureBoot == "enabled" && profile.architecture == "x86_64"
+                && code.string().find("secboot") == std::string::npos && code.string().find(".ms.") == std::string::npos
+                && code.string().find("smm") == std::string::npos) continue;
             result.firmwareCode = code; result.firmwareVariables = variables; break;
         }
     }
-    if (result.firmwareCode.empty()) result.errors.push_back(profile.architecture == "aarch64"
+    if (result.firmwareCode.empty() && !profile.firmwareCode.empty())
+        result.errors.push_back("The saved UEFI firmware is unavailable or incompatible with this VM. Restore the matching firmware package; existing UEFI variables were kept.");
+    else if (result.firmwareCode.empty()) result.errors.push_back(profile.architecture == "aarch64"
         ? "ARM64 UEFI firmware not found. Install AAVMF (qemu-efi-aarch64)."
         : "x86-64 UEFI firmware not found. Install OVMF.");
     return result;
+}
+inline LaunchRequirements inspectSavedLaunch(const Profile &profile, const std::filesystem::path &saved)
+{
+    return inspectLaunch(profile, firmwareCandidates(profile.architecture), saved);
 }
 inline LaunchRequirements inspectLaunch(const Profile &profile)
 {

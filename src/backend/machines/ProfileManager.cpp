@@ -92,6 +92,9 @@ QJsonObject profileJson(const Profile &p)
 {
     QJsonObject object {
         {"schemaVersion", 1},
+        {"secureBoot", QString::fromStdString(p.secureBoot)},
+        {"firmwareCode", QString::fromStdString(p.firmwareCode)},
+        {"firmwareTemplate", QString::fromStdString(p.firmwareTemplate)},
         {"architecture", QString::fromStdString(p.architecture)},
         {"id", QString::fromStdString(p.id)},
         {"name", QString::fromStdString(p.name)},
@@ -102,6 +105,9 @@ QJsonObject profileJson(const Profile &p)
         {"displayDevice", QString::fromStdString(p.displayDevice)},
         {"diskDevice", QString::fromStdString(p.diskDevice)},
         {"networkDevice", QString::fromStdString(p.networkDevice)},
+        {"diskIoMode", QString::fromStdString(p.diskIoMode)},
+        {"diskCacheMode", QString::fromStdString(p.diskCacheMode)},
+        {"tapName", QString::fromStdString(p.tapName)},
         {"diskSizeGiB", static_cast<qint64>(p.diskSizeGb)},
         {"maxMemoryGiB", static_cast<qint64>(p.maxRam)},
         {"gpuPci", QString::fromStdString(p.selectedGpuPci)},
@@ -140,12 +146,18 @@ void validateRecord(const Profile &p)
         || (!p.logo.empty() && !std::filesystem::path(p.logo).is_absolute())
         || (!p.installationImage.empty() && !std::filesystem::path(p.installationImage).is_absolute())
         || p.diskSizeGb == 0 || p.diskSizeGb > static_cast<uint64_t>(std::numeric_limits<qint64>::max()) / (1ULL << 30)
+        || (p.secureBoot != "disabled" && p.secureBoot != "enabled" && p.secureBoot != "preserve")
+        || (p.firmwareCode.empty() != p.firmwareTemplate.empty())
+        || (!p.firmwareCode.empty() && !std::filesystem::path(p.firmwareCode).is_absolute())
+        || (!p.firmwareTemplate.empty() && !std::filesystem::path(p.firmwareTemplate).is_absolute())
         || (p.architecture != "x86_64" && p.architecture != "aarch64")
         || (p.architecture != "x86_64" && (p.graphicsMode != "standard" || p.displayDevice != "virtio" || p.diskDevice == "sata"))
         || (p.graphicsMode != "standard" && p.graphicsMode != "passthrough")
         || (p.displayDevice != "virtio" && p.displayDevice != "qxl" && p.displayDevice != "vga")
         || (p.diskDevice != "sata" && p.diskDevice != "virtio" && p.diskDevice != "nvme")
         || (p.networkDevice != "e1000e" && p.networkDevice != "virtio")
+        || (p.diskIoMode != "threads" && p.diskIoMode != "io_uring")
+        || (p.diskCacheMode != "writeback" && p.diskCacheMode != "none")
         || p.overrideCpu != p.overrideRam
         || (p.overrideCpu && (p.cpuCores < 1 || p.ramSize < 4
             || p.ramSize > static_cast<uint64_t>(std::numeric_limits<qint64>::max()) / (1ULL << 30)))
@@ -154,8 +166,9 @@ void validateRecord(const Profile &p)
     const auto safe = [](const std::string &value) {
         return !value.empty() && value.find_first_not_of("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-.:") == std::string::npos;
     };
-    if ((p.networkMode != "user" && p.networkMode != "bridge" && p.networkMode != "none")
+    if ((p.networkMode != "user" && p.networkMode != "bridge" && p.networkMode != "tap" && p.networkMode != "none")
         || (p.networkMode == "bridge" && !safe(p.bridgeName))
+        || (p.networkMode == "tap" && (p.networkDevice != "virtio" || !safe(p.tapName) || p.tapName.find(':') != std::string::npos || p.tapName.size() > 15))
         || (!p.sharedDirectory.empty() && !std::filesystem::path(p.sharedDirectory).is_absolute())
         || (p.acceleratedGraphics && (p.displayDevice != "virtio" || p.graphicsMode != "standard"
             || !std::filesystem::path(p.renderNode).is_absolute())))
@@ -318,6 +331,7 @@ std::vector<Profile> ProfileManager::listMachines()
 Profile ProfileManager::loadProfile() const
 {
     Profile p;
+    p.secureBoot = "preserve";
     if (!m_machineId.empty()) {
         if (std::filesystem::is_symlink(m_configPath.parent_path()) || std::filesystem::is_symlink(m_configPath))
             throw std::runtime_error("A virtual machine configuration cannot be a symbolic link.");
@@ -332,6 +346,9 @@ Profile ProfileManager::loadProfile() const
             || object.value("id").toString().toStdString() != m_machineId)
             throw std::runtime_error("Invalid virtual machine configuration: " + m_machineId);
         p.id = m_machineId;
+        p.secureBoot = object.value("secureBoot").toString("preserve").toStdString();
+        p.firmwareCode = object.value("firmwareCode").toString().toStdString();
+        p.firmwareTemplate = object.value("firmwareTemplate").toString().toStdString();
         p.architecture = object.value("architecture").toString("x86_64").toStdString();
         p.name = object.value("name").toString().toStdString();
         p.logo = object.value("logo").toString().toStdString();
@@ -348,6 +365,9 @@ Profile ProfileManager::loadProfile() const
         p.displayDevice = object.value("displayDevice").toString("virtio").toStdString();
         p.diskDevice = object.value("diskDevice").toString("sata").toStdString();
         p.networkDevice = object.value("networkDevice").toString("e1000e").toStdString();
+        p.diskIoMode = object.value("diskIoMode").toString("threads").toStdString();
+        p.diskCacheMode = object.value("diskCacheMode").toString("writeback").toStdString();
+        p.tapName = object.value("tapName").toString().toStdString();
         p.networkMode = object.value("networkMode").toString("user").toStdString();
         p.bridgeName = object.value("bridgeName").toString().toStdString();
         for (const auto &entry : object.value("portForwards").toArray()) {

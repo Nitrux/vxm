@@ -8,8 +8,9 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>
+#include <QJsonArray>
 #include <QProcess>
-#include <QPainter>
+#include <QQuickItemGrabResult>
 #include <QThreadPool>
 #include <gst/gst.h>
 #include <QQuickWindow>
@@ -81,6 +82,7 @@ int main(int argc, char **argv)
         QFile file(QString::fromStdString(iso.string()));
         require(file.open(QIODevice::WriteOnly) && file.resize(1024 * 1024), "Cannot create fixture"); file.close();
         VxM::Profile request; request.name = "Console fixture"; request.installationImage = iso.string(); request.diskSizeGb = 1;
+        request.diskDevice = "virtio"; request.networkDevice = "virtio";
         auto profile = VxM::ProfileManager::createMachine(request);
         profile.installationImage.clear(); VxM::ProfileManager(profile.id).saveProfile(profile);
         const auto paths = VxM::MachinePaths::forMachine(profile.id);
@@ -102,6 +104,10 @@ int main(int argc, char **argv)
         require(process.waitForStarted(), "Cannot start QEMU");
         require(until([&] { return std::filesystem::exists(paths.spiceSocket) || process.state() == QProcess::NotRunning; }), "SPICE socket missing");
         require(process.state() != QProcess::NotRunning, "QEMU exited before console connection");
+        const auto ioThreads = VxM::QmpClient::execute(paths.qmpSocket, "query-iothreads").toArray();
+        require(std::any_of(ioThreads.begin(), ioThreads.end(), [](const QJsonValue &entry) {
+            return entry.toObject().value("id").toString() == "storage0";
+        }), "Virtio system disk I/O thread did not start");
         QQuickWindow window;
         window.setColor(Qt::transparent);
         window.resize(QGuiApplication::primaryScreen()->availableGeometry().size());
@@ -147,6 +153,7 @@ int main(int argc, char **argv)
                 "SPICE recording handler was skipped because the channel was connected too early");
             std::cout << "SPICE playback and recording handlers attached\n";
         }
+        require(console.displayTransport().contains("scene graph"), "Software display did not use the scene-graph fallback");
         require(!console.agentConnected(), "A firmware-only VM incorrectly reports a guest agent");
         const auto hasVisiblePixels = [](const QImage &image) {
             if (image.isNull()) return false;
@@ -165,6 +172,12 @@ int main(int argc, char **argv)
             window.update(); image = window.grabWindow();
             return hasVisiblePixels(image) && image != initial;
         }), "Qt Quick did not render QEMU display updates after the guest resumed");
+        const auto displaySize = console.guestSize().scaled(image.size(), Qt::KeepAspectRatio);
+        const auto left = (image.width() - displaySize.width()) / 2;
+        const auto top = (image.height() - displaySize.height()) / 2;
+        for (int y = 0; y < displaySize.height(); y += std::max(1, displaySize.height() / 64))
+            for (int x = 0; x < displaySize.width(); x += std::max(1, displaySize.width() / 64))
+                require(image.pixelColor(left + x, top + y).alpha() == 255, "Guest framebuffer contains transparent pixels");
         SpiceConsole preview(window.contentItem());
         preview.setPreview(true);
         preview.setSize(window.size() / 2);
@@ -179,11 +192,15 @@ int main(int argc, char **argv)
         require(previewError.isEmpty(), "Preview capture unexpectedly failed");
         require(!preview.connected() && console.connected(), "Preview replaced the interactive SPICE connection");
         require(preview.acceptedMouseButtons() == Qt::NoButton, "Preview captures pointer input");
-        QImage previewImage(preview.size().toSize(), QImage::Format_RGB32);
-        previewImage.fill(Qt::black);
-        QPainter previewPainter(&previewImage);
-        preview.paint(&previewPainter);
-        previewPainter.end();
+        const auto previewPixels = [&] {
+            auto grab = preview.grabToImage();
+            require(!grab.isNull(), "Preview scene-graph grab could not start");
+            bool ready = false;
+            QObject::connect(grab.data(), &QQuickItemGrabResult::ready, &app, [&] { ready = true; });
+            require(until([&] { return ready; }), "Preview scene-graph grab did not complete");
+            return grab->image();
+        };
+        const auto previewImage = previewPixels();
         require(hasVisiblePixels(previewImage), "Preview did not render the VM display");
         VxM::QmpClient::execute(paths.qmpSocket, "stop");
         preview.reconnect();
@@ -204,12 +221,6 @@ int main(int argc, char **argv)
         require(previewError.isEmpty() && !preview.transferAvailable() && preview.usbDevices().isEmpty(),
             "Read-only preview enabled guest integration or reported an audio/capture error");
         require(preview.guestSize() == resolution, "Preview changed guest display size");
-        const auto previewPixels = [&] {
-            QImage pixels(preview.size().toSize(), QImage::Format_RGB32);
-            pixels.fill(Qt::black);
-            QPainter painter(&pixels); preview.paint(&painter); painter.end();
-            return pixels;
-        };
         require(until([&] { return hasVisiblePixels(previewPixels()); }), "Preview-only connection did not render pixels");
         const auto pausedPreview = previewPixels();
         VxM::QmpClient::execute(hiddenMonitor, "cont");
