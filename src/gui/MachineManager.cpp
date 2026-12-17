@@ -730,6 +730,7 @@ void MachineManager::performOperation(const QString &id, const QString &action, 
             if (action == "save") {
                 auto profile = VxM::ProfileManager(machine).loadProfile();
                 applyConfiguration(profile, options);
+                if (options.contains("diskSizeGiB")) profile.diskSizeGb = capacity(options);
                 VxM::MachineOperations::save(profile);
             } else if (action == "media") {
                 auto profile = VxM::ProfileManager(machine).loadProfile();

@@ -91,7 +91,7 @@ Maui.Page
             }
             MenuItem
             {
-                text: qsTr("Release Keyboard")
+                text: qsTr("Release Keyboard Focus")
                 icon.name: "input-keyboard"
                 onTriggered: { consoleView.releaseInput(); consoleView.focus = false }
             }
@@ -321,7 +321,7 @@ Maui.Page
             flat: true
             leftPadding: 0
             rightPadding: 0
-            label1.text: qsTr("Release Keyboard")
+            label1.text: qsTr("Release Keyboard Focus")
             Maui.ToolActions
             {
                 checkable: false
@@ -329,6 +329,38 @@ Maui.Page
                 Action { text: "Ctrl" }
                 Action { text: "Alt" }
                 Action { text: "F12" }
+            }
+        }
+        Maui.FlexSectionItem
+        {
+            Layout.fillWidth: true
+            flat: true
+            leftPadding: 0
+            rightPadding: 0
+            label1.text: qsTr("Back to Library")
+            Maui.ToolActions
+            {
+                checkable: false
+                autoExclusive: false
+                Action { text: "Ctrl" }
+                Action { text: "Alt" }
+                Action { text: "Left" }
+            }
+        }
+        Maui.FlexSectionItem
+        {
+            Layout.fillWidth: true
+            flat: true
+            leftPadding: 0
+            rightPadding: 0
+            label1.text: qsTr("VM Information")
+            Maui.ToolActions
+            {
+                checkable: false
+                autoExclusive: false
+                Action { text: "Ctrl" }
+                Action { text: "Alt" }
+                Action { text: "I" }
             }
         }
     }
@@ -363,4 +395,6 @@ Maui.Page
         onApplied: { machineManager.controlMachine(consolePage.machineId, operation); close() }
     }
     Shortcut { sequence: "Ctrl+Alt+F"; enabled: consolePage.visible; onActivated: fullscreenAction.trigger() }
+    Shortcut { sequence: "Ctrl+Alt+Left"; enabled: consolePage.visible; onActivated: consolePage.backRequested() }
+    Shortcut { sequence: "Ctrl+Alt+I"; enabled: consolePage.visible; onActivated: informationAction.trigger() }
 }

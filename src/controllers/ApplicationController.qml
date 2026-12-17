@@ -25,11 +25,9 @@ QtObject
         if (["pause", "resume", "shutdown", "reset", "force-off"].includes(action)) machineManager.controlMachine(machine.id, action)
         else if (action === "log") machineManager.openLog(machine.id)
         else if (action === "settings") newMachineDialog.openForMachine(machine.id)
-        else if (action === "storage" || action === "snapshots")
+        else if (action === "snapshots")
         {
             managementDialog.machineId = machine.id
-            managementDialog.mode = action
-            managementDialog.selectedDisk = ""
             managementDialog.selectedSnapshotId = ""
             managementDialog.reload()
             managementDialog.open()
@@ -111,6 +109,11 @@ QtObject
         id: newMachineDialog
         parent: controller.window.contentItem
         onCreationRequested: (configuration) => controller.window.createMachineRequested(configuration)
+        onStorageOperationRequested: (action, options) =>
+        {
+            if (action === "remove-disk") controller.requestOperation(action, options, newMachineDialog.machineId)
+            else machineManager.performOperation(newMachineDialog.machineId, action, options)
+        }
     }
 
     property LaunchLogDialog launchLogDialog: LaunchLogDialog

@@ -450,7 +450,6 @@ Maui.Page
         MenuItem { text: qsTr("Force Off"); icon.name: "process-stop"; enabled: machineMenu.active && !machineManager.busy; Maui.Controls.status: Maui.Controls.Negative; onTriggered: control.actionRequested("force-off", control.contextMachine) }
         MenuSeparator {}
         MenuItem { text: qsTr("Settings"); icon.name: "settings-configure"; onTriggered: control.actionRequested("settings", control.contextMachine) }
-        MenuItem { text: qsTr("Storage"); icon.name: "drive-harddisk"; onTriggered: control.actionRequested("storage", control.contextMachine) }
         MenuItem { text: qsTr("Snapshots"); icon.name: "view-history"; onTriggered: control.actionRequested("snapshots", control.contextMachine) }
         MenuItem { text: qsTr("Open VM Log"); icon.name: "text-x-log"; onTriggered: control.actionRequested("log", control.contextMachine) }
         MenuSeparator {}

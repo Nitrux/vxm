@@ -88,6 +88,20 @@ int main(int argc, char **argv)
         require(VxM::ProfileManager(id.toStdString()).loadProfile().installationImage == iso.string(),
             "Editing settings did not decode the ISO picker URL");
         require(VxM::ProfileManager(id.toStdString()).loadProfile().portForwards.size() == 2, "GUI forwarding rules were not parsed");
+        const auto mainDisk = VxM::MachinePaths::forMachine(id.toStdString()).disk;
+        values.insert("diskSizeGiB", 2);
+        values.insert("portForwards", "tcp:2222:0");
+        perform(id, "save", values, false);
+        require(std::filesystem::file_size(mainDisk) == (1ULL << 30), "Invalid settings resized the main VM storage");
+        values.insert("portForwards", "tcp:2222:22;udp:5353:53");
+        perform(id, "save", values);
+        require(manager.configuration(id).value("diskSizeGiB").toULongLong() == 2
+            && std::filesystem::file_size(mainDisk) == (2ULL << 30), "Save did not grow the main VM storage");
+        values.insert("diskSizeGiB", 1);
+        perform(id, "save", values, false);
+        require(manager.configuration(id).value("diskSizeGiB").toULongLong() == 2
+            && std::filesystem::file_size(mainDisk) == (2ULL << 30), "Save shrank the main VM storage");
+        values.insert("diskSizeGiB", 2);
         values.insert("portForwards", "tcp:2222:0");
         perform(id, "save", values, false);
         require(VxM::ProfileManager(id.toStdString()).loadProfile().portForwards.size() == 2, "Invalid settings replaced a valid profile");

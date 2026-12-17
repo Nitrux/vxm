@@ -118,8 +118,10 @@ void MachineOperations::save(const Profile &profile)
 {
     MachineLock lock(profile.id);
     const auto current = ProfileManager(profile.id).loadProfile();
-    if (profile.diskSizeGb != current.diskSizeGb || profile.additionalDisks != current.additionalDisks)
-        throw std::runtime_error("Use the storage operations to change disks or capacity.");
+    if (profile.additionalDisks != current.additionalDisks)
+        throw std::runtime_error("Use the storage operations to add or remove disks.");
+    if (profile.diskSizeGb < current.diskSizeGb)
+        throw std::runtime_error("Disk capacity can only be increased.");
     if (!profile.installationImage.empty() && (!fs::is_regular_file(profile.installationImage)
         || access(profile.installationImage.c_str(), R_OK))) throw std::runtime_error("Choose a readable installation ISO or eject it.");
     if (!profile.sharedDirectory.empty() && (!fs::is_directory(profile.sharedDirectory)
@@ -131,6 +133,15 @@ void MachineOperations::save(const Profile &profile)
             throw std::runtime_error("Choose a dedicated non-host GPU, or leave the GPU field empty for automatic selection.");
     }
     ProfileManager::validateResources(profile);
+    if (profile.diskSizeGb > current.diskSizeGb) {
+        checkCapacity(profile.diskSizeGb);
+        const auto disk = MachinePaths::forMachine(profile.id).disk;
+        const auto bytes = profile.diskSizeGb * (1ULL << 30);
+        if (bytes < fs::file_size(disk))
+            throw std::runtime_error("The disk image is already larger than the requested capacity; shrinking is not supported.");
+        fs::resize_file(disk, bytes);
+        // Keep an enlarged disk intact if saving the profile fails.
+    }
     ProfileManager(profile.id).saveProfile(profile);
 }
 void MachineOperations::remove(const std::string &id)

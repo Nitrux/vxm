@@ -8,6 +8,8 @@ import org.mauikit.filebrowsing as FB
 ColumnLayout
 {
     required property var dialog
+    required property string networkMode
+    property alias forwardsField: forwardsField
     property alias clipboardField: clipboardField
     property alias transferField: transferField
     property alias usbField: usbField
@@ -24,7 +26,7 @@ ColumnLayout
         leftPadding: 0
         rightPadding: 0
         label1.text: qsTranslate("NewVirtualMachineDialog", "Host integration")
-        label2.text: qsTranslate("NewVirtualMachineDialog", "Show optional clipboard, file sharing and USB settings.")
+        label2.text: qsTranslate("NewVirtualMachineDialog", "Show optional clipboard, file sharing, USB and port forwarding settings.")
         label2.wrapMode: Text.Wrap
         template.content: Switch
         {
@@ -121,6 +123,28 @@ ColumnLayout
         template.content: Switch { id: usbField; enabled: dialog.editable;  }
     }
 
+    Maui.SectionItem
+    {
+        enabled: dialog.editable
+        leftPadding: 0
+        rightPadding: 0
+        Layout.fillWidth: true
+        flat: true
+        label1.text: qsTranslate("NewVirtualMachineDialog", "Port forwarding")
+        label2.text: qsTranslate("NewVirtualMachineDialog", "Host-to-guest rules, separated by semicolons.")
+        label2.wrapMode: Text.Wrap
+        visible: dialog.editing && dialog.integrationSettingsVisible && networkMode === "user"
+
+    }
+
+    Maui.TextField
+    {
+        visible: dialog.editing && dialog.integrationSettingsVisible && networkMode === "user"
+        id: forwardsField
+        Layout.fillWidth: true
+        enabled: dialog.editable
+        placeholderText: qsTranslate("NewVirtualMachineDialog", "tcp:2222:22")
+    }
     Component
     {
         id: sharedFolderPicker

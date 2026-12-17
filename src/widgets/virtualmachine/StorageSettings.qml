@@ -23,21 +23,22 @@ ColumnLayout
         rightPadding: 0
         template.content: Label
         {
-            text: storageSizeSlider.enabled ? qsTranslate("NewVirtualMachineDialog", "%1 GiB").arg(Math.round(storageSizeSlider.value)) : "—"
+            text: dialog.editing || storageSizeSlider.enabled
+                ? qsTranslate("NewVirtualMachineDialog", "%1 GiB").arg(Math.round(storageSizeSlider.value)) : "—"
         }
-        visible: !dialog.editing
-        label1.text: qsTranslate("NewVirtualMachineDialog", "VM storage (GiB)")
-        label2.text: qsTranslate("NewVirtualMachineDialog", "Capacity of the VM's virtual disk.")
+        label1.text: qsTranslate("NewVirtualMachineDialog", "Main VM storage")
+        label2.text: dialog.editing
+            ? qsTranslate("NewVirtualMachineDialog", "Expand guest partitions after increasing capacity.")
+            : qsTranslate("NewVirtualMachineDialog", "Capacity of the VM's virtual disk.")
         label2.wrapMode: Text.Wrap
     }
 
     Slider
     {
-        visible: !dialog.editing
         id: storageSizeSlider
         Layout.fillWidth: true
-        from: 1
-        to: Math.max(from, dialog.maximumStorageGiB)
+        from: dialog.editing ? Number(dialog.savedConfiguration.diskSizeGiB || 1) : 1
+        to: Math.max(from, dialog.editing ? from + dialog.maximumStorageGiB : dialog.maximumStorageGiB)
         stepSize: 1
         snapMode: Slider.SnapAlways
         enabled: (dialog.editable) && (dialog.maximumStorageGiB >= 1)
@@ -47,14 +48,14 @@ ColumnLayout
     {
         enabled: dialog.editable
         Layout.fillWidth: true
-        visible: (!dialog.editing) && (storageSizeSlider.enabled)
+        visible: storageSizeSlider.enabled
         implicitHeight: childrenRect.height
 
         Rectangle
         {
             // The strip shows recommendations independently of the current value.
             // Keep 10% of currently free storage outside the recommended range.
-            readonly property real recommendedMaximum: Math.floor(storageSizeSlider.to * 0.9)
+            readonly property real recommendedMaximum: storageSizeSlider.to - Math.ceil(dialog.maximumStorageGiB * 0.1)
             readonly property real recommendedFraction: storageSizeSlider.to > storageSizeSlider.from
                 ? Math.max(0, Math.min(1, (recommendedMaximum + storageSizeSlider.stepSize / 2 - storageSizeSlider.from)
                     / (storageSizeSlider.to - storageSizeSlider.from)))
@@ -76,7 +77,7 @@ ColumnLayout
         Repeater
         {
             id: storageMarks
-            model: Math.min(5, Math.max(1, dialog.maximumStorageGiB))
+            model: Math.min(5, Math.max(1, storageSizeSlider.to - storageSizeSlider.from + 1))
 
             Label
             {
@@ -117,6 +118,51 @@ ColumnLayout
         opacity: 0.6
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
+    }
+
+    Maui.FlexSectionItem
+    {
+        Layout.fillWidth: true
+        visible: dialog.editing
+        enabled: dialog.editable
+        flat: true
+        leftPadding: 0
+        rightPadding: 0
+        label1.text: qsTranslate("NewVirtualMachineDialog", "Additional virtual disks")
+        label2.text: qsTranslate("NewVirtualMachineDialog", "Attach another virtual disk to the VM.")
+        label2.wrapMode: Text.Wrap
+        Button
+        {
+            text: qsTranslate("NewVirtualMachineDialog", "Add")
+            onClicked: additionalDiskDialog.createObject(dialog.parent).open()
+        }
+    }
+
+    Repeater
+    {
+        model: dialog.editing ? (dialog.savedConfiguration.additionalDisks || []) : []
+        delegate: Maui.FlexSectionItem
+        {
+            required property string modelData
+            Layout.fillWidth: true
+            enabled: dialog.editable
+            flat: true
+            leftPadding: 0
+            rightPadding: 0
+            label1.text: modelData
+            label2.text: qsTranslate("NewVirtualMachineDialog", "Additional Virtio virtual disk")
+            label2.wrapMode: Text.Wrap
+            ToolButton
+            {
+                icon.name: "edit-delete"
+                text: qsTranslate("NewVirtualMachineDialog", "Delete Virtual Disk")
+                display: ToolButton.IconOnly
+                Maui.Controls.status: Maui.Controls.Negative
+                ToolTip.visible: hovered
+                ToolTip.text: text
+                onClicked: dialog.storageOperationRequested("remove-disk", {filename: modelData})
+            }
+        }
     }
 
     Maui.SectionItem
@@ -222,6 +268,122 @@ ColumnLayout
         opacity: 0.6
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
+    }
+
+    Component
+    {
+        id: additionalDiskDialog
+        Maui.InfoDialog
+        {
+            id: addDialog
+            title: qsTranslate("NewVirtualMachineDialog", "Add Virtual Disk")
+            standardButtons: Dialog.Apply | Dialog.Cancel
+            padding: 0
+            spacing: Maui.Style.space.small
+            width: parent ? Math.min(implicitWidth, parent.width - leftMargin - rightMargin) : implicitWidth
+            height: parent ? Math.min(implicitHeight, parent.height - topMargin - bottomMargin) : implicitHeight
+            Binding { target: addDialog.contentItem; property: "rightPadding"; value: Maui.Style.contentMargins + addDialog.contentItem.effectiveScrollBarWidth }
+            Binding { target: addDialog.footer; property: "padding"; value: Maui.Style.contentMargins }
+            Component.onCompleted:
+            {
+                standardButton(Dialog.Apply).text = qsTranslate("NewVirtualMachineDialog", "Add")
+                standardButton(Dialog.Apply).enabled = Qt.binding(() => additionalDiskSlider.enabled)
+            }
+            onApplied:
+            {
+                if (!additionalDiskSlider.enabled) return
+                dialog.storageOperationRequested("add-disk", {diskSizeGiB: Math.round(additionalDiskSlider.value)})
+                close()
+            }
+            onRejected: close()
+            onClosed: destroy()
+
+            Maui.SectionItem
+            {
+                Layout.fillWidth: true
+                flat: true
+                leftPadding: 0
+                rightPadding: 0
+                label1.text: qsTranslate("NewVirtualMachineDialog", "Capacity (GiB)")
+                label2.text: qsTranslate("NewVirtualMachineDialog", "Capacity of the additional virtual disk.")
+                label2.wrapMode: Text.Wrap
+                template.content: Label { text: qsTranslate("NewVirtualMachineDialog", "%1 GiB").arg(Math.round(additionalDiskSlider.value)) }
+            }
+            Slider
+            {
+                id: additionalDiskSlider
+                Layout.fillWidth: true
+                from: 1
+                to: Math.max(from, dialog.maximumStorageGiB)
+                stepSize: 1
+                snapMode: Slider.SnapAlways
+                enabled: dialog.editable && dialog.maximumStorageGiB >= 1
+            }
+
+            Item
+            {
+                enabled: dialog.editable
+                Layout.fillWidth: true
+                visible: additionalDiskSlider.enabled
+                implicitHeight: childrenRect.height
+
+                Rectangle
+                {
+                    // The strip shows recommendations independently of the current value.
+                    // Keep 10% of currently free storage outside the recommended range.
+                    readonly property real recommendedMaximum: additionalDiskSlider.to - Math.ceil(dialog.maximumStorageGiB * 0.1)
+                    readonly property real recommendedFraction: additionalDiskSlider.to > additionalDiskSlider.from
+                        ? Math.max(0, Math.min(1, (recommendedMaximum + additionalDiskSlider.stepSize / 2 - additionalDiskSlider.from)
+                            / (additionalDiskSlider.to - additionalDiskSlider.from)))
+                        : (recommendedMaximum >= additionalDiskSlider.from ? 1 : 0)
+                    x: additionalDiskSlider.leftPadding + additionalDiskSlider.handle.width / 2
+                    width: additionalDiskSlider.availableWidth - additionalDiskSlider.handle.width
+                    height: Maui.Style.space.small / 2
+                    color: Maui.Theme.neutralBackgroundColor
+
+                    Rectangle
+                    {
+                        x: additionalDiskSlider.mirrored ? parent.width - width : 0
+                        width: parent.width * parent.recommendedFraction
+                        height: parent.height
+                        color: Maui.Theme.positiveBackgroundColor
+                    }
+                }
+
+                Repeater
+                {
+                    id: additionalDiskMarks
+                    model: Math.min(5, Math.max(1, additionalDiskSlider.to - additionalDiskSlider.from + 1))
+
+                    Label
+                    {
+                        required property int index
+                        readonly property real capacity: Math.round(additionalDiskSlider.from
+                            + (additionalDiskSlider.to - additionalDiskSlider.from) * index / Math.max(1, additionalDiskMarks.count - 1))
+                        readonly property real fraction: additionalDiskSlider.to > additionalDiskSlider.from
+                            ? (capacity - additionalDiskSlider.from) / (additionalDiskSlider.to - additionalDiskSlider.from) : 0
+                        readonly property real markPosition: additionalDiskSlider.leftPadding
+                            + additionalDiskSlider.handle.width / 2
+                            + (additionalDiskSlider.availableWidth - additionalDiskSlider.handle.width)
+                              * (additionalDiskSlider.mirrored ? 1 - fraction : fraction)
+                        x: Math.max(0, Math.min(parent.width - implicitWidth, markPosition - implicitWidth / 2))
+                        text: qsTranslate("NewVirtualMachineDialog", "\n%1 GiB").arg(capacity)
+                        horizontalAlignment: index === 0 ? Text.AlignLeft
+                            : index === additionalDiskMarks.count - 1 ? Text.AlignRight : Text.AlignHCenter
+                        font.pointSize: Maui.Style.fontSizes.small
+
+                        Label
+                        {
+                            x: parent.markPosition - parent.x - implicitWidth / 2
+                            text: "│"
+                            font: parent.font
+                            transform: Scale { yScale: 0.5 }
+                        }
+                    }
+                }
+            }
+
+        }
     }
 
     Component

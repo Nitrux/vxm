@@ -16,7 +16,7 @@ Maui.SettingsDialog
         Maui.FlexSectionItem
         {
             label1.text: qsTr("Hide toolbar in fullscreen")
-            label2.text: qsTr("Hide the viewer toolbar while fullscreen. Press Ctrl+Alt+F to leave fullscreen.")
+            label2.text: qsTr("Hide the viewer toolbar while fullscreen.")
             label2.wrapMode: Text.WordWrap
 
             Switch

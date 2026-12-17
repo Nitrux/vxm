@@ -28,6 +28,10 @@ Maui.InfoDialog
     readonly property bool renderDeviceAvailable: graphicsSettings.renderField.currentIndex >= 0
         && graphicsSettings.renderField.currentIndex < renderDeviceChoices.length
         && renderDeviceChoices[graphicsSettings.renderField.currentIndex].selectable
+    property string initialConfiguration: ""
+    readonly property var pendingConfiguration: buildConfiguration()
+    readonly property bool hasChanges: editing && initialConfiguration.length > 0
+        && JSON.stringify(pendingConfiguration) !== initialConfiguration
     property bool saving: false
     property string errorMessage: ""
     readonly property bool editing: machineId.length > 0
@@ -36,7 +40,7 @@ Maui.InfoDialog
     readonly property real maximumCpuCores: Math.max(hardwareLimits.cpuCores, editing ? Number(savedConfiguration.cpuCores || 0) : 0)
     readonly property real maximumMemoryGiB: Math.max(hardwareLimits.memoryGiB, editing ? Number(savedConfiguration.memoryGiB || 0) : 0)
     readonly property bool canApply: machineManager.hardwareInventoryReady && control.editable && generalSettings.nameField.text.trim().length > 0
-        && (control.editing || (control.installationImage.length > 0 && control.maximumStorageGiB >= 1))
+        && (control.editing ? control.hasChanges : (control.installationImage.length > 0 && control.maximumStorageGiB >= 1))
         && (!control.customConfigurationEnabled || (resourceSettings.cpuSlider.enabled && resourceSettings.memorySlider.enabled))
         && (graphicsSettings.modeField.currentValue !== "standard" || !graphicsSettings.accelerationField.checked
             || control.renderDeviceAvailable)
@@ -67,6 +71,7 @@ Maui.InfoDialog
 
     // Creation saves a VM record and disk; booting is a separate operation.
     signal creationRequested(var configuration)
+    signal storageOperationRequested(string action, var options)
 
     Binding
     {
@@ -125,6 +130,16 @@ Maui.InfoDialog
         target: machineManager
         function onOperationCompleted(id, createdId, action)
         {
+            if (control.visible && control.editing && id === control.machineId
+                && ["grow-disk", "add-disk", "remove-disk"].includes(action))
+            {
+                const current = machineManager.configuration(id)
+                control.savedConfiguration = Object.assign({}, control.savedConfiguration, {
+                    diskSizeGiB: current.diskSizeGiB, additionalDisks: current.additionalDisks
+                })
+                control.maximumStorageGiB = machineManager.availableStorageGiB()
+                if (action === "grow-disk") storageSettings.storageSlider.value = storageSettings.storageSlider.from
+            }
             if (control.saving && id === control.machineId && action === "save")
             {
                 control.saving = false
@@ -134,7 +149,18 @@ Maui.InfoDialog
         function onHardwareInventoryChanged()
         {
             if (control.visible && machineManager.hardwareInventoryReady && !machineManager.hardwareInventoryLoading)
+            {
+                const before = control.buildConfiguration()
                 control.refreshGpuChoices(true)
+                if (control.editing && control.initialConfiguration.length > 0)
+                {
+                    const initial = JSON.parse(control.initialConfiguration)
+                    const after = control.buildConfiguration()
+                    for (const key of ["gpuPci", "renderNode"])
+                        if (before[key] === initial[key]) initial[key] = after[key]
+                    control.initialConfiguration = JSON.stringify(initial)
+                }
+            }
         }
         function onGpuBindingFinished(success, message)
         {
@@ -229,13 +255,12 @@ Maui.InfoDialog
     {
         id: integrationSettings
         dialog: control
+        networkMode: networkSettings.modeField.currentValue || ""
     }
 
-    function submitConfiguration()
+    function buildConfiguration()
     {
-        if (!canApply) return
-        control.errorMessage = ""
-        const configuration = Object.assign({}, savedConfiguration, {
+        const configuration = {
             architecture: control.architecture,
             name: generalSettings.nameField.text.trim(),
             logo: control.logo.toString(),
@@ -243,32 +268,36 @@ Maui.InfoDialog
             graphicsMode: graphicsSettings.modeField.currentValue,
             gpuPci: graphicsSettings.gpuField.currentValue || "",
             displayDevice: graphicsSettings.displayDeviceField.currentValue,
-            customConfiguration: control.customConfigurationEnabled
-        })
+            customConfiguration: control.customConfigurationEnabled,
+            diskSizeGiB: Math.round(storageSettings.storageSlider.value)
+        }
         if (control.customConfigurationEnabled)
         {
             configuration.cpuCores = Math.round(resourceSettings.cpuSlider.value)
             configuration.memoryGiB = Math.round(resourceSettings.memorySlider.value)
         }
-        if (!editing)
-        {
-            configuration.diskSizeGiB = Math.round(storageSettings.storageSlider.value)
-            control.creationRequested(configuration)
-            return
-        }
+        if (!editing) return configuration
         Object.assign(configuration, {
             diskDevice: storageSettings.diskDeviceField.currentValue,
             networkDevice: networkSettings.deviceField.currentValue,
             networkMode: networkSettings.modeField.currentValue,
-            bridgeName: networkSettings.bridgeField.text.trim(), portForwards: networkSettings.forwardsField.text,
+            bridgeName: networkSettings.bridgeField.text.trim(), portForwards: integrationSettings.forwardsField.text,
             sharedDirectory: control.sharedFolderPath.trim(),
             clipboardEnabled: integrationSettings.clipboardField.checked, fileTransferEnabled: integrationSettings.transferField.checked,
             usbRedirection: integrationSettings.usbField.checked,
             acceleratedGraphics: graphicsSettings.modeField.currentValue === "standard" && graphicsSettings.displayDeviceField.currentValue === "virtio" && graphicsSettings.accelerationField.checked,
             renderNode: graphicsSettings.renderField.currentValue || savedConfiguration.renderNode || ""
         })
+        return configuration
+    }
+
+    function submitConfiguration()
+    {
+        if (!canApply) return
+        control.errorMessage = ""
+        if (!editing) { control.creationRequested(pendingConfiguration); return }
         saving = true
-        machineManager.performOperation(machineId, "save", configuration)
+        machineManager.performOperation(machineId, "save", pendingConfiguration)
     }
 
     function refreshGpuChoices(preserveSelection)
@@ -313,6 +342,7 @@ Maui.InfoDialog
 
     onAboutToShow:
     {
+        control.initialConfiguration = ""
         control.integrationSettingsVisible = false
         control.errorMessage = ""
         control.maximumStorageGiB = machineManager.availableStorageGiB()
@@ -339,12 +369,13 @@ Maui.InfoDialog
         networkSettings.deviceField.currentIndex = Math.max(0, networkSettings.deviceField.indexOfValue(values.networkDevice))
         networkSettings.modeField.currentIndex = Math.max(0, networkSettings.modeField.indexOfValue(values.networkMode))
         networkSettings.bridgeField.text = values.bridgeName || ""
-        networkSettings.forwardsField.text = values.portForwards || ""
+        integrationSettings.forwardsField.text = values.portForwards || ""
         control.sharedFolderPath = values.sharedDirectory || ""
         integrationSettings.clipboardField.checked = values.clipboardEnabled || false
         integrationSettings.transferField.checked = values.fileTransferEnabled || false
         integrationSettings.usbField.checked = values.usbRedirection || false
         graphicsSettings.accelerationField.checked = values.acceleratedGraphics || false
+        control.initialConfiguration = JSON.stringify(control.buildConfiguration())
     }
 
     onRejected: close()
@@ -352,6 +383,7 @@ Maui.InfoDialog
     onClosed:
     {
         control.errorMessage = ""
+        control.initialConfiguration = ""
         control.saving = false
         control.machineId = ""
         control.savedConfiguration = ({})

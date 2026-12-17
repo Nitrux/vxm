@@ -12,12 +12,10 @@ Maui.InfoDialog
     property var options: ({})
     readonly property bool needsName: ["clone", "import", "snapshot"].includes(action)
     readonly property bool needsPath: ["import", "export"].includes(action)
-    readonly property bool needsSize: ["grow-disk", "add-disk"].includes(action)
     readonly property bool destructive: ["delete", "restore", "remove-disk", "remove-snapshot"].includes(action)
     title: ({ "clone": qsTranslate("main", "Clone VM"), "import": qsTranslate("main", "Import VM"), "export": qsTranslate("main", "Export VM"),
         "delete": qsTranslate("main", "Delete VM"), "snapshot": qsTranslate("main", "Create snapshot"), "restore": qsTranslate("main", "Restore snapshot"),
-        "remove-snapshot": qsTranslate("main", "Delete snapshot"), "grow-disk": qsTranslate("main", "Grow system disk"),
-        "add-disk": qsTranslate("main", "Add disk"), "remove-disk": qsTranslate("main", "Delete disk") })[action] || ""
+        "remove-snapshot": qsTranslate("main", "Delete snapshot"), "remove-disk": qsTranslate("main", "Delete Virtual Disk") })[action] || ""
     width: parent ? Math.min(implicitWidth, parent.width - leftMargin - rightMargin) : implicitWidth
     height: parent ? Math.min(implicitHeight, parent.height - topMargin - bottomMargin) : implicitHeight
     readonly property int confirmationButton: destructive ? Dialog.Discard : Dialog.Apply
@@ -52,12 +50,10 @@ Maui.InfoDialog
         const button = standardButton(confirmationButton)
         button.text = ({"clone": qsTranslate("main", "Clone"), "import": qsTranslate("main", "Import"), "export": qsTranslate("main", "Export"),
             "delete": qsTranslate("main", "Delete"), "snapshot": qsTranslate("main", "Create"), "restore": qsTranslate("main", "Restore"),
-            "remove-snapshot": qsTranslate("main", "Delete"), "grow-disk": qsTranslate("main", "Grow"), "add-disk": qsTranslate("main", "Add"),
-            "remove-disk": qsTranslate("main", "Delete")})[action] || qsTranslate("main", "Confirm")
+            "remove-snapshot": qsTranslate("main", "Delete"), "remove-disk": qsTranslate("main", "Delete")})[action] || qsTranslate("main", "Confirm")
         button.enabled = Qt.binding(() => !machineManager.busy
             && (!needsName || operationName.text.trim().length > 0)
-            && (!needsPath || operationPath.text.trim().length > 0)
-            && (!needsSize || operationSize.acceptableInput))
+            && (!needsPath || operationPath.text.trim().length > 0))
     }
     Maui.SectionItem
     {
@@ -155,46 +151,13 @@ Maui.InfoDialog
         opacity: 0.6
         wrapMode: Text.Wrap
     }
-    Maui.SectionItem
-    {
-        Layout.fillWidth: true
-        flat: true
-        leftPadding: 0
-        rightPadding: 0
-        visible: operationDialog.needsSize
-        label1.text: qsTranslate("main", "Capacity (GiB)")
-        label2.text: qsTranslate("main", "Virtual disk capacity in whole GiB.")
-        label2.wrapMode: Text.Wrap
-    }
-    Maui.TextField
-    {
-        id: operationSize
-        Layout.fillWidth: true
-        visible: operationDialog.needsSize
-        enabled: !machineManager.busy
-        placeholderText: qsTranslate("main", "Capacity in GiB")
-        inputMethodHints: Qt.ImhDigitsOnly
-        validator: IntValidator { bottom: 1 }
-        Maui.Controls.status: acceptableInput ? Maui.Controls.Normal : Maui.Controls.Negative
-    }
-    Label
-    {
-        Layout.fillWidth: true
-        visible: operationDialog.needsSize && !operationSize.acceptableInput
-        text: qsTranslate("main", "Enter a positive number of GiB.")
-        font.pointSize: Maui.Style.fontSizes.small
-        color: Maui.Theme.negativeBackgroundColor
-        opacity: 0.6
-        wrapMode: Text.Wrap
-    }
     function submitOperation()
     {
         if (machineManager.busy || (needsName && operationName.text.trim().length === 0)
-            || (needsPath && operationPath.text.trim().length === 0) || (needsSize && !operationSize.acceptableInput)) return
+            || (needsPath && operationPath.text.trim().length === 0)) return
         const values = Object.assign({}, options)
         if (needsName) values.name = operationName.text.trim()
         if (needsPath) values.path = operationPath.text.trim()
-        if (needsSize) values.diskSizeGiB = Number(operationSize.text)
         const operation = action === "import" ? importType.currentValue : action
         machineManager.performOperation(machineId, operation, values)
         close()
@@ -202,6 +165,6 @@ Maui.InfoDialog
     onApplied: submitOperation()
     onDiscarded: submitOperation()
     onRejected: close()
-    onClosed: { operationName.clear(); operationPath.clear(); operationSize.clear() }
+    onClosed: { operationName.clear(); operationPath.clear() }
 }
 

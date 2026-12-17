@@ -10,7 +10,6 @@ ColumnLayout
     property alias modeField: networkModeField
     property alias deviceField: networkDeviceField
     property alias bridgeField: bridgeField
-    property alias forwardsField: forwardsField
 
     Layout.fillWidth: true
     spacing: dialog.spacing
@@ -118,26 +117,4 @@ ColumnLayout
         placeholderText: qsTranslate("NewVirtualMachineDialog", "br0")
     }
 
-    Maui.SectionItem
-    {
-        enabled: dialog.editable
-        leftPadding: 0
-        rightPadding: 0
-        Layout.fillWidth: true
-        flat: true
-        label1.text: qsTranslate("NewVirtualMachineDialog", "Port forwarding")
-        label2.text: qsTranslate("NewVirtualMachineDialog", "Host-to-guest rules, separated by semicolons.")
-        label2.wrapMode: Text.Wrap
-        visible: dialog.editing && (networkModeField.currentValue === "user")
-
-    }
-
-    Maui.TextField
-    {
-        visible: dialog.editing && (networkModeField.currentValue === "user")
-        id: forwardsField
-        Layout.fillWidth: true
-        enabled: dialog.editable
-        placeholderText: qsTranslate("NewVirtualMachineDialog", "tcp:2222:22")
-    }
 }
