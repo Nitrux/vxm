@@ -3,37 +3,32 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Copyright 2024-2025 <Nitrux Latinoamericana S.C. <hello@nxos.org>>
 
-
-# -- Exit on errors.
-
 set -euo pipefail
 
-
-# -- Check if running as root.
-
-if [ "$EUID" -ne 0 ]; then
-    APT_COMMAND="sudo apt"
+if (( EUID == 0 )); then
+    SUDO=()
 else
-    APT_COMMAND="apt"
+    SUDO=(sudo)
 fi
 
-
-# -- Install build packages.
-
-$APT_COMMAND update -q
-$APT_COMMAND install -y --no-install-recommends \
+"${SUDO[@]}" apt-get update -q
+"${SUDO[@]}" apt-get install -y --no-install-recommends \
     appstream \
     automake \
     autotools-dev \
     build-essential \
+    ca-certificates \
     clang \
     cmake \
     curl \
     devscripts \
+    dpkg-dev \
     equivs \
     extra-cmake-modules \
     gettext \
+    gnupg \
     gnupg2 \
+    libgstreamer1.0-dev \
     libkf6config-dev \
     libkf6coreaddons-dev \
     libkf6i18n-dev \
@@ -46,33 +41,29 @@ $APT_COMMAND install -y --no-install-recommends \
     lintian \
     pkg-config \
     qt6-base-dev \
+    qt6-base-dev-tools \
     qt6-declarative-dev \
+    qt6-declarative-dev-tools \
     qt6-multimedia-dev \
     qt6-svg-dev
 
+KEYRING_DIR=/etc/apt/keyrings
+KEYRING_PATH="$KEYRING_DIR/nitrux-mauikit.gpg"
+SOURCE_PATH=/etc/apt/sources.list.d/nitrux-mauikit.sources
 
-# -- Add MauiKit packages from our repository.
-
-$APT_COMMAND install -y --no-install-recommends ca-certificates
-
-if [ "$EUID" -ne 0 ]; then
-    PRIVILEGE_COMMAND="sudo"
-else
-    PRIVILEGE_COMMAND=""
-fi
-
-$PRIVILEGE_COMMAND mkdir -p /etc/apt/keyrings
-curl -fsSL https://packagecloud.io/nitrux/mauikit/gpgkey | $PRIVILEGE_COMMAND gpg --batch --yes --dearmor -o /etc/apt/keyrings/nitrux-mauikit.gpg
-
-$PRIVILEGE_COMMAND tee /etc/apt/sources.list.d/nitrux-mauikit.sources > /dev/null <<'EOF'
+"${SUDO[@]}" install -d -m 0755 "$KEYRING_DIR"
+curl -fsSL https://packagecloud.io/nitrux/mauikit/gpgkey \
+    | "${SUDO[@]}" gpg --dearmor --yes -o "$KEYRING_PATH"
+"${SUDO[@]}" chmod 0644 "$KEYRING_PATH"
+"${SUDO[@]}" tee "$SOURCE_PATH" >/dev/null <<'SOURCE'
 Types: deb
-Description: Nitrux MauiKit Repo
+Description: Nitrux MauiKit repository
 URIs: https://packagecloud.io/nitrux/mauikit/debian/
 Suites: duke
 Components: main
 Signed-By: /etc/apt/keyrings/nitrux-mauikit.gpg
 Enabled: yes
-EOF
+SOURCE
 
-$APT_COMMAND update -q
-$APT_COMMAND install -y --no-install-recommends mauikit mauikit-filebrowsing
+"${SUDO[@]}" apt-get update -q
+"${SUDO[@]}" apt-get install -y --no-install-recommends mauikit mauikit-filebrowsing mauikit-texteditor
