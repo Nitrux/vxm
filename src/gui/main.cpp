@@ -13,8 +13,11 @@
 #include <KAboutData>
 #include <KLocalizedQmlContext>
 #include <KLocalizedString>
+#include <KF6/KIO/kio_version.h>
 
 #include <MauiKit4/Core/mauiapp.h>
+#include <MauiKit4/FileBrowsing/moduleinfo.h>
+#include <MauiKit4/TextEditor/moduleinfo.h>
 
 #include "MachineManager.h"
 #include "SpiceConsole.h"
@@ -50,6 +53,13 @@ int main(int argc, char *argv[])
     about.setBugAddress(QByteArrayLiteral("https://github.com/Nitrux/vxm/issues"));
     about.setProgramLogo(app.windowIcon());
     about.setDesktopFileName(QStringLiteral("org.nitrux.vxm-gui"));
+    const auto fileBrowsingData = MauiKitFileBrowsing::aboutData();
+    about.addComponent(fileBrowsingData.name(), MauiKitFileBrowsing::buildVersion(),
+                       fileBrowsingData.version(), fileBrowsingData.webAddress());
+    const auto textEditorData = MauiKitTextEditor::aboutData();
+    about.addComponent(textEditorData.name(), MauiKitTextEditor::buildVersion(),
+                       textEditorData.version(), textEditorData.webAddress());
+    about.addComponent(QStringLiteral("KIO"), QString(), QStringLiteral(KIO_VERSION_STRING));
     KAboutData::setApplicationData(about);
     MauiApp::instance()->setIconName(QStringLiteral("vxm-gui"));
 

@@ -32,7 +32,9 @@ fi
     libkf6config-dev \
     libkf6coreaddons-dev \
     libkf6i18n-dev \
+    libkf6kio-dev \
     libkf6notifications-dev \
+    libkf6syntaxhighlighting-dev \
     libkf6windowsystem-dev \
     libspice-client-glib-2.0-dev \
     libspice-protocol-dev \
@@ -40,6 +42,7 @@ fi
     libxcb-shape0-dev \
     lintian \
     pkg-config \
+    qt6-5compat-dev \
     qt6-base-dev \
     qt6-base-dev-tools \
     qt6-declarative-dev \
