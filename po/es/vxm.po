@@ -1,0 +1,51 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the vxm package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: vxm\n"
+"Report-Msgid-Bugs-To: https://github.com/Nitrux/vxm/issues\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: TolkTolk\n"
+
+# Machine translated by TolkTolk.
+# TolkTolk records:
+# [["38ba62181ce544cd744c0dc11ac38140df75649f877cf1096fcc14991c7f9ed3",
+# "contextual:111dae255e9d6820cfe1fb702a477bf5b7e59e12c476e153258a70b97d82ddd8"]]
+#: src/gui/main.cpp:47
+msgid "Developer"
+msgstr "Desarrollador"
+
+# Machine translated by TolkTolk.
+# TolkTolk records:
+# [["76b1c423dd001199406964f988d15824e5b8c637ee3cf0a4704d6360779eaa93",
+# "contextual:5c50ee1eebec66740e64336fb0e79c911871062ee1a3fb89e447cdcb9e6575df"]]
+#: src/gui/main.cpp:41
+msgid "Hypervisor orchestration utility for Nitrux."
+msgstr "Utilidad de orquestación de hipervisores para Nitrux."
+
+# Machine translated by TolkTolk.
+# TolkTolk records:
+# [["1c975b96ec0d357d5b603edde4a385a99197c3f0869219575ae6cb4527dfb518",
+# "contextual:0a2dc5dd23c98604de82f0018e35bb26e48b934155b66d8331e4c5ef5a43d19b"]]
+#: src/gui/main.cpp:39
+msgid "VxM"
+msgstr "VxM"
+
+# Machine translated by TolkTolk.
+# TolkTolk records:
+# [["514a5a3e5af00a2bf6722242345ea1c14d5f1ae5c852711034cf42dc710ec206",
+# "contextual:b3677247a4d5ea8ce7c28d1b719303c6af5391aece89ffa97349218c8599b001"]]
+#: src/gui/main.cpp:43
+msgid "© %1 Made by Nitrux | Built with MauiKit"
+msgstr "© %1 Creado por Nitrux | Desarrollado con MauiKit"

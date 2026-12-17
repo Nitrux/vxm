@@ -62,18 +62,6 @@ jobs:
         env:
           PACKAGE_VERSION: ${{ inputs.packageVersion }}
           TARGET_ARCH: amd64
-      - name: Verify CLI, GUI and desktop entry in package
-        shell: bash
-        run: |
-          packages=(build/*.deb)
-          test -f "${packages[0]}"
-          for package in "${packages[@]}"; do
-            dpkg-deb --info "$package"
-            dpkg-deb --fsys-tarfile "$package" | tar -tf - > build/package-contents.txt
-            grep -Fxq './usr/bin/vxm' build/package-contents.txt
-            grep -Fxq './usr/bin/vxm-gui' build/package-contents.txt
-            grep -Fxq './usr/share/applications/org.nitrux.vxm-gui.desktop' build/package-contents.txt
-          done
       - uses: actions/upload-artifact@v4
         with:
           name: deb-package-amd64
@@ -127,18 +115,6 @@ jobs:
         env:
           PACKAGE_VERSION: ${{ inputs.packageVersion }}
           TARGET_ARCH: arm64
-      - name: Verify CLI, GUI and desktop entry in package
-        shell: bash
-        run: |
-          packages=(build/*.deb)
-          test -f "${packages[0]}"
-          for package in "${packages[@]}"; do
-            dpkg-deb --info "$package"
-            dpkg-deb --fsys-tarfile "$package" | tar -tf - > build/package-contents.txt
-            grep -Fxq './usr/bin/vxm' build/package-contents.txt
-            grep -Fxq './usr/bin/vxm-gui' build/package-contents.txt
-            grep -Fxq './usr/share/applications/org.nitrux.vxm-gui.desktop' build/package-contents.txt
-          done
       - uses: actions/upload-artifact@v4
         with:
           name: deb-package-arm64

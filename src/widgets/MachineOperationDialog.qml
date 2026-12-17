@@ -14,15 +14,15 @@ Maui.InfoDialog
     readonly property bool needsPath: ["import", "export"].includes(action)
     readonly property bool destructive: ["delete", "restore", "remove-disk", "remove-snapshot"].includes(action)
     title: ({ "clone": qsTranslate("main", "Clone VM"), "import": qsTranslate("main", "Import VM"), "export": qsTranslate("main", "Export VM"),
-        "delete": qsTranslate("main", "Delete VM"), "snapshot": qsTranslate("main", "Create snapshot"), "restore": qsTranslate("main", "Restore snapshot"),
+        "delete": qsTranslate("main", "Delete VM"), "snapshot": qsTranslate("main", "Create Snapshot"), "restore": qsTranslate("main", "Restore Snapshot"),
         "remove-snapshot": qsTranslate("main", "Delete snapshot"), "remove-disk": qsTranslate("main", "Delete Virtual Disk") })[action] || ""
-    width: parent ? Math.min(implicitWidth, parent.width - leftMargin - rightMargin) : implicitWidth
+    width: Math.min(["delete", "restore"].includes(action) ? Maui.Style.units.gridUnit * 22 : implicitWidth,S                    parent ? parent.width - leftMargin - rightMargin : Infinity)
     height: parent ? Math.min(implicitHeight, parent.height - topMargin - bottomMargin) : implicitHeight
     readonly property int confirmationButton: destructive ? Dialog.Discard : Dialog.Apply
     standardButtons: confirmationButton | Dialog.Cancel
     padding: 0
     spacing: Maui.Style.space.small
-    template.iconSource: "emblem-warning"
+    template.iconSource: action === "restore" ? "dialog-warning" : "trash-empty"
     template.iconVisible: destructive
     message: !destructive ? "" : action === "restore"
         ? qsTranslate("main", "Restore this snapshot? The VM's current disks, firmware, TPM and configuration will be replaced.")
