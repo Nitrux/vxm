@@ -24,11 +24,6 @@ Maui.InfoDialog
     }
     function request(action, options) { managementDialog.operationRequested(action, options, machineId) }
 
-    function showItemMenu(type, key)
-    {
-        selectedSnapshotId = key
-        itemMenu.show()
-    }
     standardButtons: Dialog.Apply | Dialog.Close
     padding: 0
     spacing: Maui.Style.space.small
@@ -58,59 +53,96 @@ Maui.InfoDialog
         button.text = Qt.binding(() => qsTranslate("main", "Create Snapshot"))
         button.enabled = Qt.binding(() => managementDialog.editable)
     }
-    onApplied: request("snapshot", {})
+    onApplied:
+    {
+        if (editable) request("snapshot", {})
+    }
     onRejected: close()
 
-    Maui.ContextualMenu
+    Maui.FlexSectionItem
     {
-        id: itemMenu
-        MenuItem
-        {
-            text: qsTranslate("main", "Restore Snapshot")
-            icon.name: "edit-undo"
-            enabled: managementDialog.editable && managementDialog.selectedSnapshotId.length > 0
-            onTriggered: managementDialog.request("restore", {snapshotId: managementDialog.selectedSnapshotId})
-        }
-        MenuSeparator {}
-        MenuItem
-        {
-            text: qsTranslate("main", "Delete Snapshot")
-            icon.name: "edit-delete"
-            Maui.Controls.status: Maui.Controls.Negative
-            enabled: managementDialog.editable && managementDialog.selectedSnapshotId.length > 0
-            onTriggered: managementDialog.request("remove-snapshot", {snapshotId: managementDialog.selectedSnapshotId})
-        }
+        Layout.fillWidth: true
+        flat: false
+        iconSource: "emblem-warning"
+        label1.text: qsTranslate("main", "Restoring a Snapshot")
+        label2.text: qsTranslate("main", "Restore replaces the VM’s disks, firmware, TPM and settings.")
+        label2.wrapMode: Text.Wrap
     }
 
-    Label
+    Rectangle
     {
         Layout.fillWidth: true
-        wrapMode: Text.Wrap
-        text: qsTranslate("main", "Restore replaces the VM’s disks, firmware, TPM and settings.")
-    }
-    Repeater
-    {
-        model: managementDialog.snapshotRecords
-        delegate: Maui.ListDelegate
+        color: Maui.Theme.alternateBackgroundColor
+        radius: Maui.Style.radiusV
+        border.color: Maui.Theme.backgroundColor
+        border.width: 1
+        implicitHeight: snapshotsLayout.implicitHeight + Maui.Style.contentMargins * 2
+
+        ColumnLayout
         {
-            required property var modelData
-            Layout.fillWidth: true
-            iconVisible: true
-            iconName: "view-history"
-            label: modelData.name
-            label2: modelData.created
-            isCurrentItem: managementDialog.selectedSnapshotId === modelData.id
-            onClicked: managementDialog.selectedSnapshotId = modelData.id
-            onRightClicked: managementDialog.showItemMenu("snapshot", modelData.id)
-            onPressAndHold: managementDialog.showItemMenu("snapshot", modelData.id)
+            id: snapshotsLayout
+            anchors.fill: parent
+            anchors.margins: Maui.Style.contentMargins
+            spacing: Maui.Style.space.small
+
+            Maui.SectionHeader
+            {
+                Layout.fillWidth: true
+                text1: qsTranslate("main", "Snapshots")
+                text2: qsTranslate("main", "Saved VM states.")
+            }
+
+            Repeater
+            {
+                model: managementDialog.snapshotRecords
+                delegate: Maui.SectionItem
+                {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    flat: true
+                    label1.text: modelData.name
+                    label1.elide: Text.ElideRight
+                    label1.wrapMode: Text.NoWrap
+                    label2.text: modelData.created
+                    label2.elide: Text.ElideRight
+                    label2.wrapMode: Text.NoWrap
+
+                    template.content: Row
+                    {
+                        spacing: Maui.Style.space.tiny
+
+                        ToolButton
+                        {
+                            icon.name: "edit-undo"
+                            text: qsTranslate("main", "Restore Snapshot")
+                            display: ToolButton.IconOnly
+                            enabled: managementDialog.editable
+                            ToolTip.visible: hovered
+                            ToolTip.text: text
+                            onClicked: managementDialog.request("restore", {snapshotId: modelData.id})
+                        }
+                        ToolButton
+                        {
+                            icon.name: "edit-delete"
+                            text: qsTranslate("main", "Delete Snapshot")
+                            display: ToolButton.IconOnly
+                            enabled: managementDialog.editable
+                            ToolTip.visible: hovered
+                            ToolTip.text: text
+                            onClicked: managementDialog.request("remove-snapshot", {snapshotId: modelData.id})
+                        }
+                    }
+                }
+            }
+            Maui.SectionItem
+            {
+                Layout.fillWidth: true
+                visible: managementDialog.snapshotRecords.length === 0
+                flat: true
+                label1.text: qsTranslate("main", "No snapshots yet")
+                label2.text: qsTranslate("main", "Create a snapshot to save the current VM state.")
+            }
         }
-    }
-    Label
-    {
-        Layout.fillWidth: true
-        visible: managementDialog.snapshotRecords.length === 0
-        text: qsTranslate("main", "No snapshots yet. Create one to save the current VM state.")
-        wrapMode: Text.Wrap
     }
     Maui.ProgressIndicator { Layout.fillWidth: true; visible: machineManager.busy }
     Connections
@@ -118,7 +150,10 @@ Maui.InfoDialog
         target: machineManager
         function onOperationCompleted(id, createdId, action)
         {
-            if (managementDialog.visible && id === managementDialog.machineId) managementDialog.reload()
+            if (managementDialog.visible && id === managementDialog.machineId)
+            {
+                managementDialog.reload()
+            }
         }
         function onMachinesChanged()
         {

@@ -257,13 +257,6 @@ Maui.Page
                                     }
                                     Button
                                     {
-                                        visible: (vmCard.running || vmCard.paused) && modelData.graphicsMode === "standard"
-                                        text: qsTr("Open Console")
-                                        enabled: !machineManager.busy
-                                        onClicked: control.machineActivated(modelData)
-                                    }
-                                    Button
-                                    {
                                         visible: vmCard.paused
                                         text: qsTr("Resume")
                                         Maui.Controls.status: Maui.Controls.Positive
@@ -308,13 +301,6 @@ Maui.Page
                                     text: qsTr("Start")
                                     Maui.Controls.status: Maui.Controls.Positive
                                     enabled: vmCard.editable
-                                    onClicked: control.machineActivated(modelData)
-                                }
-                                Button
-                                {
-                                    visible: (vmCard.running || vmCard.paused) && modelData.graphicsMode === "standard"
-                                    text: qsTr("Open Console")
-                                    enabled: !machineManager.busy
                                     onClicked: control.machineActivated(modelData)
                                 }
                                 Button
@@ -439,16 +425,26 @@ Maui.Page
         enabled: control.contextMachine !== null
         readonly property bool editable: control.contextMachine !== null && control.contextMachine.state === "stopped" && !machineManager.busy
         readonly property bool active: control.contextMachine !== null && ["running", "paused"].includes(control.contextMachine.state)
-        MenuItem
+        function updatePowerActions()
+        {
+            const items = [pauseMenuItem, resetMenuItem, forceOffMenuItem, powerSeparator]
+            for (const item of items) removeItem(item)
+            if (active)
+                for (let index = 0; index < items.length; ++index) insertItem(index, items[index])
+        }
+        Component.onCompleted: updatePowerActions()
+        onActiveChanged: updatePowerActions()
+
+        property MenuItem pauseMenuItem: MenuItem
         {
             text: qsTr("Pause")
             icon.name: "media-playback-pause"
             enabled: control.contextMachine !== null && control.contextMachine.state === "running" && !machineManager.busy
             onTriggered: control.actionRequested("pause", control.contextMachine)
         }
-        MenuItem { text: qsTr("Reset"); icon.name: "view-refresh"; enabled: machineMenu.active && !machineManager.busy; onTriggered: control.actionRequested("reset", control.contextMachine) }
-        MenuItem { text: qsTr("Force Off"); icon.name: "process-stop"; enabled: machineMenu.active && !machineManager.busy; Maui.Controls.status: Maui.Controls.Negative; onTriggered: control.actionRequested("force-off", control.contextMachine) }
-        MenuSeparator {}
+        property MenuItem resetMenuItem: MenuItem { text: qsTr("Reset"); icon.name: "view-refresh"; enabled: machineMenu.active && !machineManager.busy; onTriggered: control.actionRequested("reset", control.contextMachine) }
+        property MenuItem forceOffMenuItem: MenuItem { text: qsTr("Force Off"); icon.name: "process-stop"; enabled: machineMenu.active && !machineManager.busy; Maui.Controls.status: Maui.Controls.Negative; onTriggered: control.actionRequested("force-off", control.contextMachine) }
+        property MenuSeparator powerSeparator: MenuSeparator {}
         MenuItem { text: qsTr("Settings"); icon.name: "settings-configure"; onTriggered: control.actionRequested("settings", control.contextMachine) }
         MenuItem { text: qsTr("Snapshots"); icon.name: "view-history"; onTriggered: control.actionRequested("snapshots", control.contextMachine) }
         MenuItem { text: qsTr("Open VM Log"); icon.name: "text-x-log"; onTriggered: control.actionRequested("log", control.contextMachine) }

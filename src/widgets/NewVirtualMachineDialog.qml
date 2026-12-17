@@ -61,6 +61,14 @@ Maui.InfoDialog
     readonly property var launchRequirements: visible
         ? machineManager.launchReadiness(architecture, graphicsSettings.modeField.currentValue || "standard") : ({ready: true})
     property bool customConfigurationEnabled: false
+    onCustomConfigurationEnabledChanged:
+    {
+        if (!editing && !customConfigurationEnabled)
+        {
+            graphicsSettings.modeField.currentIndex = 0
+            graphicsSettings.displayDeviceField.currentIndex = 0
+        }
+    }
     property bool integrationSettingsVisible: false
     property url logo: ""
     property string installationImage: ""
@@ -233,15 +241,15 @@ Maui.InfoDialog
         dialog: control
     }
 
-    VM.StorageSettings
-    {
-        id: storageSettings
-        dialog: control
-    }
-
     VM.GraphicsSettings
     {
         id: graphicsSettings
+        dialog: control
+    }
+
+    VM.StorageSettings
+    {
+        id: storageSettings
         dialog: control
     }
 

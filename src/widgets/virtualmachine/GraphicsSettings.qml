@@ -15,6 +15,7 @@ ColumnLayout
 
     Layout.fillWidth: true
     spacing: dialog.spacing
+    visible: dialog.editing || dialog.customConfigurationEnabled
 
     Maui.SectionItem
     {
