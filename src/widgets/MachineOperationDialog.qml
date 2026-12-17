@@ -16,7 +16,8 @@ Maui.InfoDialog
     title: ({ "clone": qsTranslate("main", "Clone VM"), "import": qsTranslate("main", "Import VM"), "export": qsTranslate("main", "Export VM"),
         "delete": qsTranslate("main", "Delete VM"), "snapshot": qsTranslate("main", "Create Snapshot"), "restore": qsTranslate("main", "Restore Snapshot"),
         "remove-snapshot": qsTranslate("main", "Delete snapshot"), "remove-disk": qsTranslate("main", "Delete Virtual Disk") })[action] || ""
-    width: Math.min(["delete", "restore"].includes(action) ? Maui.Style.units.gridUnit * 22 : implicitWidth,S                    parent ? parent.width - leftMargin - rightMargin : Infinity)
+    width: Math.min(["delete", "restore"].includes(action) ? Maui.Style.units.gridUnit * 22 : implicitWidth,
+                    parent ? parent.width - leftMargin - rightMargin : Infinity)
     height: parent ? Math.min(implicitHeight, parent.height - topMargin - bottomMargin) : implicitHeight
     readonly property int confirmationButton: destructive ? Dialog.Discard : Dialog.Apply
     standardButtons: confirmationButton | Dialog.Cancel
