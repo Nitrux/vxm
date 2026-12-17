@@ -54,6 +54,7 @@ find_package(KF6 6.13.0 REQUIRED COMPONENTS CoreAddons I18n)
 find_package(MauiKit4 4.0.5 REQUIRED COMPONENTS FileBrowsing)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SPICE REQUIRED IMPORTED_TARGET spice-client-glib-2.0>=0.42)
+pkg_check_modules(GSTREAMER REQUIRED IMPORTED_TARGET gstreamer-1.0)
 
 add_executable(vxm-gui
     src/gui/main.cpp
@@ -115,6 +116,7 @@ target_link_libraries(vxm-gui PRIVATE
     MauiKit4
     MauiKit4::FileBrowsing
     PkgConfig::SPICE
+    PkgConfig::GSTREAMER
     Qt6::Core
     Qt6::Gui
     Qt6::Qml
@@ -144,7 +146,7 @@ set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Nitrux Hypervisor Orchestrator")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "uri_herrera@nxos.org")
 set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "clang, coreutils, curl, mauikit (>= 4.0.5), mauikit-filebrowsing (>= 4.0.5), qml6-module-qtcore, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, nitrux-vfio-settings, ovmf, qemu-system-gui, qemu-system-modules-spice, qemu-system-modules-opengl, qemu-system-x86, qemu-utils, swtpm, virt-viewer, pkexec, pciutils")
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "clang, coreutils, curl, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-pulseaudio, mauikit (>= 4.0.5), mauikit-filebrowsing (>= 4.0.5), qml6-module-qtcore, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, nitrux-vfio-settings, ovmf, qemu-system-gui, qemu-system-modules-spice, qemu-system-modules-opengl, qemu-system-x86, qemu-utils, swtpm, virt-viewer, pkexec, pciutils")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 include(CPack)
 
@@ -185,6 +187,8 @@ if(BUILD_TESTING)
     target_link_libraries(vxm-qemu-smoke-test PRIVATE Qt6::Core Qt6::Network)
     add_test(NAME vxm-qemu-smoke COMMAND vxm-qemu-smoke-test)
     set_tests_properties(vxm-qemu-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30)
+    add_test(NAME vxm-arm-smoke COMMAND vxm-qemu-smoke-test)
+    set_tests_properties(vxm-arm-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 ENVIRONMENT "VXM_TEST_ARCHITECTURE=aarch64")
 
     add_executable(vxm-console-smoke-test
         tests/ConsoleSmokeTest.cpp src/gui/SpiceConsole.cpp src/gui/SpiceConsole.h
@@ -192,7 +196,7 @@ if(BUILD_TESTING)
         src/backend/paths/MachinePaths.cpp src/backend/qemu/QemuConfiguration.cpp src/backend/qemu/QmpClient.cpp)
     set_target_properties(vxm-console-smoke-test PROPERTIES AUTOMOC ON)
     target_include_directories(vxm-console-smoke-test PRIVATE src)
-    target_link_libraries(vxm-console-smoke-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Network PkgConfig::SPICE)
+    target_link_libraries(vxm-console-smoke-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Network Qt6::Concurrent PkgConfig::SPICE PkgConfig::GSTREAMER)
     add_test(NAME vxm-console-smoke COMMAND vxm-console-smoke-test)
     set_tests_properties(vxm-console-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")

@@ -32,6 +32,9 @@ int main(int argc, char **argv)
     try {
         const auto iso = testRoot / "installer % café.iso";
         std::ofstream(iso) << "test media";
+        const auto logo = testRoot / "VM logo % café.svg";
+        std::ofstream(logo) << "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\"><rect width=\"48\" height=\"48\" fill=\"blue\"/></svg>";
+        const auto logoUrl = QUrl::fromLocalFile(QString::fromStdString(logo.string()));
         MachineManager manager;
         const QStorageInfo storage(temporary.path());
         require(manager.availableStorageGiB() == storage.bytesAvailable() / (1LL << 30),
@@ -58,9 +61,12 @@ int main(int argc, char **argv)
             require(shouldSucceed ? completedAction == action : !failure.isEmpty(), "Operation completion/error signals were incorrect");
         };
         const auto id = manager.createMachine({{"name", "Initial"}, {"installationImage", QUrl::fromLocalFile(QString::fromStdString(iso.string())).toString(QUrl::FullyEncoded)},
-            {"diskSizeGiB", 1}, {"customConfiguration", false}});
+            {"diskSizeGiB", 1}, {"customConfiguration", false}, {"logo", logoUrl.toString(QUrl::FullyEncoded)}});
         require(!id.isEmpty(), "GUI creation failed");
         require(VxM::ProfileManager(id.toStdString()).loadProfile().installationImage == iso.string(), "The picker file URL did not preserve the local ISO path");
+        require(VxM::ProfileManager(id.toStdString()).loadProfile().logo == logo.string(), "Creation did not persist the selected logo path");
+        require(manager.configuration(id).value("logo").toUrl() == logoUrl, "Settings did not load the selected logo");
+        require(manager.machines().first().toMap().value("logo").toUrl() == logoUrl, "Library did not receive the selected logo");
         auto values = manager.configuration(id);
         values.insert("name", "Edited");
         values.insert("diskDevice", "nvme");
@@ -71,6 +77,13 @@ int main(int argc, char **argv)
         perform(id, "save", values);
         require(manager.configuration(id).value("name").toString() == "Edited", "GUI settings were not saved");
         require(manager.configuration(id).value("diskDevice").toString() == "nvme", "GUI NVMe selection was not saved");
+        values.insert("logo", "");
+        perform(id, "save", values);
+        require(VxM::ProfileManager(id.toStdString()).loadProfile().logo.empty()
+            && manager.machines().first().toMap().value("logo").toUrl().isEmpty(), "Reset Logo did not restore the fallback");
+        values.insert("logo", logoUrl.toString(QUrl::FullyEncoded));
+        perform(id, "save", values);
+        require(manager.configuration(id).value("logo").toUrl() == logoUrl, "Editing did not persist the selected logo");
         require(VxM::ProfileManager(id.toStdString()).loadProfile().installationImage == iso.string(),
             "Editing settings did not decode the ISO picker URL");
         require(VxM::ProfileManager(id.toStdString()).loadProfile().portForwards.size() == 2, "GUI forwarding rules were not parsed");
@@ -93,6 +106,22 @@ int main(int argc, char **argv)
         require(!cloned.isEmpty() && cloned != id && manager.machines().size() == 2, "GUI clone did not publish a new VM");
         perform(cloned, "delete", {});
         require(manager.machines().size() == 1, "GUI deletion did not update the inventory");
+        const auto arm = manager.createMachine({{"name", "ARM VM"}, {"installationImage", QString::fromStdString(iso.string())},
+            {"diskSizeGiB", 1}, {"architecture", "aarch64"}});
+        require(!arm.isEmpty() && manager.configuration(arm).value("architecture").toString() == "aarch64"
+            && manager.configuration(arm).value("diskDevice").toString() == "virtio", "ARM creation did not persist compatible defaults");
+        auto armValues = manager.configuration(arm);
+        armValues.insert("architecture", "x86_64");
+        perform(arm, "save", armValues, false);
+        require(manager.configuration(arm).value("architecture").toString() == "aarch64", "Editing changed the installed VM architecture");
+        const auto previousPath = qgetenv("PATH");
+        qputenv("PATH", temporary.path().toUtf8());
+        const auto readiness = manager.launchReadiness("aarch64");
+        require(!readiness.value("ready").toBool() && readiness.value("message").toString().contains("qemu-system-aarch64"), "GUI dependency feedback omitted missing ARM QEMU");
+        failure.clear(); manager.startMachine(arm);
+        require(failure.contains("qemu-system-aarch64"), "GUI start did not report the missing emulator before launching");
+        qputenv("PATH", previousPath);
+        perform(arm, "delete", {});
         failure.clear(); manager.changeMedia("invalid", "");
         require(!failure.isEmpty(), "Invalid GUI media input was not rejected");
         QThreadPool::globalInstance()->waitForDone();

@@ -22,6 +22,8 @@ struct Profile
 {
     std::string id;
     std::string name;
+    std::string logo;
+    std::string architecture = "x86_64";
     std::string installationImage;
     std::string graphicsMode = "standard";
     std::string displayDevice = "virtio";

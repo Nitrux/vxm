@@ -3,6 +3,7 @@
 #include "backend/machines/ProfileManager.h"
 #include "backend/paths/MachinePaths.h"
 #include "backend/qemu/QmpClient.h"
+#include "backend/qemu/LaunchRequirements.h"
 #include "backend/machines/MachineOperations.h"
 #include "backend/hardware/HardwareDetection.h"
 #include <QRegularExpression>
@@ -161,7 +162,8 @@ void MachineManager::reloadMachines()
         for (const auto &profile : VxM::ProfileManager::listMachines()) {
             const QVariantList settings {
                 card(tr("General"), {
-                    row(tr("Name"), QString::fromStdString(profile.name))
+                    row(tr("Name"), QString::fromStdString(profile.name)),
+                    row(tr("Architecture"), profile.architecture == "aarch64" ? tr("ARM64") : tr("x86-64"))
                 }),
                 card(tr("Hardware"), {
                     row(tr("CPU cores"), profile.overrideCpu ? QString::number(profile.cpuCores) : tr("Assigned at startup")),
@@ -184,6 +186,7 @@ void MachineManager::reloadMachines()
             machines.append(QVariantMap {
                 {"id", QString::fromStdString(profile.id)},
                 {"name", QString::fromStdString(profile.name)}, {"settings", settings},
+                {"logo", profile.logo.empty() ? QUrl() : QUrl::fromLocalFile(QString::fromStdString(profile.logo))},
                 {"state", m_states.value(QString::fromStdString(profile.id), QStringLiteral("stopped"))},
                 {"graphicsMode", QString::fromStdString(profile.graphicsMode)}
             });
@@ -360,18 +363,32 @@ void MachineManager::enableGpuBinding()
     }));
 }
 
+QVariantMap MachineManager::launchReadiness(const QString &architecture, const QString &graphicsMode) const
+{
+    VxM::Profile profile;
+    profile.architecture = architecture.toStdString();
+    profile.graphicsMode = graphicsMode.toStdString();
+    const auto requirements = VxM::inspectLaunch(profile);
+    return {{"ready", requirements.errors.empty()}, {"message", QString::fromStdString(requirements.message())},
+        {"hostArchitecture", QString::fromStdString(VxM::hostArchitecture())},
+        {"acceleration", VxM::usesKvm(profile) ? "KVM" : "TCG"}};
+}
+
 QString MachineManager::createMachine(const QVariantMap &configuration)
 {
     try {
         VxM::Profile profile;
+        profile.architecture = configuration.value("architecture", QStringLiteral("x86_64")).toString().toStdString();
         profile.name = configuration.value("name").toString().trimmed().toStdString();
+        const QUrl logoUrl(configuration.value("logo").toString());
+        profile.logo = (logoUrl.isLocalFile() ? logoUrl.toLocalFile() : logoUrl.toString()).toStdString();
         const auto image = configuration.value("installationImage").toString().trimmed();
         const QUrl imageUrl(image);
         profile.installationImage = (imageUrl.isLocalFile() ? imageUrl.toLocalFile() : image).toStdString();
         profile.graphicsMode = configuration.value("graphicsMode", QStringLiteral("standard")).toString().toStdString();
         profile.displayDevice = configuration.value("displayDevice", QStringLiteral("virtio")).toString().toStdString();
         profile.selectedGpuPci = configuration.value("gpuPci").toString().toStdString();
-        profile.diskDevice = configuration.value("diskDevice", QStringLiteral("sata")).toString().toStdString();
+        profile.diskDevice = configuration.value("diskDevice", profile.architecture == "aarch64" ? QStringLiteral("virtio") : QStringLiteral("sata")).toString().toStdString();
         profile.networkDevice = configuration.value("networkDevice", QStringLiteral("e1000e")).toString().toStdString();
         bool diskSizeOk = false;
         const auto diskSize = configuration.value("diskSizeGiB", 64).toLongLong(&diskSizeOk);
@@ -450,6 +467,8 @@ void MachineManager::startMachine(const QString &id)
 {
     try {
         const auto profile = VxM::ProfileManager(id.toStdString()).loadProfile();
+        const auto requirements = VxM::inspectLaunch(profile);
+        if (!requirements.errors.empty()) throw std::runtime_error(requirements.message());
         if (m_launches.contains(id) || VxM::QmpClient::launchLocked(VxM::MachinePaths::forMachine(profile.id)))
             throw std::runtime_error("This virtual machine is already running or starting.");
         QString executable = QDir(QCoreApplication::applicationDirPath()).filePath("vxm");
@@ -536,7 +555,13 @@ uint64_t capacity(const QVariantMap &options) {
 }
 void applyConfiguration(VxM::Profile &profile, const QVariantMap &options)
 {
+    if (options.contains("architecture") && options.value("architecture").toString().toStdString() != profile.architecture)
+        throw std::runtime_error("The architecture of an existing VM cannot be changed. Create a new VM instead.");
     profile.name = options.value("name").toString().trimmed().toStdString();
+    if (options.contains("logo")) {
+        const QUrl logoUrl(options.value("logo").toString());
+        profile.logo = (logoUrl.isLocalFile() ? logoUrl.toLocalFile() : logoUrl.toString()).toStdString();
+    }
     const auto image = options.value("installationImage").toString().trimmed();
     const QUrl imageUrl(image);
     profile.installationImage = (imageUrl.isLocalFile() ? imageUrl.toLocalFile() : image).toStdString();
@@ -583,7 +608,8 @@ QVariantMap MachineManager::configuration(const QString &id)
             forwards << QStringLiteral("%1:%2:%3").arg(QString::fromStdString(f.protocol)).arg(f.hostPort).arg(f.guestPort);
         QStringList disks;
         for (const auto &disk : p.additionalDisks) disks << QString::fromStdString(disk);
-        return {{"name", QString::fromStdString(p.name)}, {"installationImage", QString::fromStdString(p.installationImage)},
+        return {{"architecture", QString::fromStdString(p.architecture)}, {"name", QString::fromStdString(p.name)},
+            {"logo", p.logo.empty() ? QUrl() : QUrl::fromLocalFile(QString::fromStdString(p.logo))}, {"installationImage", QString::fromStdString(p.installationImage)},
             {"customConfiguration", p.overrideCpu}, {"cpuCores", p.cpuCores}, {"memoryGiB", QVariant::fromValue<qulonglong>(p.ramSize)},
             {"graphicsMode", QString::fromStdString(p.graphicsMode)}, {"displayDevice", QString::fromStdString(p.displayDevice)},
             {"diskDevice", QString::fromStdString(p.diskDevice)}, {"networkDevice", QString::fromStdString(p.networkDevice)},

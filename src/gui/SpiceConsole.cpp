@@ -2,10 +2,14 @@
 // This uses the SPICE protocol library only; it creates no GTK or QtWidgets controls.
 #include <spice-client.h>
 #include <spice/vd_agent.h>
+#include <gst/gst.h>
 #include "SpiceConsole.h"
 #include "backend/machines/ProfileManager.h"
 #include "backend/qemu/QmpClient.h"
 #include <QClipboard>
+#include <QFutureWatcher>
+#include <QTemporaryDir>
+#include <QtConcurrent/QtConcurrentRun>
 #include <QGuiApplication>
 #include <QImage>
 #include <QKeyEvent>
@@ -15,6 +19,25 @@
 #include <QTimer>
 #include <QUrl>
 #include <algorithm>
+
+namespace {
+QString audioRequirements()
+{
+    GError *error = nullptr;
+    if (!gst_init_check(nullptr, nullptr, &error)) {
+        const auto message = error ? QString::fromUtf8(error->message) : QStringLiteral("GStreamer initialization failed.");
+        if (error) g_error_free(error);
+        return message;
+    }
+    QStringList missing;
+    for (const auto *name : {"appsrc", "appsink", "queue", "audioconvert", "audioresample", "autoaudiosink", "autoaudiosrc"}) {
+        auto *factory = gst_element_factory_find(name);
+        if (factory) gst_object_unref(factory);
+        else missing.append(QString::fromLatin1(name));
+    }
+    return missing.isEmpty() ? QString() : SpiceConsole::tr("Missing GStreamer audio elements: %1. Install gstreamer1.0-plugins-base, gstreamer1.0-plugins-good and gstreamer1.0-pulseaudio.").arg(missing.join(QStringLiteral(", ")));
+}
+}
 
 struct SpiceConsole::Session {
     SpiceConsole *view;
@@ -26,18 +49,26 @@ struct SpiceConsole::Session {
     SpiceUsbDeviceManager *usb = nullptr;
     GPtrArray *devices = nullptr;
     QImage surface, frame;
+    QRect dirty;
+    QString previewError;
     QSet<unsigned> keys;
     int buttons = 0;
+    bool audio = false;
     bool connected = false, agent = false, clipboard = true, files = true, sharingClipboard = false;
     QString lastGuestClipboard;
     GCancellable *transfers = nullptr;
-    QTimer pump, resize;
+    bool preview = false, previewPending = false;
+    unsigned previewGeneration = 0;
+    QTimer pump, resize, previewTimer;
     explicit Session(SpiceConsole *owner) : view(owner) {
+        previewTimer.setInterval(1000);
+        QObject::connect(&previewTimer, &QTimer::timeout, view, [this] { refreshPreview(); });
         pump.setInterval(16);
-        QObject::connect(&pump, &QTimer::timeout, view, [] {
+        QObject::connect(&pump, &QTimer::timeout, view, [this] {
             // Bound work per tick so a busy guest cannot starve the Qt event loop.
             for (int count = 0; count < 64 && g_main_context_pending(nullptr); ++count)
                 g_main_context_iteration(nullptr, false);
+            refreshFrame();
         });
         resize.setSingleShot(true);
         resize.setInterval(250);
@@ -50,7 +81,8 @@ struct SpiceConsole::Session {
     }
     ~Session() { close(); }
     void close() {
-        pump.stop(); resize.stop();
+        pump.stop(); resize.stop(); previewTimer.stop();
+        ++previewGeneration;
         view->releaseInput();
         if (transfers) { g_cancellable_cancel(transfers); g_object_unref(transfers); transfers = nullptr; }
         if (devices) { g_ptr_array_unref(devices); devices = nullptr; }
@@ -64,8 +96,48 @@ struct SpiceConsole::Session {
             g_object_unref(session);
         }
         session = nullptr; main = nullptr; display = nullptr; inputs = nullptr; usb = nullptr;
-        surface = {}; frame = {}; connected = agent = false;
+        surface = {}; frame = {}; dirty = {}; previewError.clear(); connected = agent = false;
         emit view->integrationChanged(); emit view->guestSizeChanged(); view->update();
+    }
+    void refreshPreview() {
+        if (previewPending || id.isEmpty() || !view->isVisible()) return;
+        previewPending = true;
+        const auto generation = previewGeneration;
+        const auto machineId = id;
+        const QSize size = view->size().toSize();
+        using PreviewResult = std::pair<QImage, QString>;
+        auto *watcher = new QFutureWatcher<PreviewResult>(view);
+        QObject::connect(watcher, &QFutureWatcher<PreviewResult>::finished, view, [this, watcher, generation] {
+            const auto [image, error] = watcher->result();
+            watcher->deleteLater();
+            previewPending = false;
+            if (generation != previewGeneration) return;
+            if (previewError != error) {
+                previewError = error;
+                if (!error.isEmpty()) emit view->errorOccurred(error);
+            }
+            if (!image.isNull()) {
+                frame = image;
+                emit view->guestSizeChanged();
+                view->update();
+            }
+        });
+        watcher->setFuture(QtConcurrent::run([machineId, size]() -> PreviewResult {
+            try {
+                const auto profile = VxM::ProfileManager(machineId.toStdString()).loadProfile();
+                if (profile.graphicsMode != "standard") return {};
+                const auto paths = VxM::MachinePaths::forMachine(profile.id);
+                // QEMU and the GUI must see the same directory, including when /tmp is private.
+                QTemporaryDir directory(QString::fromStdString((paths.runtime / "preview-XXXXXX").string()));
+                if (!directory.isValid()) return {{}, QStringLiteral("Could not create the display preview in the VM runtime directory.")};
+                const auto file = directory.filePath(QStringLiteral("display.ppm"));
+                VxM::QmpClient::execute(paths.qmpSocket,
+                    QStringLiteral("screendump"), {{QStringLiteral("filename"), file}}, 3000);
+                const QImage image(file);
+                if (image.isNull()) return {{}, QStringLiteral("QEMU did not produce a readable display preview.")};
+                return {size.isEmpty() ? image : image.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation), {}};
+            } catch (const std::exception &error) { return {{}, QString::fromUtf8(error.what())}; }
+        }));
     }
     QRectF target() const {
         if (frame.isNull()) return {};
@@ -73,14 +145,21 @@ struct SpiceConsole::Session {
         return QRectF((view->width() - size.width()) / 2, (view->height() - size.height()) / 2, size.width(), size.height());
     }
     void refreshFrame() {
-        if (surface.isNull()) return;
-        frame = surface.convertToFormat(QImage::Format_RGB32);
-        frame.detach();
-        // SPICE xRGB leaves the high byte undefined; Qt RGB32 requires it to be opaque.
-        // Normalize it before Qt Quick uploads or composites the painted image.
-        for (int row = 0; row < frame.height(); ++row) {
-            auto *pixels = reinterpret_cast<QRgb *>(frame.scanLine(row));
-            for (int column = 0; column < frame.width(); ++column) pixels[column] |= 0xff000000;
+        if (surface.isNull() || dirty.isEmpty()) return;
+        if (frame.size() != surface.size()) {
+            frame = QImage(surface.size(), QImage::Format_RGB32);
+            dirty = surface.rect();
+        }
+        const auto region = dirty.intersected(surface.rect());
+        dirty = {};
+        if (region.isEmpty()) return;
+        // Coalesce SPICE invalidations and copy only changed pixels once per display tick.
+        const QImage pixels = surface.copy(region).convertToFormat(QImage::Format_RGB32);
+        for (int row = 0; row < region.height(); ++row) {
+            auto *target = reinterpret_cast<QRgb *>(frame.scanLine(region.y() + row)) + region.x();
+            const auto *source = reinterpret_cast<const QRgb *>(pixels.constScanLine(row));
+            for (int column = 0; column < region.width(); ++column)
+                target[column] = source[column] | 0xff000000;
         }
         view->update();
     }
@@ -105,6 +184,7 @@ struct SpiceConsole::Session {
     }
     static void channelNew(SpiceSession *, SpiceChannel *channel, gpointer user) {
         auto *self = static_cast<Session *>(user);
+        if (!self->audio && (SPICE_IS_PLAYBACK_CHANNEL(channel) || SPICE_IS_RECORD_CHANNEL(channel))) return;
         if (SPICE_IS_MAIN_CHANNEL(channel)) {
             self->main = SPICE_MAIN_CHANNEL(channel);
             g_signal_connect(channel, "channel-event", G_CALLBACK(+[](SpiceChannel *, SpiceChannelEvent event, gpointer data) {
@@ -164,13 +244,15 @@ struct SpiceConsole::Session {
                     : format == SPICE_SURFACE_FMT_16_555 ? QImage::Format_RGB555 : QImage::Format_Invalid;
                 if (imageFormat == QImage::Format_Invalid) return;
                 s->surface = QImage(static_cast<uchar *>(bytes), width, height, stride, imageFormat);
+                s->dirty = s->surface.rect();
                 s->refreshFrame(); emit s->view->guestSizeChanged(); s->resize.start();
             }), self);
             g_signal_connect(channel, "display-primary-destroy", G_CALLBACK(+[](SpiceDisplayChannel *, gpointer data) {
-                auto *s = static_cast<Session *>(data); s->surface = {}; s->frame = {}; emit s->view->guestSizeChanged(); s->view->update();
+                auto *s = static_cast<Session *>(data); s->surface = {}; s->frame = {}; s->dirty = {}; emit s->view->guestSizeChanged(); s->view->update();
             }), self);
-            g_signal_connect(channel, "display-invalidate", G_CALLBACK(+[](SpiceDisplayChannel *, gint, gint, gint, gint, gpointer data) {
-                static_cast<Session *>(data)->refreshFrame();
+            g_signal_connect(channel, "display-invalidate", G_CALLBACK(+[](SpiceDisplayChannel *, gint x, gint y, gint width, gint height, gpointer data) {
+                auto *s = static_cast<Session *>(data);
+                s->dirty = s->dirty.united(QRect(x, y, width, height).intersected(s->surface.rect()));
             }), self);
         } else if (SPICE_IS_INPUTS_CHANNEL(channel)) self->inputs = SPICE_INPUTS_CHANNEL(channel);
         spice_channel_connect(channel);
@@ -186,6 +268,14 @@ SpiceConsole::SpiceConsole(QQuickItem *parent) : QQuickPaintedItem(parent), d(st
 }
 SpiceConsole::~SpiceConsole() = default;
 QString SpiceConsole::machineId() const { return d->id; }
+bool SpiceConsole::preview() const { return d->preview; }
+void SpiceConsole::setPreview(bool preview) {
+    if (d->preview == preview) return;
+    d->preview = preview;
+    setAcceptedMouseButtons(preview ? Qt::NoButton : Qt::LeftButton | Qt::RightButton | Qt::MiddleButton);
+    emit previewChanged();
+    reconnect();
+}
 QSize SpiceConsole::guestSize() const { return d->frame.size(); }
 bool SpiceConsole::connected() const { return d->connected; }
 bool SpiceConsole::agentConnected() const { return d->agent; }
@@ -201,6 +291,11 @@ void SpiceConsole::reconnect()
 {
     d->close();
     if (d->id.isEmpty()) return;
+    if (d->preview) {
+        d->previewTimer.start();
+        d->refreshPreview();
+        return;
+    }
     try {
         const auto profile = VxM::ProfileManager(d->id.toStdString()).loadProfile();
         if (profile.graphicsMode != "standard") return;
@@ -208,14 +303,20 @@ void SpiceConsole::reconnect()
         d->lastGuestClipboard.clear();
         d->session = spice_session_new();
         const auto uri = VxM::QmpClient::spiceUri(VxM::MachinePaths::forMachine(profile.id)).toUtf8();
-        g_object_set(d->session, "uri", uri.constData(), "enable-audio", TRUE,
+        const auto audioError = audioRequirements();
+        d->audio = audioError.isEmpty();
+        g_object_set(d->session, "uri", uri.constData(), "enable-audio", d->audio ? TRUE : FALSE,
             "shared-dir", profile.sharedDirectory.empty() ? nullptr : profile.sharedDirectory.c_str(), nullptr);
-        spice_audio_get(d->session, nullptr);
+        if (d->audio && !spice_audio_get(d->session, nullptr)) {
+            d->audio = false;
+            g_object_set(d->session, "enable-audio", FALSE, nullptr);
+            emit errorOccurred(tr("Console audio is unavailable: SPICE could not initialize its audio backend."));
+        } else if (!d->audio) emit errorOccurred(tr("Console audio is unavailable. %1").arg(audioError));
         g_signal_connect(d->session, "channel-new", G_CALLBACK(Session::channelNew), d.get());
         g_signal_connect(d->session, "channel-destroy", G_CALLBACK(+[](SpiceSession *, SpiceChannel *channel, gpointer data) {
             auto *s = static_cast<Session *>(data);
             if (channel == reinterpret_cast<SpiceChannel *>(s->main)) { s->main = nullptr; s->agent = s->connected = false; }
-            if (channel == reinterpret_cast<SpiceChannel *>(s->display)) { s->display = nullptr; s->surface = {}; s->frame = {}; emit s->view->guestSizeChanged(); s->view->update(); }
+            if (channel == reinterpret_cast<SpiceChannel *>(s->display)) { s->display = nullptr; s->surface = {}; s->frame = {}; s->dirty = {}; emit s->view->guestSizeChanged(); s->view->update(); }
             if (channel == reinterpret_cast<SpiceChannel *>(s->inputs)) { s->inputs = nullptr; s->keys.clear(); s->buttons = 0; }
             emit s->view->integrationChanged();
         }), d.get());

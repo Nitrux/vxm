@@ -62,6 +62,7 @@ Maui.ApplicationWindow
     LibraryPage
     {
         anchors.fill: parent
+        visible: root.consoleMachineId.length === 0
         machines: root.virtualMachines
         selectedMachine: root.selectedMachine
         onNewMachineRequested: controller.openForCreation()

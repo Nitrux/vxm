@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "backend/qemu/QemuConfiguration.h"
+#include "backend/qemu/LaunchRequirements.h"
 #include "backend/qemu/LaunchLog.h"
 #include <algorithm>
 #include <filesystem>
@@ -52,6 +53,10 @@ int main()
         for (const auto &argument : args)
             require(argument.find("vfio") == std::string::npos && argument.find("input-linux") == std::string::npos
                 && argument.find("hugepages") == std::string::npos, "Standard mode uses host passthrough resources");
+        cpu.vendor = "AuthenticAMD";
+        args = VxM::standardQemuArguments(profile, paths, cpu, 8, "/tmp/code.fd", false);
+        require(has(args, VxM::usesKvm(profile) ? "host,topoext=on" : "max"), "AMD SMT topology feature missing");
+        cpu.vendor.clear();
         profile.displayDevice = "qxl";
         profile.diskDevice = "virtio";
         profile.networkDevice = "virtio";
@@ -98,6 +103,37 @@ int main()
         try { VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false); }
         catch (...) { rejected = true; }
         require(rejected, "Invalid display device accepted");
+
+        profile = VxM::Profile();
+        profile.architecture = "aarch64";
+        profile.diskDevice = "virtio";
+        args = VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/arm-code.fd", false);
+        require(args.front() == "qemu-system-aarch64", "Wrong ARM emulator");
+        require(has(args, VxM::usesKvm(profile) ? "virt,accel=kvm" : "virt,accel=tcg"), "Wrong ARM acceleration mode");
+        require(has(args, "virtio-gpu-pci") && has(args, "scsi-cd,bus=scsi0.0,drive=installer,bootindex=2"), "ARM display/installation media missing");
+        require(!has(args, "ide-cd,bus=ide.1,drive=installer,bootindex=2") && has(args, "host") == VxM::usesKvm(profile), "ARM inherited x86 devices or CPU");
+        profile.diskDevice = "nvme";
+        args = VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/arm-code.fd", false);
+        require(has(args, "nvme,drive=systemdisk,serial=vxm-systemdisk,bootindex=1"), "ARM NVMe disk missing");
+        profile.architecture = "invalid";
+        require(!VxM::inspectLaunch(profile, {}).errors.empty(), "Unsupported architecture passed preflight");
+        profile.architecture = "aarch64";
+        const auto fixture = std::filesystem::path(directory);
+        const auto *environmentPath = std::getenv("PATH");
+        const std::string previousPath = environmentPath ? environmentPath : "";
+        setenv("PATH", directory, 1);
+        auto readiness = VxM::inspectLaunch(profile, {});
+        require(readiness.errors.size() == 2 && readiness.message().find("qemu-system-aarch64") != std::string::npos
+            && readiness.message().find("AAVMF") != std::string::npos, "Missing QEMU/firmware feedback is incomplete");
+        std::ofstream(fixture / "qemu-system-aarch64") << "fixture";
+        std::filesystem::permissions(fixture / "qemu-system-aarch64", std::filesystem::perms::owner_exec | std::filesystem::perms::owner_read);
+        std::ofstream(fixture / "code.fd") << "firmware";
+        std::ofstream(fixture / "vars.fd") << "variables";
+        readiness = VxM::inspectLaunch(profile, {{fixture / "code.fd", fixture / "vars.fd"}});
+        require(readiness.errors.empty() && !readiness.executable.empty(), "Readable firmware and executable not detected");
+        profile.graphicsMode = "passthrough";
+        require(!VxM::inspectLaunch(profile, {{fixture / "code.fd", fixture / "vars.fd"}}).errors.empty(), "ARM GPU passthrough passed preflight");
+        setenv("PATH", previousPath.c_str(), 1);
 
         const auto log = std::filesystem::path(directory) / "qemu.log";
         std::ofstream(log) << "previous launch";

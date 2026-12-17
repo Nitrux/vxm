@@ -92,8 +92,10 @@ QJsonObject profileJson(const Profile &p)
 {
     QJsonObject object {
         {"schemaVersion", 1},
+        {"architecture", QString::fromStdString(p.architecture)},
         {"id", QString::fromStdString(p.id)},
         {"name", QString::fromStdString(p.name)},
+        {"logo", QString::fromStdString(p.logo)},
         {"installationImage", QString::fromStdString(p.installationImage)},
         {"configurationMode", p.overrideCpu ? "custom" : "automatic"},
         {"graphicsMode", QString::fromStdString(p.graphicsMode)},
@@ -135,8 +137,11 @@ QJsonObject profileJson(const Profile &p)
 void validateRecord(const Profile &p)
 {
     if (!validMachineId(p.id) || trim(p.name).empty() || p.name.find('\0') != std::string::npos
+        || (!p.logo.empty() && !std::filesystem::path(p.logo).is_absolute())
         || (!p.installationImage.empty() && !std::filesystem::path(p.installationImage).is_absolute())
         || p.diskSizeGb == 0 || p.diskSizeGb > static_cast<uint64_t>(std::numeric_limits<qint64>::max()) / (1ULL << 30)
+        || (p.architecture != "x86_64" && p.architecture != "aarch64")
+        || (p.architecture != "x86_64" && (p.graphicsMode != "standard" || p.displayDevice != "virtio" || p.diskDevice == "sata"))
         || (p.graphicsMode != "standard" && p.graphicsMode != "passthrough")
         || (p.displayDevice != "virtio" && p.displayDevice != "qxl" && p.displayDevice != "vga")
         || (p.diskDevice != "sata" && p.diskDevice != "virtio" && p.diskDevice != "nvme")
@@ -327,7 +332,9 @@ Profile ProfileManager::loadProfile() const
             || object.value("id").toString().toStdString() != m_machineId)
             throw std::runtime_error("Invalid virtual machine configuration: " + m_machineId);
         p.id = m_machineId;
+        p.architecture = object.value("architecture").toString("x86_64").toStdString();
         p.name = object.value("name").toString().toStdString();
+        p.logo = object.value("logo").toString().toStdString();
         p.installationImage = object.value("installationImage").toString().toStdString();
         const auto mode = object.value("configurationMode").toString();
         if (mode != "automatic" && mode != "custom")

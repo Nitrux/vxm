@@ -46,10 +46,18 @@ ColumnLayout
         Layout.fillWidth: true
         textRole: "label"
         valueRole: "value"
-        model: ListModel
+        model: dialog.architecture === "x86_64" && dialog.launchRequirements.hostArchitecture === "x86_64"
+            ? graphicsModes : standardMode
+        ListModel
         {
+            id: graphicsModes
             ListElement { label: qsTranslate("NewVirtualMachineDialog", "Standard display"); value: "standard" }
             ListElement { label: qsTranslate("NewVirtualMachineDialog", "GPU passthrough"); value: "passthrough" }
+        }
+        ListModel
+        {
+            id: standardMode
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "Standard display"); value: "standard" }
         }
     }
 
@@ -85,11 +93,18 @@ ColumnLayout
         Layout.fillWidth: true
         textRole: "label"
         valueRole: "value"
-        model: ListModel
+        model: dialog.architecture === "aarch64" ? armDisplay : x86Displays
+        ListModel
         {
+            id: x86Displays
             ListElement { label: qsTranslate("NewVirtualMachineDialog", "Virtio"); value: "virtio" }
             ListElement { label: qsTranslate("NewVirtualMachineDialog", "QXL"); value: "qxl" }
             ListElement { label: qsTranslate("NewVirtualMachineDialog", "VGA"); value: "vga" }
+        }
+        ListModel
+        {
+            id: armDisplay
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "Virtio"); value: "virtio" }
         }
     }
 

@@ -8,6 +8,9 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QProcess>
+#include <QPainter>
+#include <QThreadPool>
+#include <gst/gst.h>
 #include <QQuickWindow>
 #include <QScreen>
 #include <QStandardPaths>
@@ -81,7 +84,31 @@ int main(int argc, char **argv)
         SpiceConsole console(window.contentItem());
         console.setSize(window.size());
         window.show();
+        QString audioError;
+        QObject::connect(&console, &SpiceConsole::errorOccurred, &app, [&](const QString &message) {
+            if (message.startsWith("Console audio is unavailable")) audioError = message;
+        });
         console.setMachineId(QString::fromStdString(profile.id));
+        bool audioElementsAvailable = true;
+        for (const auto *name : {"appsrc", "appsink", "queue", "audioconvert", "audioresample", "autoaudiosink", "autoaudiosrc"}) {
+            auto *factory = gst_element_factory_find(name);
+            if (factory) gst_object_unref(factory);
+            else audioElementsAvailable = false;
+        }
+        require(audioElementsAvailable || audioError.contains("Missing GStreamer audio elements"), "Missing audio plugins were not reported clearly");
+        std::cout << "Audio plugin set: " << (audioElementsAvailable ? "complete" : "missing") << '\n';
+        if (audioElementsAvailable) {
+            require(audioError.isEmpty(), "SPICE audio backend initialization failed");
+            for (const auto *description : {"appsrc ! queue ! audioconvert ! audioresample ! autoaudiosink",
+                "autoaudiosrc ! queue ! audioconvert ! audioresample ! appsink"}) {
+                GError *error = nullptr;
+                auto *pipeline = gst_parse_launch(description, &error);
+                const bool valid = pipeline && !error;
+                if (error) g_error_free(error);
+                if (pipeline) gst_object_unref(pipeline);
+                require(valid, "Default SPICE audio pipeline cannot be constructed");
+            }
+        }
         require(until([&] { return console.connected() && !console.guestSize().isEmpty(); }), "Console did not receive the guest framebuffer");
         require(!console.agentConnected(), "A firmware-only VM incorrectly reports a guest agent");
         const auto hasVisiblePixels = [](const QImage &image) {
@@ -101,6 +128,53 @@ int main(int argc, char **argv)
             window.update(); image = window.grabWindow();
             return hasVisiblePixels(image) && image != initial;
         }), "Qt Quick did not render QEMU display updates after the guest resumed");
+        SpiceConsole preview(window.contentItem());
+        preview.setPreview(true);
+        preview.setSize(window.size() / 2);
+        QString previewError;
+        QObject::connect(&preview, &SpiceConsole::errorOccurred, &app, [&](const QString &message) { previewError = message; });
+        // A private/unusable /tmp must not break screenshots shared with QEMU.
+        const auto previousTemporaryPath = qgetenv("TMPDIR");
+        qputenv("TMPDIR", "/not-a-shared-temporary-directory");
+        preview.setMachineId(QString::fromStdString(profile.id));
+        require(until([&] { return !preview.guestSize().isEmpty(); }), "Preview did not capture the VM display");
+        qputenv("TMPDIR", previousTemporaryPath);
+        require(previewError.isEmpty(), "Preview capture unexpectedly failed");
+        require(!preview.connected() && console.connected(), "Preview replaced the interactive SPICE connection");
+        require(preview.acceptedMouseButtons() == Qt::NoButton, "Preview captures pointer input");
+        QImage previewImage(preview.size().toSize(), QImage::Format_RGB32);
+        previewImage.fill(Qt::black);
+        QPainter previewPainter(&previewImage);
+        preview.paint(&previewPainter);
+        previewPainter.end();
+        require(hasVisiblePixels(previewImage), "Preview did not render the VM display");
+        VxM::QmpClient::execute(paths.qmpSocket, "stop");
+        preview.reconnect();
+        require(until([&] { return !preview.guestSize().isEmpty(); }), "Paused VM preview failed");
+        preview.setMachineId({});
+        require(preview.guestSize().isEmpty(), "Preview did not clear after disconnect");
+        // Errors must be observable, and a later successful capture must still work.
+        const auto monitor = paths.qmpSocket;
+        const auto hiddenMonitor = paths.runtime / "qmp-hidden.sock";
+        std::filesystem::rename(monitor, hiddenMonitor);
+        previewError.clear();
+        preview.setMachineId(QString::fromStdString(profile.id));
+        require(until([&] { return !previewError.isEmpty(); }), "Preview swallowed its QMP error");
+        std::filesystem::rename(hiddenMonitor, monitor);
+        require(until([&] { return !preview.guestSize().isEmpty(); }), "Preview did not recover after a capture failure");
+        preview.setMachineId({});
+        for (const auto &entry : std::filesystem::directory_iterator(paths.runtime))
+            require(entry.path().filename().string().find("preview-") != 0, "Preview left temporary screenshots behind");
+        profile.graphicsMode = "passthrough";
+        VxM::ProfileManager(profile.id).saveProfile(profile);
+        preview.setMachineId(QString::fromStdString(profile.id));
+        QThreadPool::globalInstance()->waitForDone();
+        QCoreApplication::processEvents();
+        require(preview.guestSize().isEmpty(), "Passthrough VM produced a preview");
+        preview.setMachineId({});
+        profile.graphicsMode = "standard";
+        VxM::ProfileManager(profile.id).saveProfile(profile);
+        VxM::QmpClient::execute(paths.qmpSocket, "cont");
         if (qEnvironmentVariableIsSet("VXM_TEST_SCREENSHOT")) image.save(qEnvironmentVariable("VXM_TEST_SCREENSHOT"));
         console.setMachineId({});
         require(VxM::QmpClient::execute(paths.qmpSocket, "query-status").toObject().value("running").toBool(), "Closing the console stopped the VM");
@@ -109,7 +183,7 @@ int main(int argc, char **argv)
         console.setMachineId({});
         VxM::QmpClient::execute(paths.qmpSocket, "quit");
         require(process.waitForFinished(5000) && !process.exitCode(), "QEMU did not quit cleanly");
-        std::cout << "Integrated SPICE framebuffer, Qt Quick rendering and reconnect smoke test passed.\n";
+        std::cout << "Integrated SPICE framebuffer, passive previews, Qt Quick rendering and reconnect smoke test passed.\n";
         return 0;
     } catch (const std::exception &error) {
         process.kill(); process.waitForFinished();

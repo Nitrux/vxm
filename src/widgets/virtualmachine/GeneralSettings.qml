@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import org.mauikit.controls as Maui
+import org.mauikit.filebrowsing as FB
 
 ColumnLayout
 {
@@ -44,6 +45,82 @@ ColumnLayout
         opacity: 0.6
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
+    }
+
+    Maui.FlexSectionItem
+    {
+        Layout.fillWidth: true
+        enabled: dialog.editable
+        flat: true
+        leftPadding: 0
+        rightPadding: 0
+        label1.text: qsTranslate("NewVirtualMachineDialog", "VM logo")
+        label2.text: qsTranslate("NewVirtualMachineDialog", "Choose an image for this VM.")
+        label2.wrapMode: Text.Wrap
+
+        Button
+        {
+            text: qsTranslate("NewVirtualMachineDialog", "Browse")
+            onClicked: logoPicker.createObject(dialog.parent).open()
+        }
+        ToolButton
+        {
+            visible: dialog.logo.toString().length > 0
+            icon.name: "edit-clear"
+            text: qsTranslate("NewVirtualMachineDialog", "Reset Logo")
+            display: ToolButton.IconOnly
+            ToolTip.visible: hovered
+            ToolTip.text: text
+            onClicked: dialog.logo = ""
+        }
+    }
+
+    Component
+    {
+        id: logoPicker
+        FB.FileDialog
+        {
+            mode: FB.FileDialog.Modes.Open
+            singleSelection: true
+            browser.settings.filters: ["*.png", "*.jpg", "*.jpeg", "*.svg", "*.webp", "*.PNG", "*.JPG", "*.JPEG", "*.SVG", "*.WEBP"]
+            onUrlsSelected: (urls) =>
+            {
+                if (!urls.length || !FB.FM.fileExists(urls[0]) || FB.FM.isDir(urls[0])) return
+                dialog.logo = urls[0]
+            }
+            onClosed: destroy()
+        }
+    }
+
+    Maui.SectionItem
+    {
+        Layout.fillWidth: true
+        flat: true
+        leftPadding: 0
+        rightPadding: 0
+        label1.text: qsTranslate("NewVirtualMachineDialog", "Architecture")
+        label2.text: dialog.editing ? qsTranslate("NewVirtualMachineDialog", "Architecture is fixed when the VM is created.")
+            : qsTranslate("NewVirtualMachineDialog", "Foreign architectures use software emulation.")
+        label2.wrapMode: Text.Wrap
+    }
+    ComboBox
+    {
+        Layout.fillWidth: true
+        enabled: dialog.editable && !dialog.editing
+        textRole: "label"
+        valueRole: "value"
+        currentIndex: dialog.architecture === "aarch64" ? 1 : 0
+        model: ListModel
+        {
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "x86-64"); value: "x86_64" }
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "ARM64"); value: "aarch64" }
+        }
+        onActivated: dialog.architecture = currentValue
+        popup.enter: Transition
+        {
+            PropertyAction { property: "scale"; value: 1 }
+            NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Maui.Style.enableEffects ? Maui.Style.units.shortDuration : 0 }
+        }
     }
 
     Maui.SectionItem

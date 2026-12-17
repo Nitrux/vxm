@@ -9,6 +9,7 @@
 #include "backend/input/InputManager.h"
 #include "backend/Config.h"
 #include "backend/qemu/QemuConfiguration.h"
+#include "backend/qemu/LaunchRequirements.h"
 #include "backend/qemu/LaunchLog.h"
 
 #include <iostream>
@@ -267,31 +268,13 @@ void VirtualMachine::cleanup()
 
 bool VirtualMachine::checkRequirements() const
 {
-    // 1. Find and validate OVMF firmware paths
-    std::cout << "[VxM] Searching for OVMF firmware files..." << std::endl;
-    if (!Config::findOvmfPaths()) {
-        std::cerr << "[Error] OVMF firmware files not found." << std::endl;
-        std::cerr << "        Searched paths:" << std::endl;
-        std::cerr << "        CODE: ";
-        for (const auto &path : Config::OvmfCodeSearchPaths) {
-            std::cerr << path << " ";
-        }
-        std::cerr << std::endl;
-        std::cerr << "        VARS: ";
-        for (const auto &path : Config::OvmfVarsSearchPaths) {
-            std::cerr << path << " ";
-        }
-        std::cerr << std::endl;
-        std::cerr << std::endl;
-        std::cerr << "        NOTE: Some distributions use different paths:" << std::endl;
-        std::cerr << "              - /usr/share/OVMF/ (all caps directory)" << std::endl;
-        std::cerr << "              - /usr/share/ovmf/ (lowercase directory)" << std::endl;
-        std::cerr << "              - /usr/share/edk2/ovmf/ (EDK2 structure)" << std::endl;
-        std::cerr << "              This is the #1 reason QEMU fails to start." << std::endl;
+    const auto requirements = inspectLaunch(m_profile);
+    if (!requirements.errors.empty()) {
+        std::cerr << "[Error] " << requirements.message() << std::endl;
         return false;
     }
-    std::cout << "[VxM] Found OVMF CODE: " << Config::OvmfCodePath << std::endl;
-    std::cout << "[VxM] Found OVMF VARS: " << Config::OvmfVarsTemplatePath << std::endl;
+    Config::OvmfCodePath = requirements.firmwareCode;
+    Config::OvmfVarsTemplatePath = requirements.firmwareVariables;
 
     // 2. Check Guest OS ISO
     if (!m_paths.installationImage.empty() && !fs::exists(m_paths.installationImage)) {
@@ -300,10 +283,6 @@ bool VirtualMachine::checkRequirements() const
     }
 
     if (!usesPassthrough()) {
-        if (access("/dev/kvm", R_OK | W_OK) != 0) {
-            std::cerr << "[Error] The current user cannot access /dev/kvm." << std::endl;
-            return false;
-        }
         if (m_profile.acceleratedGraphics && access(m_profile.renderNode.c_str(), R_OK | W_OK) != 0) {
             std::cerr << "[Error] The selected graphics render node is unavailable: " << m_profile.renderNode << std::endl;
             return false;
@@ -875,10 +854,10 @@ void VirtualMachine::initializeCrate()
     if (!fs::exists(m_paths.firmwareVariables)) {
         std::cout << "[VxM] Initializing UEFI variables..." << std::endl;
 
-        // Need to find OVMF paths first
-        if (!Config::findOvmfPaths()) {
-            throw std::runtime_error("Cannot initialize OVMF variables: firmware files not found.");
-        }
+        const auto requirements = inspectLaunch(m_profile);
+        if (!requirements.errors.empty()) throw std::runtime_error(requirements.message());
+        Config::OvmfCodePath = requirements.firmwareCode;
+        Config::OvmfVarsTemplatePath = requirements.firmwareVariables;
 
         fs::copy_file(Config::OvmfVarsTemplatePath, m_paths.firmwareVariables);
         fs::permissions(m_paths.firmwareVariables, fs::perms::owner_read | fs::perms::owner_write,

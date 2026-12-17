@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "QemuConfiguration.h"
+#include "LaunchRequirements.h"
 #include <stdexcept>
 
 namespace VxM {
@@ -22,17 +23,24 @@ std::vector<std::string> standardQemuArguments(const Profile &profile, const Mac
     const CpuInfo &cpu, uint64_t memoryGiB, const std::filesystem::path &firmwareCode,
     bool tpm, const std::filesystem::path &driverIso)
 {
-    if ((profile.displayDevice != "virtio" && profile.displayDevice != "qxl" && profile.displayDevice != "vga")
+    const bool arm = profile.architecture == "aarch64";
+    const bool kvm = usesKvm(profile);
+    if ((profile.architecture != "x86_64" && !arm)
+        || (arm && (profile.displayDevice != "virtio" || profile.diskDevice == "sata"))
+        || (profile.displayDevice != "virtio" && profile.displayDevice != "qxl" && profile.displayDevice != "vga")
         || (profile.diskDevice != "sata" && profile.diskDevice != "virtio" && profile.diskDevice != "nvme")
         || (profile.networkDevice != "e1000e" && profile.networkDevice != "virtio")
         || cpu.allocatedCores == 0 || cpu.threadsPerCore == 0 || memoryGiB == 0)
         throw std::runtime_error("Invalid standard virtual machine device configuration.");
     const auto option = [](const auto &path) { return qemuOptionValue(path.string()); };
     std::vector<std::string> args {
-        "qemu-system-x86_64", "-name", qemuOptionValue(profile.name.empty() ? "VxM" : profile.name),
-        "-machine", "q35,accel=kvm", "-cpu", "host",
+        qemuExecutable(profile), "-name", qemuOptionValue(profile.name.empty() ? "VxM" : profile.name),
+        "-machine", std::string(arm ? "virt" : "q35") + (kvm ? ",accel=kvm" : ",accel=tcg"),
+        "-cpu", kvm ? (!arm && (cpu.isRyzen || cpu.vendor == "AuthenticAMD") && cpu.threadsPerCore > 1
+            ? "host,topoext=on" : "host") : arm ? "cortex-a72" : "max",
         "-smp", std::to_string(cpu.allocatedCores * cpu.threadsPerCore) + ",sockets=1,cores="
-            + std::to_string(cpu.allocatedCores) + ",threads=" + std::to_string(cpu.threadsPerCore),
+            + std::to_string(arm ? cpu.allocatedCores * cpu.threadsPerCore : cpu.allocatedCores)
+            + ",threads=" + std::to_string(arm ? 1 : cpu.threadsPerCore),
         "-m", std::to_string(memoryGiB) + "G",
         "-drive", "if=pflash,format=raw,readonly=on,file=" + option(firmwareCode),
         "-drive", "if=pflash,format=raw,file=" + option(paths.firmwareVariables),
@@ -43,11 +51,11 @@ std::vector<std::string> standardQemuArguments(const Profile &profile, const Mac
         "-drive", "if=none,id=installer,media=cdrom"
             + (paths.installationImage.empty() ? std::string() : ",format=raw") + ",readonly=on"
             + (paths.installationImage.empty() ? std::string() : ",file=" + option(paths.installationImage)),
-        "-device", "ide-cd,bus=ide.1,drive=installer,bootindex=2",
+        "-device", arm ? "virtio-scsi-pci,id=scsi0" : "ide-cd,bus=ide.1,drive=installer,bootindex=2",
         "-boot", "menu=on",
         "-device", "qemu-xhci,id=xhci", "-device", "usb-kbd,bus=xhci.0",
         "-device", "usb-tablet,bus=xhci.0",
-        "-vga", profile.acceleratedGraphics ? "none" : profile.displayDevice == "vga" ? "std" : profile.displayDevice,
+        "-vga", arm || profile.acceleratedGraphics ? "none" : profile.displayDevice == "vga" ? "std" : profile.displayDevice,
         "-display", profile.acceleratedGraphics ? "egl-headless,rendernode=" + qemuOptionValue(profile.renderNode) : "none",
         "-spice", "unix=on,addr=" + option(paths.spiceSocket) + ",disable-ticketing=on"
             + (profile.clipboardEnabled ? "" : ",disable-copy-paste=on")
@@ -58,7 +66,9 @@ std::vector<std::string> standardQemuArguments(const Profile &profile, const Mac
         "-audiodev", "spice,id=audio0", "-device", "ich9-intel-hda",
         "-device", "hda-duplex,audiodev=audio0"
     };
-    if (profile.acceleratedGraphics) args.insert(args.end(), {"-device", "virtio-vga-gl"});
+    if (arm) args.insert(args.end(), {"-device", "scsi-cd,bus=scsi0.0,drive=installer,bootindex=2", "-device",
+        profile.acceleratedGraphics ? "virtio-gpu-gl-pci" : "virtio-gpu-pci"});
+    else if (profile.acceleratedGraphics) args.insert(args.end(), {"-device", "virtio-vga-gl"});
     if (profile.networkMode != "none") {
         std::string network;
         if (profile.networkMode == "bridge") network = "bridge,id=network0,br=" + qemuOptionValue(profile.bridgeName);
@@ -88,13 +98,13 @@ std::vector<std::string> standardQemuArguments(const Profile &profile, const Mac
                 "-device", "usb-redir,chardev=" + id + ",bus=xhci.0"});
         }
     }
-    if (!driverIso.empty()) {
+    if (!arm && !driverIso.empty()) {
         args.insert(args.end(), {"-drive", "if=none,id=drivers,media=cdrom,readonly=on,format=raw,file=" + option(driverIso),
             "-device", "ide-cd,bus=ide.2,drive=drivers"});
     }
     if (tpm) {
         args.insert(args.end(), {"-chardev", "socket,id=chrtpm,path=" + option(paths.tpmSocket),
-            "-tpmdev", "emulator,id=tpm0,chardev=chrtpm", "-device", "tpm-tis,tpmdev=tpm0"});
+            "-tpmdev", "emulator,id=tpm0,chardev=chrtpm", "-device", arm ? "tpm-tis-device,tpmdev=tpm0" : "tpm-tis,tpmdev=tpm0"});
     }
     const auto monitor = qmpArguments(paths);
     args.insert(args.end(), monitor.begin(), monitor.end());

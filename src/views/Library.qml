@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.mauikit.controls as Maui
+import org.nitrux.vxm 1.0 as VxM
 
 Maui.Page
 {
@@ -87,10 +88,14 @@ Maui.Page
 
                         Maui.IconItem
                         {
+                            id: vmIcon
                             Layout.alignment: Qt.AlignTop
                             Layout.preferredWidth: Maui.Style.iconSizes.large
                             Layout.preferredHeight: Maui.Style.iconSizes.large
                             iconSource: "computer"
+                            imageSource: modelData.logo || ""
+                            imageSizeHint: Maui.Style.iconSizes.large
+                            fillMode: Image.PreserveAspectFit
                             iconSizeHint: Maui.Style.iconSizes.large
                         }
 
@@ -184,12 +189,55 @@ Maui.Page
                                 }
                             }
 
-                            Item { Layout.fillHeight: cards.columns > 1 }
+                            Item
+                            {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: cards.columns > 1
+                                Layout.leftMargin: cards.columns > 1 ? -(vmIcon.width + cardLayout.spacing) : 0
+                                visible: cards.columns > 1
+
+                                Rectangle
+                                {
+                                    anchors.fill: parent
+                                    visible: modelData.graphicsMode === "standard"
+                                    color: Maui.Theme.backgroundColor
+                                    radius: Maui.Style.radiusV
+                                    border.color: Maui.Theme.alternateBackgroundColor
+                                    border.width: 1
+
+                                    VxM.SpiceConsole
+                                    {
+                                        id: displayPreview
+                                        property string previewError: ""
+                                        onMachineIdChanged: previewError = ""
+                                        onErrorOccurred: (message) => previewError = message
+                                        onGuestSizeChanged: if (guestSize.width > 0 && guestSize.height > 0) previewError = ""
+                                        anchors.fill: parent
+                                        anchors.margins: Maui.Style.space.small
+                                        preview: true
+                                        machineId: visible && control.visible && modelData.graphicsMode === "standard"
+                                            && (vmCard.running || vmCard.paused) ? modelData.id : ""
+                                    }
+
+                                    Maui.Holder
+                                    {
+                                        anchors.fill: parent
+                                        visible: displayPreview.guestSize.width <= 0 || displayPreview.guestSize.height <= 0
+                                        emoji: "video-display"
+                                        emojiSize: Maui.Style.iconSizes.large
+                                        title: qsTr("Display Preview")
+                                        body: displayPreview.previewError.length > 0 ? displayPreview.previewError
+                                            : modelData.state === "stopped" ? qsTr("Start the VM to see its display.")
+                                            : qsTr("Waiting for the VM display…")
+                                    }
+                                }
+                            }
 
                             RowLayout
                             {
                                 visible: !vmCard.compactLayout
                                 Layout.fillWidth: true
+                                Layout.leftMargin: -(vmIcon.width + cardLayout.spacing)
                                 Layout.topMargin: Maui.Style.space.medium
                                 spacing: Maui.Style.space.medium
 
@@ -320,6 +368,7 @@ Maui.Page
         property string machineId: ""
         readonly property var machine: control.machines.find(item => item.id === machineId) || null
         readonly property var fieldDescriptions: ({
+            [qsTranslate("MachineManager", "Architecture")]: qsTr("Guest processor architecture."),
             [qsTranslate("MachineManager", "Name")]: qsTr("Name shown in the virtual machine library."),
             [qsTranslate("MachineManager", "CPU cores")]: qsTr("CPU cores assigned to the guest."),
             [qsTranslate("MachineManager", "Memory")]: qsTr("Memory assigned to the guest."),
@@ -403,7 +452,7 @@ Maui.Page
         MenuItem { text: qsTr("Settings"); icon.name: "settings-configure"; onTriggered: control.actionRequested("settings", control.contextMachine) }
         MenuItem { text: qsTr("Storage"); icon.name: "drive-harddisk"; onTriggered: control.actionRequested("storage", control.contextMachine) }
         MenuItem { text: qsTr("Snapshots"); icon.name: "view-history"; onTriggered: control.actionRequested("snapshots", control.contextMachine) }
-        MenuItem { text: qsTr("Open Launch Log"); icon.name: "text-x-log"; onTriggered: control.actionRequested("log", control.contextMachine) }
+        MenuItem { text: qsTr("Open VM Log"); icon.name: "text-x-log"; onTriggered: control.actionRequested("log", control.contextMachine) }
         MenuSeparator {}
         MenuItem { text: qsTr("Export"); icon.name: "document-export"; enabled: machineMenu.editable; onTriggered: control.actionRequested("export", control.contextMachine) }
     }

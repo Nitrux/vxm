@@ -18,6 +18,7 @@ class MachineManager : public QObject
 public:
     explicit MachineManager(QObject *parent = nullptr);
     bool busy() const { return m_busy; }
+    Q_INVOKABLE QVariantMap launchReadiness(const QString &architecture, const QString &graphicsMode = QStringLiteral("standard")) const;
     Q_INVOKABLE QVariantMap configuration(const QString &id);
     Q_INVOKABLE QVariantList snapshots(const QString &id);
     Q_INVOKABLE void performOperation(const QString &id, const QString &action, const QVariantMap &options = {});

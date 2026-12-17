@@ -112,6 +112,16 @@ int main(int argc, char **argv)
         require(manager.loadProfile().diskDevice == "nvme", "NVMe controller did not persist");
         saved = renamed;
         manager.saveProfile(saved);
+        saved.architecture = "aarch64";
+        saved.graphicsMode = "standard";
+        saved.displayDevice = "virtio";
+        saved.diskDevice = "nvme";
+        manager.saveProfile(saved);
+        require(manager.loadProfile().architecture == "aarch64", "ARM architecture did not persist");
+        saved.graphicsMode = "passthrough";
+        rejects([&] { manager.saveProfile(saved); }, "ARM passthrough configuration accepted");
+        saved = renamed;
+        manager.saveProfile(saved);
         const auto before = read(paths.directory / "config.json");
         saved.name = " ";
         rejects([&] { manager.saveProfile(saved); }, "Invalid configuration saved");

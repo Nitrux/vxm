@@ -44,8 +44,21 @@ Maui.InfoDialog
             || (control.dedicatedGpuCount > 0 && graphicsSettings.gpuField.currentIndex >= 0
                 && graphicsSettings.gpuField.currentIndex < control.gpuChoices.length
                 && control.gpuChoices[graphicsSettings.gpuField.currentIndex].selectable))
+    onArchitectureChanged:
+    {
+        if (architecture === "aarch64")
+        {
+            graphicsSettings.modeField.currentIndex = 0
+            graphicsSettings.displayDeviceField.currentIndex = 0
+            storageSettings.diskDeviceField.currentIndex = 0
+        }
+    }
+    property string architecture: "x86_64"
+    readonly property var launchRequirements: visible
+        ? machineManager.launchReadiness(architecture, graphicsSettings.modeField.currentValue || "standard") : ({ready: true})
     property bool customConfigurationEnabled: false
     property bool integrationSettingsVisible: false
+    property url logo: ""
     property string installationImage: ""
     property string installationImageName: ""
     property string sharedFolderPath: ""
@@ -171,6 +184,17 @@ Maui.InfoDialog
         label2.wrapMode: Text.Wrap
     }
 
+    Maui.FlexSectionItem
+    {
+        Layout.fillWidth: true
+        visible: !control.launchRequirements.ready
+        flat: false
+        iconSource: "emblem-warning"
+        label1.text: qsTr("Missing VM Dependencies")
+        label2.text: control.launchRequirements.message || ""
+        label2.wrapMode: Text.Wrap
+    }
+
     VM.GeneralSettings
     {
         id: generalSettings
@@ -212,7 +236,9 @@ Maui.InfoDialog
         if (!canApply) return
         control.errorMessage = ""
         const configuration = Object.assign({}, savedConfiguration, {
+            architecture: control.architecture,
             name: generalSettings.nameField.text.trim(),
+            logo: control.logo.toString(),
             installationImage: control.installationImage,
             graphicsMode: graphicsSettings.modeField.currentValue,
             gpuPci: graphicsSettings.gpuField.currentValue || "",
@@ -299,7 +325,9 @@ Maui.InfoDialog
         storageSettings.storageSlider.value = storageSettings.storageSlider.from
         if (!editing) return
         const values = savedConfiguration
+        control.architecture = values.architecture || "x86_64"
         generalSettings.nameField.text = values.name || ""
+        control.logo = values.logo || ""
         control.installationImage = values.installationImage || ""
         control.installationImageName = control.installationImage.split("/").pop()
         control.customConfigurationEnabled = values.customConfiguration || false
@@ -328,6 +356,8 @@ Maui.InfoDialog
         control.machineId = ""
         control.savedConfiguration = ({})
         generalSettings.nameField.clear()
+        control.architecture = "x86_64"
+        control.logo = ""
         control.installationImage = ""
         control.installationImageName = ""
         control.sharedFolderPath = ""

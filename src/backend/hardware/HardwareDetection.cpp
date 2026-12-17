@@ -589,6 +589,10 @@ CpuInfo HardwareDetection::detectCpuTopology() const
         std::ifstream cpuinfo("/proc/cpuinfo");
         std::string line;
         while (std::getline(cpuinfo, line)) {
+            if (line.find("vendor_id") == 0) {
+                const auto separator = line.find(':');
+                if (separator != std::string::npos) cpu.vendor = trim(line.substr(separator + 1));
+            }
             if (line.find("model name") != std::string::npos && line.find("Ryzen") != std::string::npos) {
                 cpu.isRyzen = true;
                 break;

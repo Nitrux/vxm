@@ -2,6 +2,7 @@
 #include "backend/Config.h"
 #include "backend/qemu/QemuConfiguration.h"
 #include "backend/qemu/QmpClient.h"
+#include "backend/qemu/LaunchRequirements.h"
 #include <QCoreApplication>
 #include <QFile>
 #include <QProcess>
@@ -15,12 +16,15 @@ static void require(bool value, const char *message) { if (!value) throw std::ru
 int main(int argc, char **argv)
 {
     QCoreApplication application(argc, argv);
-    const auto executable = qEnvironmentVariable("VXM_TEST_QEMU", QStandardPaths::findExecutable("qemu-system-x86_64"));
+    VxM::Profile profile;
+    profile.architecture = qEnvironmentVariable("VXM_TEST_ARCHITECTURE", "x86_64").toStdString();
+    const auto executable = qEnvironmentVariable("VXM_TEST_QEMU", QStandardPaths::findExecutable(QString::fromStdString(VxM::qemuExecutable(profile))));
     auto code = qEnvironmentVariable("VXM_TEST_OVMF_CODE");
     auto variables = qEnvironmentVariable("VXM_TEST_OVMF_VARS");
-    if ((code.isEmpty() || variables.isEmpty()) && VxM::Config::findOvmfPaths()) {
-        code = QString::fromStdString(VxM::Config::OvmfCodePath.string());
-        variables = QString::fromStdString(VxM::Config::OvmfVarsTemplatePath.string());
+    if (code.isEmpty() || variables.isEmpty()) {
+        const auto requirements = VxM::inspectLaunch(profile);
+        code = QString::fromStdString(requirements.firmwareCode.string());
+        variables = QString::fromStdString(requirements.firmwareVariables.string());
     }
     if (executable.isEmpty() || code.isEmpty() || variables.isEmpty()) {
         std::cout << "Skipped: QEMU and matching OVMF files are required.\n";
@@ -44,7 +48,6 @@ int main(int argc, char **argv)
         require(iso.open(QIODevice::WriteOnly | QIODevice::NewOnly) && iso.resize(1024 * 1024), "Cannot create test media");
         iso.close();
         require(QFile::copy(variables, QString::fromStdString(paths.firmwareVariables.string())), "Cannot copy firmware variables");
-        VxM::Profile profile;
         profile.name = "VxM smoke test";
         profile.macAddress = "52:54:00:01:02:03";
         profile.diskDevice = "nvme";
@@ -56,7 +59,7 @@ int main(int argc, char **argv)
         for (size_t index = 1; index < arguments.size(); ++index) {
             auto value = QString::fromStdString(arguments[index]);
             if (value == "q35,accel=kvm") value = "q35,accel=tcg";
-            if (arguments[index - 1] == "-cpu") value = "max";
+            if (profile.architecture == "x86_64" && arguments[index - 1] == "-cpu") value = "max";
             converted << value;
         }
         const auto data = qEnvironmentVariable("VXM_TEST_QEMU_DATA");
@@ -74,6 +77,8 @@ int main(int argc, char **argv)
             process.waitForFinished(50);
         }
         require(ready, "QMP did not become available");
+        require(VxM::QmpClient::execute(paths.qmpSocket, "query-target").toObject().value("arch").toString().toStdString()
+            == profile.architecture, "QEMU launched the wrong architecture");
         require(VxM::QmpClient::execute(paths.qmpSocket, "query-spice").toObject().value("enabled").toBool(), "SPICE is disabled");
         VxM::QmpClient::execute(paths.qmpSocket, "eject", {{"device", "installer"}, {"force", true}});
         VxM::QmpClient::execute(paths.qmpSocket, "blockdev-change-medium", {{"device", "installer"},

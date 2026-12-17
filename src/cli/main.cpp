@@ -7,6 +7,7 @@
 #include "backend/hardware/DeviceManager.h"
 #include "backend/Config.h"
 #include "backend/qemu/QmpClient.h"
+#include "backend/qemu/LaunchRequirements.h"
 #include "backend/machines/MachineOperations.h"
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -360,6 +361,13 @@ static int runStartSupervised(VirtualMachine &vm)
                   << "          VxM files should be in the user's home directory.\n"
                   << "          Please use: sudo -E vxm start\n"
                   << "          Or set HOME manually: sudo HOME=/home/" << sudoUser << " vxm start" << std::endl;
+        return 1;
+    }
+
+    const auto profile = VxM::ProfileManager(vm.machineId()).loadProfile();
+    const auto requirements = VxM::inspectLaunch(profile);
+    if (!requirements.errors.empty()) {
+        std::cerr << "[Error] " << requirements.message() << std::endl;
         return 1;
     }
 

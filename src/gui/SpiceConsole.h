@@ -6,6 +6,7 @@
 class SpiceConsole : public QQuickPaintedItem {
     Q_OBJECT
     Q_PROPERTY(QString machineId READ machineId WRITE setMachineId NOTIFY machineIdChanged)
+    Q_PROPERTY(bool preview READ preview WRITE setPreview NOTIFY previewChanged)
     Q_PROPERTY(QSize guestSize READ guestSize NOTIFY guestSizeChanged)
     Q_PROPERTY(bool connected READ connected NOTIFY integrationChanged)
     Q_PROPERTY(bool agentConnected READ agentConnected NOTIFY integrationChanged)
@@ -16,6 +17,8 @@ public:
     ~SpiceConsole() override;
     QString machineId() const;
     void setMachineId(const QString &id);
+    bool preview() const;
+    void setPreview(bool preview);
     QSize guestSize() const;
     bool connected() const;
     bool agentConnected() const;
@@ -29,6 +32,7 @@ public:
     Q_INVOKABLE void redirectUsb(int index, bool connect);
 signals:
     void machineIdChanged();
+    void previewChanged();
     void guestSizeChanged();
     void integrationChanged();
     void usbDevicesChanged();

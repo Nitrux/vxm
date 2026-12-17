@@ -151,9 +151,17 @@ ColumnLayout
         enabled: dialog.editable
         textRole: "label"
         valueRole: "value"
-        model: ListModel
+        model: dialog.architecture === "aarch64" ? armStorage : x86Storage
+        ListModel
         {
+            id: x86Storage
             ListElement { label: qsTranslate("NewVirtualMachineDialog", "SATA"); value: "sata" }
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "Virtio"); value: "virtio" }
+            ListElement { label: qsTranslate("NewVirtualMachineDialog", "NVMe"); value: "nvme" }
+        }
+        ListModel
+        {
+            id: armStorage
             ListElement { label: qsTranslate("NewVirtualMachineDialog", "Virtio"); value: "virtio" }
             ListElement { label: qsTranslate("NewVirtualMachineDialog", "NVMe"); value: "nvme" }
         }
