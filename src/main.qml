@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Window
+import QtCore
 import org.mauikit.controls as Maui
 
 import "controllers"
@@ -18,6 +19,29 @@ Maui.ApplicationWindow
     property alias consoleMachineId: controller.consoleMachineId
     readonly property var consoleMachine: controller.consoleMachine
     property int previousVisibility: Window.Windowed
+
+    Settings
+    {
+        id: preferences
+        category: "VxM"
+        property bool hideViewerToolbarInFullscreen: false
+    }
+
+    function openSettingsDialog()
+    {
+        const dialog = settingsDialogComponent.createObject(root)
+        dialog.open()
+    }
+
+    Component
+    {
+        id: settingsDialogComponent
+        SettingsDialog
+        {
+            appSettings: preferences
+            onClosed: destroy()
+        }
+    }
 
     function activateMachine(machine) { controller.activateMachine(machine) }
     function showManagement(action, machine) { controller.showManagement(action, machine) }
@@ -66,6 +90,7 @@ Maui.ApplicationWindow
         machines: root.virtualMachines
         selectedMachine: root.selectedMachine
         onNewMachineRequested: controller.openForCreation()
+        onSettingsRequested: root.openSettingsDialog()
         onImportRequested: root.requestOperation("import", {})
         onMachineSelected: (machine) => root.selectedMachine = machine
         onMachineActivated: (machine) => root.activateMachine(machine)
@@ -85,6 +110,7 @@ Maui.ApplicationWindow
         active: root.consoleMachineId.length > 0
         sourceComponent: ConsolePage
         {
+            hideToolbarInFullscreen: preferences.hideViewerToolbarInFullscreen
             machineId: root.consoleMachineId
             machine: root.consoleMachine
             onBackRequested: root.closeConsole()

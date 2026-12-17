@@ -7,6 +7,8 @@
 #include "backend/machines/MachineOperations.h"
 #include "backend/hardware/HardwareDetection.h"
 #include <QRegularExpression>
+#include <QJsonArray>
+#include <chrono>
 #include <QtConcurrent/QtConcurrentRun>
 #include <QFutureWatcher>
 #include <QTimer>
@@ -17,7 +19,6 @@
 #include <QCoreApplication>
 #include <QStandardPaths>
 #include <QStorageInfo>
-#include <QDesktopServices>
 #include <QUrl>
 #include <signal.h>
 #include <unistd.h>
@@ -541,8 +542,10 @@ void MachineManager::openLog(const QString &id)
         if (!std::filesystem::exists(file) || (std::filesystem::exists(launcher)
             && std::filesystem::last_write_time(launcher) > std::filesystem::last_write_time(file)))
             file = launcher;
-        if (!std::filesystem::exists(file) || !QDesktopServices::openUrl(QUrl::fromLocalFile(QString::fromStdString(file.string()))))
+        QFile log(QString::fromStdString(file.string()));
+        if (!QFileInfo(log).isFile() || !log.open(QIODevice::ReadOnly))
             throw std::runtime_error("No readable launch log is available for this virtual machine.");
+        emit launchLogRequested(id, QUrl::fromLocalFile(log.fileName()));
     } catch (const std::exception &error) { emit operationFailed(QString::fromUtf8(error.what())); }
 }
 
@@ -621,6 +624,84 @@ QVariantMap MachineManager::configuration(const QString &id)
             {"additionalDisks", disks}, {"gpuPci", QString::fromStdString(p.selectedGpuPci)}};
     } catch (const std::exception &error) { emit operationFailed(QString::fromUtf8(error.what())); return {}; }
 }
+void MachineManager::requestStatistics(const QString &id)
+{
+    if (m_statisticsPending.contains(id)) return;
+    m_statisticsPending.insert(id);
+    auto *watcher = new QFutureWatcher<QVariantMap>(this);
+    connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher, id] {
+        m_statisticsPending.remove(id);
+        auto result = watcher->result();
+        watcher->deleteLater();
+        if (result.value("available").toBool()) {
+            const auto sample = result.take("_sample").toMap();
+            const auto previous = m_statisticsSamples.value(id);
+            const auto elapsed = sample.value("time").toDouble() - previous.value("time").toDouble();
+            const auto ticks = sample.value("ticks").toULongLong();
+            const auto before = previous.value("ticks").toULongLong();
+            const auto frequency = sysconf(_SC_CLK_TCK);
+            const auto vcpus = result.value("vcpus").toInt();
+            if (!sample.isEmpty() && sample.value("identity") == previous.value("identity")
+                && elapsed > 0 && ticks >= before && frequency > 0 && vcpus > 0)
+                result.insert("cpuPercent", qBound(0.0, 100.0 * (ticks - before) / (frequency * elapsed * vcpus), 100.0));
+            if (sample.isEmpty()) m_statisticsSamples.remove(id);
+            else m_statisticsSamples.insert(id, sample);
+        } else m_statisticsSamples.remove(id);
+        emit statisticsUpdated(id, result);
+    });
+    watcher->setFuture(QtConcurrent::run([id] {
+        QVariantMap result;
+        try {
+            if (!VxM::validMachineId(id.toStdString())) throw std::runtime_error("Select a saved virtual machine.");
+            const auto paths = VxM::MachinePaths::forMachine(id.toStdString());
+            VxM::QmpClient::execute(paths.qmpSocket, "query-status", {}, 1000);
+            const auto cpus = VxM::QmpClient::execute(paths.qmpSocket, "query-cpus-fast", {}, 1000).toArray();
+            const auto memory = VxM::QmpClient::execute(paths.qmpSocket, "query-memory-size-summary", {}, 1000).toObject();
+            const auto disks = VxM::QmpClient::execute(paths.qmpSocket, "query-blockstats", {}, 1000).toArray();
+            result.insert("available", true);
+            result.insert("vcpus", cpus.size());
+            result.insert("assignedMemory", memory.value("base-memory").toVariant().toULongLong()
+                + memory.value("plugged-memory").toVariant().toULongLong());
+            qulonglong read = 0, written = 0;
+            for (const auto &disk : disks) {
+                const auto stats = disk.toObject().value("stats").toObject();
+                read += stats.value("rd_bytes").toVariant().toULongLong();
+                written += stats.value("wr_bytes").toVariant().toULongLong();
+            }
+            result.insert("diskRead", read);
+            result.insert("diskWritten", written);
+            // QMP identifies a vCPU thread. Resolve its process rather than measuring the launcher PID.
+            const auto thread = cpus.isEmpty() ? 0 : cpus.first().toObject().value("thread-id").toInteger();
+            QFile threadStatus(QStringLiteral("/proc/%1/status").arg(thread));
+            qint64 pid = 0;
+            if (thread > 0 && threadStatus.open(QIODevice::ReadOnly)) {
+                for (const auto &line : threadStatus.readAll().split('\n'))
+                    if (line.startsWith("Tgid:")) { pid = line.mid(5).trimmed().toLongLong(); break; }
+            }
+            QFile process(QStringLiteral("/proc/%1/stat").arg(pid));
+            if (pid > 0 && process.open(QIODevice::ReadOnly)) {
+                const auto bytes = process.readAll();
+                const auto fields = bytes.mid(bytes.lastIndexOf(')') + 2).simplified().split(' ');
+                const auto frequency = sysconf(_SC_CLK_TCK), page = sysconf(_SC_PAGESIZE);
+                if (fields.size() > 21 && frequency > 0 && page > 0) {
+                    const auto ticks = fields[11].toULongLong() + fields[12].toULongLong();
+                    const auto start = fields[19].toULongLong();
+                    result.insert("residentMemory", qMax<qint64>(0, fields[21].toLongLong()) * page);
+                    QFile uptime(QStringLiteral("/proc/uptime"));
+                    if (uptime.open(QIODevice::ReadOnly))
+                        result.insert("uptime", qMax(0.0, uptime.readAll().split(' ').first().toDouble() - double(start) / frequency));
+                    const auto time = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+                    result.insert("_sample", QVariantMap {{"identity", QStringLiteral("%1:%2").arg(pid).arg(start)},
+                        {"ticks", ticks}, {"time", time}});
+                }
+            }
+        } catch (const std::exception &error) {
+            result = {{"available", false}, {"error", QString::fromUtf8(error.what())}};
+        }
+        return result;
+    }));
+}
+
 QVariantList MachineManager::snapshots(const QString &id)
 {
     try { return VxM::MachineOperations::snapshots(id.toStdString()); }

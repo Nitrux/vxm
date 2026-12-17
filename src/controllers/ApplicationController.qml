@@ -80,6 +80,13 @@ QtObject
         {
             controller.consoleMachineId = id
         }
+        function onLaunchLogRequested(id, url)
+        {
+            const machine = controller.virtualMachines.find(item => item.id === id)
+            logDialog.machineName = machine ? machine.name : ""
+            logDialog.fileUrl = url
+            logDialog.open()
+        }
         function onOperationCompleted(id, createdId, action)
         {
             if (createdId.length) controller.selectedMachine = controller.virtualMachines.find(machine => machine.id === createdId) || null
@@ -104,6 +111,12 @@ QtObject
         id: newMachineDialog
         parent: controller.window.contentItem
         onCreationRequested: (configuration) => controller.window.createMachineRequested(configuration)
+    }
+
+    property LaunchLogDialog launchLogDialog: LaunchLogDialog
+    {
+        id: logDialog
+        parent: controller.window.contentItem
     }
 
     property MachineOperationDialog operationDialog: MachineOperationDialog

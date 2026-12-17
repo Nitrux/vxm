@@ -51,7 +51,7 @@ list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
 
 find_package(Qt6 6.9 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Network Concurrent)
 find_package(KF6 6.13.0 REQUIRED COMPONENTS CoreAddons I18n)
-find_package(MauiKit4 4.0.5 REQUIRED COMPONENTS FileBrowsing)
+find_package(MauiKit4 4.0.5 REQUIRED COMPONENTS FileBrowsing TextEditor)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SPICE REQUIRED IMPORTED_TARGET spice-client-glib-2.0>=0.42)
 pkg_check_modules(GSTREAMER REQUIRED IMPORTED_TARGET gstreamer-1.0)
@@ -115,6 +115,7 @@ target_compile_definitions(vxm-gui PRIVATE
 target_link_libraries(vxm-gui PRIVATE
     MauiKit4
     MauiKit4::FileBrowsing
+    MauiKit4::TextEditor
     PkgConfig::SPICE
     PkgConfig::GSTREAMER
     Qt6::Core
@@ -146,7 +147,7 @@ set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Nitrux Hypervisor Orchestrator")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "uri_herrera@nxos.org")
 set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "clang, coreutils, curl, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-pulseaudio, mauikit (>= 4.0.5), mauikit-filebrowsing (>= 4.0.5), qml6-module-qtcore, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, nitrux-vfio-settings, ovmf, qemu-system-gui, qemu-system-modules-spice, qemu-system-modules-opengl, qemu-system-x86, qemu-utils, swtpm, virt-viewer, pkexec, pciutils")
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "clang, coreutils, curl, gstreamer1.0-plugins-base, gstreamer1.0-plugins-good, gstreamer1.0-pulseaudio, mauikit (>= 4.0.5), mauikit-filebrowsing (>= 4.0.5), mauikit-texteditor (>= 4.0.5), qml6-module-qtcore, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, nitrux-vfio-settings, ovmf, qemu-system-gui, qemu-system-modules-spice, qemu-system-modules-opengl, qemu-system-x86, qemu-utils, swtpm, virt-viewer, pkexec, pciutils")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 include(CPack)
 

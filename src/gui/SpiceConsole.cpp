@@ -7,9 +7,8 @@
 #include "backend/machines/ProfileManager.h"
 #include "backend/qemu/QmpClient.h"
 #include <QClipboard>
-#include <QFutureWatcher>
-#include <QTemporaryDir>
-#include <QtConcurrent/QtConcurrentRun>
+#include <QElapsedTimer>
+#include <QHash>
 #include <QGuiApplication>
 #include <QImage>
 #include <QKeyEvent>
@@ -21,6 +20,9 @@
 #include <algorithm>
 
 namespace {
+QHash<QString, QPointer<SpiceConsole>> interactiveConsoles;
+QHash<QString, QPointer<SpiceConsole>> previewConsoles;
+
 QString audioRequirements()
 {
     GError *error = nullptr;
@@ -50,15 +52,14 @@ struct SpiceConsole::Session {
     GPtrArray *devices = nullptr;
     QImage surface, frame;
     QRect dirty;
-    QString previewError;
     QSet<unsigned> keys;
     int buttons = 0;
-    bool audio = false;
+    bool audio = false, disconnectNotified = false;
     bool connected = false, agent = false, clipboard = true, files = true, sharingClipboard = false;
     QString lastGuestClipboard;
     GCancellable *transfers = nullptr;
-    bool preview = false, previewPending = false;
-    unsigned previewGeneration = 0;
+    bool preview = false;
+    QElapsedTimer frameRefresh;
     QTimer pump, resize, previewTimer;
     explicit Session(SpiceConsole *owner) : view(owner) {
         previewTimer.setInterval(1000);
@@ -73,7 +74,7 @@ struct SpiceConsole::Session {
         resize.setSingleShot(true);
         resize.setInterval(250);
         QObject::connect(&resize, &QTimer::timeout, view, [this] {
-            if (!main || !agent || view->width() <= 0 || view->height() <= 0) return;
+            if (preview || !main || !agent || view->width() <= 0 || view->height() <= 0) return;
             spice_main_channel_update_display(main, 0, 0, 0, qRound(view->width()), qRound(view->height()), TRUE);
             spice_main_channel_update_display_enabled(main, 0, TRUE, TRUE);
             spice_main_channel_send_monitor_config(main);
@@ -82,7 +83,10 @@ struct SpiceConsole::Session {
     ~Session() { close(); }
     void close() {
         pump.stop(); resize.stop(); previewTimer.stop();
-        ++previewGeneration;
+        if (interactiveConsoles.value(id) == view) interactiveConsoles.remove(id);
+        if (previewConsoles.value(id) == view) previewConsoles.remove(id);
+        frameRefresh.invalidate();
+        disconnectNotified = false;
         view->releaseInput();
         if (transfers) { g_cancellable_cancel(transfers); g_object_unref(transfers); transfers = nullptr; }
         if (devices) { g_ptr_array_unref(devices); devices = nullptr; }
@@ -96,48 +100,20 @@ struct SpiceConsole::Session {
             g_object_unref(session);
         }
         session = nullptr; main = nullptr; display = nullptr; inputs = nullptr; usb = nullptr;
-        surface = {}; frame = {}; dirty = {}; previewError.clear(); connected = agent = false;
+        surface = {}; frame = {}; dirty = {}; connected = agent = false;
         emit view->integrationChanged(); emit view->guestSizeChanged(); view->update();
     }
     void refreshPreview() {
-        if (previewPending || id.isEmpty() || !view->isVisible()) return;
-        previewPending = true;
-        const auto generation = previewGeneration;
-        const auto machineId = id;
-        const QSize size = view->size().toSize();
-        using PreviewResult = std::pair<QImage, QString>;
-        auto *watcher = new QFutureWatcher<PreviewResult>(view);
-        QObject::connect(watcher, &QFutureWatcher<PreviewResult>::finished, view, [this, watcher, generation] {
-            const auto [image, error] = watcher->result();
-            watcher->deleteLater();
-            previewPending = false;
-            if (generation != previewGeneration) return;
-            if (previewError != error) {
-                previewError = error;
-                if (!error.isEmpty()) emit view->errorOccurred(error);
-            }
-            if (!image.isNull()) {
-                frame = image;
-                emit view->guestSizeChanged();
-                view->update();
-            }
-        });
-        watcher->setFuture(QtConcurrent::run([machineId, size]() -> PreviewResult {
-            try {
-                const auto profile = VxM::ProfileManager(machineId.toStdString()).loadProfile();
-                if (profile.graphicsMode != "standard") return {};
-                const auto paths = VxM::MachinePaths::forMachine(profile.id);
-                // QEMU and the GUI must see the same directory, including when /tmp is private.
-                QTemporaryDir directory(QString::fromStdString((paths.runtime / "preview-XXXXXX").string()));
-                if (!directory.isValid()) return {{}, QStringLiteral("Could not create the display preview in the VM runtime directory.")};
-                const auto file = directory.filePath(QStringLiteral("display.ppm"));
-                VxM::QmpClient::execute(paths.qmpSocket,
-                    QStringLiteral("screendump"), {{QStringLiteral("filename"), file}}, 3000);
-                const QImage image(file);
-                if (image.isNull()) return {{}, QStringLiteral("QEMU did not produce a readable display preview.")};
-                return {size.isEmpty() ? image : image.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation), {}};
-            } catch (const std::exception &error) { return {{}, QString::fromUtf8(error.what())}; }
-        }));
+        if (id.isEmpty() || !view->isVisible()) return;
+        const auto source = interactiveConsoles.value(id);
+        if (source && source != view) {
+            if (source->d->frame.isNull()) return;
+            const auto size = view->size().toSize();
+            frame = size.isEmpty() ? source->d->frame.copy()
+                : source->d->frame.scaled(size, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            emit view->guestSizeChanged();
+            view->update();
+        } else if (!session) view->reconnect();
     }
     QRectF target() const {
         if (frame.isNull()) return {};
@@ -146,6 +122,7 @@ struct SpiceConsole::Session {
     }
     void refreshFrame() {
         if (surface.isNull() || dirty.isEmpty()) return;
+        if (preview && !frame.isNull() && frameRefresh.isValid() && frameRefresh.elapsed() < previewTimer.interval()) return;
         if (frame.size() != surface.size()) {
             frame = QImage(surface.size(), QImage::Format_RGB32);
             dirty = surface.rect();
@@ -161,6 +138,7 @@ struct SpiceConsole::Session {
             for (int column = 0; column < region.width(); ++column)
                 target[column] = source[column] | 0xff000000;
         }
+        if (preview) frameRefresh.start();
         view->update();
     }
     void agentUpdate() {
@@ -182,11 +160,24 @@ struct SpiceConsole::Session {
         devices = usb ? spice_usb_device_manager_get_devices(usb) : nullptr;
         emit view->usbDevicesChanged();
     }
+    void notifyDisconnected() {
+        if (disconnectNotified) return;
+        disconnectNotified = true;
+        emit view->disconnected();
+    }
+    static void connectionEvent(SpiceChannel *, SpiceChannelEvent event, gpointer data) {
+        if (event == SPICE_CHANNEL_CLOSED || event >= SPICE_CHANNEL_ERROR_CONNECT)
+            static_cast<Session *>(data)->notifyDisconnected();
+    }
     static void channelNew(SpiceSession *, SpiceChannel *channel, gpointer user) {
         auto *self = static_cast<Session *>(user);
-        if (!self->audio && (SPICE_IS_PLAYBACK_CHANNEL(channel) || SPICE_IS_RECORD_CHANNEL(channel))) return;
+        // SpiceAudio attaches its handlers in a G_CONNECT_AFTER callback and then connects
+        // these channels itself. Connecting here makes it skip the already-connected channel.
+        if (SPICE_IS_PLAYBACK_CHANNEL(channel) || SPICE_IS_RECORD_CHANNEL(channel)) return;
+        if (self->preview && SPICE_IS_INPUTS_CHANNEL(channel)) return;
         if (SPICE_IS_MAIN_CHANNEL(channel)) {
             self->main = SPICE_MAIN_CHANNEL(channel);
+            g_signal_connect(channel, "channel-event", G_CALLBACK(connectionEvent), self);
             g_signal_connect(channel, "channel-event", G_CALLBACK(+[](SpiceChannel *, SpiceChannelEvent event, gpointer data) {
                 auto *s = static_cast<Session *>(data);
                 s->connected = event == SPICE_CHANNEL_OPENED;
@@ -195,7 +186,8 @@ struct SpiceConsole::Session {
                 if (event == SPICE_CHANNEL_ERROR_CONNECT || event == SPICE_CHANNEL_ERROR_IO || event == SPICE_CHANNEL_ERROR_AUTH)
                     emit s->view->errorOccurred(QStringLiteral("The SPICE connection failed. Reconnect or inspect the VM log."));
             }), self);
-            g_signal_connect(channel, "main-mouse-update", G_CALLBACK(+[](SpiceMainChannel *main, gpointer) {
+            g_signal_connect(channel, "main-mouse-update", G_CALLBACK(+[](SpiceMainChannel *main, gpointer data) {
+                if (static_cast<Session *>(data)->preview) return;
                 gint mode = 0; g_object_get(main, "mouse-mode", &mode, nullptr);
                 if (mode != SPICE_MOUSE_MODE_CLIENT) spice_main_channel_request_mouse_mode(main, SPICE_MOUSE_MODE_CLIENT);
             }), self);
@@ -236,6 +228,7 @@ struct SpiceConsole::Session {
             int id = -1; g_object_get(channel, "channel-id", &id, nullptr);
             if (id != 0) return;
             self->display = SPICE_DISPLAY_CHANNEL(channel);
+            g_signal_connect(channel, "channel-event", G_CALLBACK(connectionEvent), self);
             g_signal_connect(channel, "display-primary-create", G_CALLBACK(+[](SpiceDisplayChannel *, gint format, gint width,
                 gint height, gint stride, gint, gpointer bytes, gpointer data) {
                 auto *s = static_cast<Session *>(data);
@@ -285,42 +278,54 @@ bool SpiceConsole::transferAvailable() const {
 }
 void SpiceConsole::setMachineId(const QString &id) {
     if (d->id == id) return;
+    if (interactiveConsoles.value(d->id) == this) interactiveConsoles.remove(d->id);
+    if (previewConsoles.value(d->id) == this) previewConsoles.remove(d->id);
     d->id = id; emit machineIdChanged(); reconnect();
 }
 void SpiceConsole::reconnect()
 {
     d->close();
     if (d->id.isEmpty()) return;
-    if (d->preview) {
-        d->previewTimer.start();
-        d->refreshPreview();
-        return;
-    }
     try {
         const auto profile = VxM::ProfileManager(d->id.toStdString()).loadProfile();
         if (profile.graphicsMode != "standard") return;
-        d->clipboard = profile.clipboardEnabled; d->files = profile.fileTransferEnabled;
+        if (d->preview) {
+            previewConsoles.insert(d->id, this);
+            d->previewTimer.start();
+            if (interactiveConsoles.value(d->id)) { d->refreshPreview(); return; }
+        } else {
+            interactiveConsoles.insert(d->id, this);
+            const auto preview = previewConsoles.value(d->id);
+            if (preview && preview != this) {
+                // SPICE permits one client: release the preview transport before opening the viewer.
+                preview->d->close();
+                previewConsoles.insert(d->id, preview);
+                preview->d->previewTimer.start();
+            }
+        }
+        d->clipboard = !d->preview && profile.clipboardEnabled;
+        d->files = !d->preview && profile.fileTransferEnabled;
         d->lastGuestClipboard.clear();
         d->session = spice_session_new();
         const auto uri = VxM::QmpClient::spiceUri(VxM::MachinePaths::forMachine(profile.id)).toUtf8();
-        const auto audioError = audioRequirements();
-        d->audio = audioError.isEmpty();
+        const auto audioError = d->preview ? QString() : audioRequirements();
+        d->audio = !d->preview && audioError.isEmpty();
         g_object_set(d->session, "uri", uri.constData(), "enable-audio", d->audio ? TRUE : FALSE,
-            "shared-dir", profile.sharedDirectory.empty() ? nullptr : profile.sharedDirectory.c_str(), nullptr);
+            "shared-dir", d->preview || profile.sharedDirectory.empty() ? nullptr : profile.sharedDirectory.c_str(), nullptr);
         if (d->audio && !spice_audio_get(d->session, nullptr)) {
             d->audio = false;
             g_object_set(d->session, "enable-audio", FALSE, nullptr);
             emit errorOccurred(tr("Console audio is unavailable: SPICE could not initialize its audio backend."));
-        } else if (!d->audio) emit errorOccurred(tr("Console audio is unavailable. %1").arg(audioError));
+        } else if (!d->preview && !d->audio) emit errorOccurred(tr("Console audio is unavailable. %1").arg(audioError));
         g_signal_connect(d->session, "channel-new", G_CALLBACK(Session::channelNew), d.get());
         g_signal_connect(d->session, "channel-destroy", G_CALLBACK(+[](SpiceSession *, SpiceChannel *channel, gpointer data) {
             auto *s = static_cast<Session *>(data);
-            if (channel == reinterpret_cast<SpiceChannel *>(s->main)) { s->main = nullptr; s->agent = s->connected = false; }
-            if (channel == reinterpret_cast<SpiceChannel *>(s->display)) { s->display = nullptr; s->surface = {}; s->frame = {}; s->dirty = {}; emit s->view->guestSizeChanged(); s->view->update(); }
+            if (channel == reinterpret_cast<SpiceChannel *>(s->main)) { s->notifyDisconnected(); s->main = nullptr; s->agent = s->connected = false; }
+            if (channel == reinterpret_cast<SpiceChannel *>(s->display)) { s->notifyDisconnected(); s->display = nullptr; s->surface = {}; s->frame = {}; s->dirty = {}; emit s->view->guestSizeChanged(); s->view->update(); }
             if (channel == reinterpret_cast<SpiceChannel *>(s->inputs)) { s->inputs = nullptr; s->keys.clear(); s->buttons = 0; }
             emit s->view->integrationChanged();
         }), d.get());
-        if (profile.usbRedirection) {
+        if (!d->preview && profile.usbRedirection) {
             GError *error = nullptr;
             d->usb = spice_usb_device_manager_get(d->session, &error);
             if (error) { emit errorOccurred(QString::fromUtf8(error->message)); g_error_free(error); }
@@ -334,7 +339,10 @@ void SpiceConsole::reconnect()
             }
         }
         d->transfers = g_cancellable_new();
-        if (!spice_session_connect(d->session)) emit errorOccurred(tr("Could not start the SPICE connection."));
+        if (!spice_session_connect(d->session)) {
+            emit errorOccurred(tr("Could not start the SPICE connection."));
+            d->notifyDisconnected();
+        }
         d->pump.start();
     } catch (const std::exception &error) { emit errorOccurred(QString::fromUtf8(error.what())); }
 }

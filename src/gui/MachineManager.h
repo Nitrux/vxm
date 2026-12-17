@@ -6,6 +6,7 @@
 #include <QVariantMap>
 #include <QHash>
 #include <QSet>
+#include <QUrl>
 
 class MachineManager : public QObject
 {
@@ -20,6 +21,7 @@ public:
     bool busy() const { return m_busy; }
     Q_INVOKABLE QVariantMap launchReadiness(const QString &architecture, const QString &graphicsMode = QStringLiteral("standard")) const;
     Q_INVOKABLE QVariantMap configuration(const QString &id);
+    Q_INVOKABLE void requestStatistics(const QString &id);
     Q_INVOKABLE QVariantList snapshots(const QString &id);
     Q_INVOKABLE void performOperation(const QString &id, const QString &action, const QVariantMap &options = {});
     Q_INVOKABLE void changeMedia(const QString &id, const QString &path);
@@ -41,11 +43,13 @@ public:
     Q_INVOKABLE void openLog(const QString &id);
 signals:
     void machinesChanged();
+    void statisticsUpdated(const QString &id, const QVariantMap &statistics);
     void hardwareInventoryChanged();
     void busyChanged();
     void gpuBindingFinished(bool success, const QString &message);
     void operationCompleted(const QString &id, const QString &createdId, const QString &action);
     void consoleRequested(const QString &id);
+    void launchLogRequested(const QString &id, const QUrl &url);
     void operationFailed(const QString &message);
     void errorMessageChanged();
 private:
@@ -53,6 +57,8 @@ private:
     static QVariantList discoverRenderDevices(const QVariantMap &inventory);
     void setError(const QString &message);
     void pollStates();
+    QSet<QString> m_statisticsPending;
+    QHash<QString, QVariantMap> m_statisticsSamples;
     QHash<QString, QString> m_states;
     QHash<QString, qint64> m_launches;
     QSet<QString> m_openConsoleOnStart;

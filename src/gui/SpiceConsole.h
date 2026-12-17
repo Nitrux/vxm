@@ -35,6 +35,7 @@ signals:
     void previewChanged();
     void guestSizeChanged();
     void integrationChanged();
+    void disconnected();
     void usbDevicesChanged();
     void errorOccurred(const QString &message);
     void transferProgress(qreal fraction);

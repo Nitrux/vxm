@@ -1355,9 +1355,7 @@ void VirtualMachine::startStandard()
 
 void VirtualMachine::executeQemu(const std::vector<std::string> &args)
 {
-    std::cout << "[VxM] QEMU PID: " << getpid() << "\n[VxM] Command:";
-    for (const auto &argument : args) std::cout << ' ' << std::quoted(argument);
-    std::cout << std::endl;
+    std::cout << "[VxM] QEMU PID: " << getpid() << std::endl;
     std::vector<char *> argv;
     for (const auto &argument : args) argv.push_back(const_cast<char *>(argument.c_str()));
     argv.push_back(nullptr);

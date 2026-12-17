@@ -11,6 +11,7 @@
 #include <QThread>
 #include <QThreadPool>
 #include <filesystem>
+#include <chrono>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
@@ -122,6 +123,39 @@ int main(int argc, char **argv)
         require(failure.contains("qemu-system-aarch64"), "GUI start did not report the missing emulator before launching");
         qputenv("PATH", previousPath);
         perform(arm, "delete", {});
+        int statisticsUpdates = 0;
+        QVariantMap statistics;
+        QObject::connect(&manager, &MachineManager::statisticsUpdated, &app,
+            [&](const QString &machineId, const QVariantMap &sample) {
+                if (machineId == id) { statistics = sample; ++statisticsUpdates; }
+            });
+        manager.requestStatistics(id);
+        manager.requestStatistics(id);
+        QElapsedTimer statisticsDeadline; statisticsDeadline.start();
+        while (!statisticsUpdates && statisticsDeadline.elapsed() < 5000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20); QThread::msleep(1);
+        }
+        require(statisticsUpdates == 1 && !statistics.value("available").toBool()
+            && !statistics.value("error").toString().isEmpty(), "Stopped VM statistics or overlapping requests were not handled");
+        QUrl requestedLog;
+        QString logMachine;
+        QObject::connect(&manager, &MachineManager::launchLogRequested, &app,
+            [&](const QString &machineId, const QUrl &url) { logMachine = machineId; requestedLog = url; });
+        failure.clear(); manager.openLog(id);
+        require(!failure.isEmpty() && requestedLog.isEmpty(), "Missing log did not report an error");
+        const auto logPaths = VxM::MachinePaths::forMachine(id.toStdString());
+        const auto launcherLog = logPaths.directory / "launcher.log";
+        std::ofstream(logPaths.log) << "QEMU test output\n";
+        manager.openLog(id);
+        require(logMachine == id && requestedLog.toLocalFile().toStdString() == logPaths.log.string(), "QEMU log was not routed to the preview dialog");
+        std::ofstream(launcherLog) << "Launcher test output\n";
+        const auto modified = std::filesystem::last_write_time(logPaths.log);
+        std::filesystem::last_write_time(launcherLog, modified - std::chrono::seconds(1));
+        manager.openLog(id);
+        require(requestedLog.toLocalFile().toStdString() == logPaths.log.string(), "Older launcher log replaced the QEMU log");
+        std::filesystem::last_write_time(launcherLog, modified + std::chrono::seconds(1));
+        manager.openLog(id);
+        require(requestedLog.toLocalFile().toStdString() == launcherLog.string(), "Newer launcher log was not selected");
         failure.clear(); manager.changeMedia("invalid", "");
         require(!failure.isEmpty(), "Invalid GUI media input was not rejected");
         QThreadPool::globalInstance()->waitForDone();

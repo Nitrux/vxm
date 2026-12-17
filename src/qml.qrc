@@ -7,6 +7,8 @@
         <file>widgets/MachineOperationDialog.qml</file>
         <file>widgets/MachineManagementDialog.qml</file>
         <file>widgets/FileTransferDialog.qml</file>
+        <file>widgets/LaunchLogDialog.qml</file>
+        <file>widgets/SettingsDialog.qml</file>
         <file>views/Library.qml</file>
         <file>widgets/NewVirtualMachineDialog.qml</file>
         <file>widgets/virtualmachine/GeneralSettings.qml</file>

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
+#include <spice-client.h>
 #include "gui/SpiceConsole.h"
 #include "backend/machines/ProfileManager.h"
 #include "backend/qemu/QemuConfiguration.h"
@@ -28,6 +29,29 @@ std::string invokingUserName() { return {}; }
 std::filesystem::path userHomeDirectory() { return testRoot.empty() ? std::filesystem::temp_directory_path() : testRoot; }
 std::filesystem::path runtimeRoot() { return testRoot / "runtime"; }
 }
+// Observe the real QEMU channels without depending on SpiceConsole's private session.
+struct AudioChannels {
+    SpiceChannel *playback = nullptr, *record = nullptr;
+    guint signal;
+    gulong hook;
+    AudioChannels() {
+        auto *type = g_type_class_ref(SPICE_TYPE_SESSION);
+        signal = g_signal_lookup("channel-new", SPICE_TYPE_SESSION);
+        hook = g_signal_add_emission_hook(signal, 0, +[](GSignalInvocationHint *, guint, const GValue *values, gpointer data) -> gboolean {
+            auto *self = static_cast<AudioChannels *>(data);
+            auto *channel = SPICE_CHANNEL(g_value_get_object(&values[1]));
+            if (SPICE_IS_PLAYBACK_CHANNEL(channel)) g_set_object(&self->playback, channel);
+            if (SPICE_IS_RECORD_CHANNEL(channel)) g_set_object(&self->record, channel);
+            return TRUE;
+        }, this, nullptr);
+        g_type_class_unref(type);
+    }
+    ~AudioChannels() {
+        g_signal_remove_emission_hook(signal, hook);
+        g_clear_object(&playback);
+        g_clear_object(&record);
+    }
+};
 static void require(bool value, const char *message) { if (!value) throw std::runtime_error(message); }
 template<typename Predicate> static bool until(Predicate predicate) {
     QElapsedTimer deadline; deadline.start();
@@ -84,10 +108,13 @@ int main(int argc, char **argv)
         SpiceConsole console(window.contentItem());
         console.setSize(window.size());
         window.show();
+        int disconnections = 0;
+        QObject::connect(&console, &SpiceConsole::disconnected, &app, [&] { ++disconnections; });
         QString audioError;
         QObject::connect(&console, &SpiceConsole::errorOccurred, &app, [&](const QString &message) {
             if (message.startsWith("Console audio is unavailable")) audioError = message;
         });
+        AudioChannels audioChannels;
         console.setMachineId(QString::fromStdString(profile.id));
         bool audioElementsAvailable = true;
         for (const auto *name : {"appsrc", "appsink", "queue", "audioconvert", "audioresample", "autoaudiosink", "autoaudiosrc"}) {
@@ -110,6 +137,16 @@ int main(int argc, char **argv)
             }
         }
         require(until([&] { return console.connected() && !console.guestSize().isEmpty(); }), "Console did not receive the guest framebuffer");
+        if (audioElementsAvailable) {
+            require(until([&] { return audioChannels.playback && audioChannels.record; }), "QEMU audio channels did not arrive");
+            require(g_signal_has_handler_pending(audioChannels.playback,
+                g_signal_lookup("playback-data", SPICE_TYPE_PLAYBACK_CHANNEL), 0, FALSE),
+                "SPICE playback handler was skipped because the channel was connected too early");
+            require(g_signal_has_handler_pending(audioChannels.record,
+                g_signal_lookup("record-start", SPICE_TYPE_RECORD_CHANNEL), 0, FALSE),
+                "SPICE recording handler was skipped because the channel was connected too early");
+            std::cout << "SPICE playback and recording handlers attached\n";
+        }
         require(!console.agentConnected(), "A firmware-only VM incorrectly reports a guest agent");
         const auto hasVisiblePixels = [](const QImage &image) {
             if (image.isNull()) return false;
@@ -153,18 +190,39 @@ int main(int argc, char **argv)
         require(until([&] { return !preview.guestSize().isEmpty(); }), "Paused VM preview failed");
         preview.setMachineId({});
         require(preview.guestSize().isEmpty(), "Preview did not clear after disconnect");
-        // Errors must be observable, and a later successful capture must still work.
+        // GL scanouts can have no QMP surface: preview must work without QMP capture at all.
         const auto monitor = paths.qmpSocket;
         const auto hiddenMonitor = paths.runtime / "qmp-hidden.sock";
         std::filesystem::rename(monitor, hiddenMonitor);
         previewError.clear();
         preview.setMachineId(QString::fromStdString(profile.id));
-        require(until([&] { return !previewError.isEmpty(); }), "Preview swallowed its QMP error");
+        require(until([&] { return !preview.guestSize().isEmpty(); }), "Shared viewer preview still depends on QMP");
+        const auto resolution = console.guestSize();
+        console.setMachineId({});
+        preview.reconnect();
+        require(until([&] { return preview.connected() && !preview.guestSize().isEmpty(); }), "Preview-only SPICE transport failed without QMP");
+        require(previewError.isEmpty() && !preview.transferAvailable() && preview.usbDevices().isEmpty(),
+            "Read-only preview enabled guest integration or reported an audio/capture error");
+        require(preview.guestSize() == resolution, "Preview changed guest display size");
+        const auto previewPixels = [&] {
+            QImage pixels(preview.size().toSize(), QImage::Format_RGB32);
+            pixels.fill(Qt::black);
+            QPainter painter(&pixels); preview.paint(&painter); painter.end();
+            return pixels;
+        };
+        require(until([&] { return hasVisiblePixels(previewPixels()); }), "Preview-only connection did not render pixels");
+        const auto pausedPreview = previewPixels();
+        VxM::QmpClient::execute(hiddenMonitor, "cont");
+        require(until([&] { return previewPixels() != pausedPreview; }), "Preview did not update as the guest display changed");
+        VxM::QmpClient::execute(hiddenMonitor, "stop");
+        // Opening the viewer must release the preview transport and then share viewer frames.
+        console.setMachineId(QString::fromStdString(profile.id));
+        require(until([&] { return console.connected() && !preview.connected() && !preview.guestSize().isEmpty(); }),
+            "Viewer/preview connection handoff failed");
         std::filesystem::rename(hiddenMonitor, monitor);
-        require(until([&] { return !preview.guestSize().isEmpty(); }), "Preview did not recover after a capture failure");
         preview.setMachineId({});
         for (const auto &entry : std::filesystem::directory_iterator(paths.runtime))
-            require(entry.path().filename().string().find("preview-") != 0, "Preview left temporary screenshots behind");
+            require(entry.path().filename().string().find("preview-") != 0, "Preview wrote temporary screenshots");
         profile.graphicsMode = "passthrough";
         VxM::ProfileManager(profile.id).saveProfile(profile);
         preview.setMachineId(QString::fromStdString(profile.id));
@@ -180,9 +238,12 @@ int main(int argc, char **argv)
         require(VxM::QmpClient::execute(paths.qmpSocket, "query-status").toObject().value("running").toBool(), "Closing the console stopped the VM");
         console.setMachineId(QString::fromStdString(profile.id));
         require(until([&] { return console.connected() && !console.guestSize().isEmpty(); }), "Console could not reconnect");
-        console.setMachineId({});
+        require(disconnections == 0, "Initial connection or intentional reconnect reported a lost connection");
         VxM::QmpClient::execute(paths.qmpSocket, "quit");
         require(process.waitForFinished(5000) && !process.exitCode(), "QEMU did not quit cleanly");
+        require(until([&] { return disconnections == 1; }), "VM shutdown did not report a display disconnection");
+        QCoreApplication::processEvents();
+        require(disconnections == 1, "Main/display channels reported duplicate disconnections");
         std::cout << "Integrated SPICE framebuffer, passive previews, Qt Quick rendering and reconnect smoke test passed.\n";
         return 0;
     } catch (const std::exception &error) {

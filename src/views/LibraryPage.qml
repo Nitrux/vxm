@@ -10,6 +10,7 @@ Maui.PageLayout
     required property var machines
     required property var selectedMachine
     signal newMachineRequested()
+    signal settingsRequested()
     signal importRequested()
     signal machineSelected(var machine)
     signal machineActivated(var machine)
@@ -70,6 +71,12 @@ Maui.PageLayout
             onTriggered: libraryPage.importRequested()
         }
         MenuSeparator {}
+        MenuItem
+        {
+            text: qsTranslate("main", "Settings")
+            icon.name: "settings-configure"
+            onTriggered: libraryPage.settingsRequested()
+        }
         MenuItem
         {
             text: qsTranslate("main", "About")
