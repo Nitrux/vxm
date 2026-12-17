@@ -2,7 +2,7 @@
 // Copyright 2026 Nitrux Latinoamericana S.C. <hello@nxos.org>
 
 #include "HardwareDetection.h"
-#include "MachinePaths.h"
+#include "backend/paths/MachinePaths.h"
 
 #include <fstream>
 #include <filesystem>

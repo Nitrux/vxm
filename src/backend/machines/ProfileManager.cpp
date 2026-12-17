@@ -2,9 +2,9 @@
 // Copyright 2026 Nitrux Latinoamericana S.C. <hello@nxos.org>
 
 #include "ProfileManager.h"
-#include "HardwareDetection.h"
-#include "MachinePaths.h"
-#include "ImageTool.h"
+#include "backend/hardware/HardwareDetection.h"
+#include "backend/paths/MachinePaths.h"
+#include "backend/storage/ImageTool.h"
 #include <QFile>
 #include <QFileInfo>
 #include <QJsonDocument>
@@ -139,7 +139,7 @@ void validateRecord(const Profile &p)
         || p.diskSizeGb == 0 || p.diskSizeGb > static_cast<uint64_t>(std::numeric_limits<qint64>::max()) / (1ULL << 30)
         || (p.graphicsMode != "standard" && p.graphicsMode != "passthrough")
         || (p.displayDevice != "virtio" && p.displayDevice != "qxl" && p.displayDevice != "vga")
-        || (p.diskDevice != "sata" && p.diskDevice != "virtio")
+        || (p.diskDevice != "sata" && p.diskDevice != "virtio" && p.diskDevice != "nvme")
         || (p.networkDevice != "e1000e" && p.networkDevice != "virtio")
         || p.overrideCpu != p.overrideRam
         || (p.overrideCpu && (p.cpuCores < 1 || p.ramSize < 4
@@ -419,7 +419,7 @@ Profile ProfileManager::loadProfile() const
                 throw std::runtime_error("Invalid display device.");
             p.displayDevice = value;
         } else if (key == "disk_device") {
-            if (value != "sata" && value != "virtio")
+            if (value != "sata" && value != "virtio" && value != "nvme")
                 throw std::runtime_error("Invalid disk device.");
             p.diskDevice = value;
         } else if (key == "network_device") {

@@ -4,7 +4,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#include "MachinePaths.h"
+#include "backend/paths/MachinePaths.h"
 
 #include <string>
 #include <filesystem>

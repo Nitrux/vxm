@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
-#include "Config.h"
-#include "QemuConfiguration.h"
-#include "QmpClient.h"
+#include "backend/Config.h"
+#include "backend/qemu/QemuConfiguration.h"
+#include "backend/qemu/QmpClient.h"
 #include <QCoreApplication>
 #include <QFile>
 #include <QProcess>
@@ -47,6 +47,7 @@ int main(int argc, char **argv)
         VxM::Profile profile;
         profile.name = "VxM smoke test";
         profile.macAddress = "52:54:00:01:02:03";
+        profile.diskDevice = "nvme";
         profile.usbRedirection = true;
         profile.sharedDirectory = temporary.path().toStdString();
         profile.portForwards = {{"tcp", 0, 22}}; // QEMU chooses an ephemeral host port for the fixture.

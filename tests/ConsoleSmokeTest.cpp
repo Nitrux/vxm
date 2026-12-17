@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "gui/SpiceConsole.h"
-#include "ProfileManager.h"
-#include "QemuConfiguration.h"
-#include "QmpClient.h"
-#include "Config.h"
+#include "backend/machines/ProfileManager.h"
+#include "backend/qemu/QemuConfiguration.h"
+#include "backend/qemu/QmpClient.h"
+#include "backend/Config.h"
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>

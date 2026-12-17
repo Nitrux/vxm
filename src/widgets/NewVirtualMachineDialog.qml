@@ -3,26 +3,64 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import org.mauikit.controls as Maui
-import org.mauikit.filebrowsing as FB
+import "virtualmachine" as VM
 
 Maui.InfoDialog
 {
     id: control
-    title: qsTr("New Virtual Machine")
+    title: editing ? qsTr("Virtual Machine Settings") : qsTr("New Virtual Machine")
     padding: 0
     spacing: Maui.Style.space.small
     width: parent ? Math.min(implicitWidth, parent.width - leftMargin - rightMargin) : implicitWidth
-    height: parent ? Math.min(implicitHeight, parent.height - topMargin - bottomMargin) : implicitHeight
-    standardButtons: Dialog.Ok | Dialog.Cancel
+    height: Math.min(implicitHeight, Maui.Style.units.gridUnit * 40,
+                     parent ? parent.height - topMargin - bottomMargin : implicitHeight)
+    standardButtons: Dialog.Apply | Dialog.Cancel
 
+    property string machineId: ""
+    property var savedConfiguration: ({})
+    property bool preparingGpu: false
+    property bool gpuBindingEnabled: false
+    property string gpuPreparationMessage: ""
+    property string gpuDiscoveryError: ""
+    property int dedicatedGpuCount: 0
+    property var gpuChoices: []
+    property var renderDeviceChoices: []
+    readonly property bool renderDeviceAvailable: graphicsSettings.renderField.currentIndex >= 0
+        && graphicsSettings.renderField.currentIndex < renderDeviceChoices.length
+        && renderDeviceChoices[graphicsSettings.renderField.currentIndex].selectable
+    property bool saving: false
+    property string errorMessage: ""
+    readonly property bool editing: machineId.length > 0
+    readonly property var machine: machineManager.machines.find(item => item.id === machineId) || null
+    readonly property bool editable: !saving && !machineManager.busy && (!editing || (machine !== null && machine.state === "stopped"))
+    readonly property real maximumCpuCores: Math.max(hardwareLimits.cpuCores, editing ? Number(savedConfiguration.cpuCores || 0) : 0)
+    readonly property real maximumMemoryGiB: Math.max(hardwareLimits.memoryGiB, editing ? Number(savedConfiguration.memoryGiB || 0) : 0)
+    readonly property bool canApply: machineManager.hardwareInventoryReady && control.editable && generalSettings.nameField.text.trim().length > 0
+        && (control.editing || (control.installationImage.length > 0 && control.maximumStorageGiB >= 1))
+        && (!control.customConfigurationEnabled || (resourceSettings.cpuSlider.enabled && resourceSettings.memorySlider.enabled))
+        && (graphicsSettings.modeField.currentValue !== "standard" || !graphicsSettings.accelerationField.checked
+            || control.renderDeviceAvailable)
+        && (graphicsSettings.modeField.currentValue !== "passthrough"
+            || (control.dedicatedGpuCount > 0 && graphicsSettings.gpuField.currentIndex >= 0
+                && graphicsSettings.gpuField.currentIndex < control.gpuChoices.length
+                && control.gpuChoices[graphicsSettings.gpuField.currentIndex].selectable))
     property bool customConfigurationEnabled: false
+    property bool integrationSettingsVisible: false
     property string installationImage: ""
     property string installationImageName: ""
+    property string sharedFolderPath: ""
     property real maximumStorageGiB: 0
     property var hardwareLimits: ({cpuCores: 0, memoryGiB: 0, recommendedCpuCores: 0, recommendedMemoryGiB: 0})
 
     // Creation saves a VM record and disk; booting is a separate operation.
     signal creationRequested(var configuration)
+
+    Binding
+    {
+        target: control.contentItem.ScrollBar.vertical
+        property: "policy"
+        value: ScrollBar.AsNeeded
+    }
 
     Binding
     {
@@ -33,527 +71,271 @@ Maui.InfoDialog
 
     Binding
     {
+        target: control.footer.contentItem
+        property: "layoutDirection"
+        value: Qt.RightToLeft
+    }
+
+    Binding
+    {
         target: control.footer
         property: "padding"
         value: Maui.Style.contentMargins
     }
 
+    function openForCreation()
+    {
+        machineId = ""
+        savedConfiguration = ({})
+        open()
+    }
+
+    function openForMachine(id)
+    {
+        const configuration = machineManager.configuration(id)
+        if (!configuration.name) return
+        savedConfiguration = configuration
+        machineId = id
+        open()
+    }
+
     Component.onCompleted:
     {
-        const createButton = standardButton(Dialog.Ok)
-        createButton.text = qsTr("Create")
-        createButton.enabled = Qt.binding(() => machineNameField.text.trim().length > 0
-                                         && control.installationImage.length > 0
-                                         && control.maximumStorageGiB >= 1
-                                         && (!control.customConfigurationEnabled
-                                             || (cpuCoresSlider.enabled && memorySlider.enabled)))
+        const saveButton = standardButton(Dialog.Apply)
+        saveButton.text = Qt.binding(() => control.editing ? qsTr("Save") : qsTr("Create"))
+        saveButton.enabled = Qt.binding(() => control.canApply)
+        standardButton(Dialog.Cancel).enabled = Qt.binding(() => !control.saving)
+    }
+
+    Connections
+    {
+        target: machineManager
+        function onOperationCompleted(id, createdId, action)
+        {
+            if (control.saving && id === control.machineId && action === "save")
+            {
+                control.saving = false
+                control.close()
+            }
+        }
+        function onHardwareInventoryChanged()
+        {
+            if (control.visible && machineManager.hardwareInventoryReady && !machineManager.hardwareInventoryLoading)
+                control.refreshGpuChoices(true)
+        }
+        function onGpuBindingFinished(success, message)
+        {
+            if (!control.preparingGpu) return
+            control.preparingGpu = false
+            control.gpuBindingEnabled = success
+            control.gpuPreparationMessage = message
+        }
+        function onOperationFailed(message)
+        {
+            if (control.saving) control.errorMessage = message
+            control.saving = false
+        }
+        function onMachinesChanged()
+        {
+            if (control.visible && control.editing && !control.machine) control.close()
+        }
+    }
+
+    Label
+    {
+        Layout.fillWidth: true
+        visible: !machineManager.hardwareInventoryReady
+        text: qsTr("Detecting graphics devices…")
+        wrapMode: Text.Wrap
     }
 
     Maui.FlexSectionItem
     {
-        flat: true
-        leftPadding: 0
-        rightPadding: 0
-        wide: false
-        label1.text: qsTr("VM name")
-        label2.text: qsTr("Name used to identify the virtual machine in the sidebar.")
+        Layout.fillWidth: true
+        visible: control.editing && control.machine !== null && control.machine.state !== "stopped"
+        flat: false
+        iconSource: "emblem-info"
+        label1.text: qsTr("VM Is Running")
+        label2.text: qsTr("Shut down this VM to change its settings.")
         label2.wrapMode: Text.Wrap
-
-        ColumnLayout
-        {
-            Layout.fillWidth: true
-            spacing: Maui.Style.defaultSpacing
-
-            Maui.TextField
-            {
-                id: machineNameField
-                Layout.fillWidth: true
-                Maui.Controls.status: text.trim().length > 0 ? Maui.Controls.Normal : Maui.Controls.Negative
-                placeholderText: qsTr("my-new-vm")
-            }
-
-            Label
-            {
-                Layout.fillWidth: true
-                visible: machineNameField.text.trim().length === 0
-                text: qsTr("Enter a virtual machine name.")
-                font.pointSize: Maui.Style.fontSizes.small
-                color: Maui.Theme.negativeBackgroundColor
-                opacity: 0.6
-                wrapMode: Text.NoWrap
-                elide: Text.ElideRight
-            }
-        }
     }
 
     Maui.FlexSectionItem
     {
-        flat: true
-        leftPadding: 0
-        rightPadding: 0
-        wide: false
-        label1.text: qsTr("Installation image")
-        label2.text: qsTr("ISO image used to install the guest operating system.")
+        Layout.fillWidth: true
+        visible: control.errorMessage.length > 0
+        flat: false
+        iconSource: "emblem-error"
+        label1.text: control.editing ? qsTr("Could Not Save Settings") : qsTr("Could Not Create VM")
+        label2.text: control.errorMessage
         label2.wrapMode: Text.Wrap
-
-        template.content: Button
-        {
-            text: qsTr("Browse")
-            onClicked: installationImagePicker.createObject(control.parent).open()
-        }
-
-        ColumnLayout
-        {
-            Layout.fillWidth: true
-            spacing: Maui.Style.defaultSpacing
-
-            Label
-            {
-                Layout.fillWidth: true
-                visible: control.installationImage.length > 0
-                text: control.installationImageName
-                font.pointSize: Maui.Style.fontSizes.small
-                elide: Text.ElideMiddle
-            }
-
-            Label
-            {
-                Layout.fillWidth: true
-                visible: control.installationImage.length === 0
-                text: qsTr("Select an installation image.")
-                font.pointSize: Maui.Style.fontSizes.small
-                color: Maui.Theme.negativeBackgroundColor
-                opacity: 0.6
-                wrapMode: Text.NoWrap
-                elide: Text.ElideRight
-            }
-        }
     }
 
-    Maui.FlexSectionItem
+    VM.GeneralSettings
     {
-        flat: true
-        leftPadding: 0
-        rightPadding: 0
-        wide: false
-        template.content: Label
-        {
-            text: storageSizeSlider.enabled ? qsTr("%1 GiB").arg(Math.round(storageSizeSlider.value)) : "—"
-        }
-        label1.text: qsTr("VM storage (GiB)")
-        label2.text: qsTr("Capacity of the VM's virtual disk.")
-        label2.wrapMode: Text.Wrap
-
-        ColumnLayout
-        {
-            Layout.fillWidth: true
-            spacing: Maui.Style.defaultSpacing
-
-            Slider
-            {
-                id: storageSizeSlider
-                Layout.fillWidth: true
-                from: 1
-                to: Math.max(from, control.maximumStorageGiB)
-                stepSize: 1
-                snapMode: Slider.SnapAlways
-                enabled: control.maximumStorageGiB >= 1
-            }
-
-            Item
-            {
-                Layout.fillWidth: true
-                visible: storageSizeSlider.enabled
-                implicitHeight: childrenRect.height
-
-                Rectangle
-                {
-                    // The strip shows recommendations independently of the current value.
-                    // Keep 10% of currently free storage outside the recommended range.
-                    readonly property real recommendedMaximum: Math.floor(storageSizeSlider.to * 0.9)
-                    readonly property real recommendedFraction: storageSizeSlider.to > storageSizeSlider.from
-                        ? Math.max(0, Math.min(1, (recommendedMaximum + storageSizeSlider.stepSize / 2 - storageSizeSlider.from)
-                            / (storageSizeSlider.to - storageSizeSlider.from)))
-                        : (recommendedMaximum >= storageSizeSlider.from ? 1 : 0)
-                    x: storageSizeSlider.leftPadding + storageSizeSlider.handle.width / 2
-                    width: storageSizeSlider.availableWidth - storageSizeSlider.handle.width
-                    height: Maui.Style.space.small / 2
-                    color: Maui.Theme.neutralBackgroundColor
-
-                    Rectangle
-                    {
-                        x: storageSizeSlider.mirrored ? parent.width - width : 0
-                        width: parent.width * parent.recommendedFraction
-                        height: parent.height
-                        color: Maui.Theme.positiveBackgroundColor
-                    }
-                }
-
-                Repeater
-                {
-                    id: storageMarks
-                    model: Math.min(5, Math.max(1, control.maximumStorageGiB))
-
-                    Label
-                    {
-                        required property int index
-                        readonly property real capacity: Math.round(storageSizeSlider.from
-                            + (storageSizeSlider.to - storageSizeSlider.from) * index / Math.max(1, storageMarks.count - 1))
-                        readonly property real fraction: storageSizeSlider.to > storageSizeSlider.from
-                            ? (capacity - storageSizeSlider.from) / (storageSizeSlider.to - storageSizeSlider.from) : 0
-                        readonly property real markPosition: storageSizeSlider.leftPadding
-                            + storageSizeSlider.handle.width / 2
-                            + (storageSizeSlider.availableWidth - storageSizeSlider.handle.width)
-                              * (storageSizeSlider.mirrored ? 1 - fraction : fraction)
-                        x: Math.max(0, Math.min(parent.width - implicitWidth, markPosition - implicitWidth / 2))
-                        text: qsTr("\n%1 GiB").arg(capacity)
-                        horizontalAlignment: index === 0 ? Text.AlignLeft
-                            : index === storageMarks.count - 1 ? Text.AlignRight : Text.AlignHCenter
-                        font.pointSize: Maui.Style.fontSizes.small
-
-                        Label
-                        {
-                            x: parent.markPosition - parent.x - implicitWidth / 2
-                            text: "│"
-                            font: parent.font
-                            transform: Scale { yScale: 0.5 }
-                        }
-                    }
-                }
-            }
-
-            Label
-            {
-                Layout.fillWidth: true
-                visible: control.maximumStorageGiB < 1
-                text: qsTr("Less than 1 GiB of storage is available.")
-                font.pointSize: Maui.Style.fontSizes.small
-                color: Maui.Theme.negativeBackgroundColor
-                opacity: 0.6
-                wrapMode: Text.NoWrap
-                elide: Text.ElideRight
-            }
-        }
+        id: generalSettings
+        dialog: control
     }
 
-    Maui.FlexSectionItem
+    VM.ResourceSettings
     {
-        flat: true
-        leftPadding: 0
-        rightPadding: 0
-        wide: false
-        label1.text: qsTr("Graphics mode")
-        label2.text: qsTr("Use a virtual display or assign a dedicated GPU to the VM.")
-        label2.wrapMode: Text.Wrap
-
-        ComboBox
-        {
-            id: graphicsModeField
-            Layout.fillWidth: true
-            textRole: "label"
-            valueRole: "value"
-            model: ListModel
-            {
-                ListElement { label: qsTr("Standard display"); value: "standard" }
-                ListElement { label: qsTr("GPU passthrough"); value: "passthrough" }
-            }
-        }
+        id: resourceSettings
+        dialog: control
     }
 
-    Maui.FlexSectionItem
+    VM.StorageSettings
     {
-        visible: graphicsModeField.currentValue === "standard"
-        flat: true
-        leftPadding: 0
-        rightPadding: 0
-        wide: false
-        label1.text: qsTr("Display adapter")
-        label2.text: qsTr("Choose an adapter supported by the guest operating system.")
-        label2.wrapMode: Text.Wrap
-
-        ComboBox
-        {
-            id: displayDeviceField
-            Layout.fillWidth: true
-            textRole: "label"
-            valueRole: "value"
-            model: ListModel
-            {
-                ListElement { label: qsTr("Virtio"); value: "virtio" }
-                ListElement { label: qsTr("QXL"); value: "qxl" }
-                ListElement { label: qsTr("VGA"); value: "vga" }
-            }
-        }
+        id: storageSettings
+        dialog: control
     }
 
-    Maui.FlexSectionItem
+    VM.GraphicsSettings
     {
-        flat: true
-        leftPadding: 0
-        rightPadding: 0
-        label1.text: qsTr("Custom VM configuration")
-        label2.text: qsTr("Choose settings manually. Otherwise, VxM assigns them automatically.")
-        label2.wrapMode: Text.Wrap
-
-        template.content: Switch
-        {
-            checked: control.customConfigurationEnabled
-            onToggled: control.customConfigurationEnabled = checked
-        }
+        id: graphicsSettings
+        dialog: control
     }
 
-    Maui.FlexSectionItem
+    VM.NetworkSettings
     {
-        visible: control.customConfigurationEnabled
-        flat: true
-        leftPadding: 0
-        rightPadding: 0
-        wide: false
-        template.content: Label
-        {
-            text: cpuCoresSlider.enabled ? qsTr("%1").arg(Math.round(cpuCoresSlider.value)) : "—"
-        }
-        label1.text: qsTr("CPU cores")
-        label2.text: qsTr("Number of CPU cores assigned to the VM.")
-        label2.wrapMode: Text.Wrap
-
-        ColumnLayout
-        {
-            Layout.fillWidth: true
-            spacing: Maui.Style.defaultSpacing
-
-            Slider
-            {
-                id: cpuCoresSlider
-                Layout.fillWidth: true
-                from: 1
-                to: Math.max(from, control.hardwareLimits.cpuCores)
-                stepSize: 1
-                snapMode: Slider.SnapAlways
-                enabled: control.hardwareLimits.cpuCores >= 1
-            }
-
-            Item
-            {
-                Layout.fillWidth: true
-                visible: cpuCoresSlider.enabled
-                implicitHeight: childrenRect.height
-
-                Rectangle
-                {
-                    // The strip shows recommendations independently of the current value.
-                    readonly property real recommendedMaximum: control.hardwareLimits.recommendedCpuCores
-                    readonly property real recommendedFraction: cpuCoresSlider.to > cpuCoresSlider.from
-                        ? Math.max(0, Math.min(1, (recommendedMaximum + cpuCoresSlider.stepSize / 2 - cpuCoresSlider.from)
-                            / (cpuCoresSlider.to - cpuCoresSlider.from)))
-                        : (recommendedMaximum >= cpuCoresSlider.from ? 1 : 0)
-                    x: cpuCoresSlider.leftPadding + cpuCoresSlider.handle.width / 2
-                    width: cpuCoresSlider.availableWidth - cpuCoresSlider.handle.width
-                    height: Maui.Style.space.small / 2
-                    color: Maui.Theme.neutralBackgroundColor
-
-                    Rectangle
-                    {
-                        x: cpuCoresSlider.mirrored ? parent.width - width : 0
-                        width: parent.width * parent.recommendedFraction
-                        height: parent.height
-                        color: Maui.Theme.positiveBackgroundColor
-                    }
-                }
-
-                Repeater
-                {
-                    id: cpuMarks
-                    model: Math.min(5, Math.max(1, control.hardwareLimits.cpuCores - cpuCoresSlider.from + 1))
-
-                    Label
-                    {
-                        required property int index
-                        readonly property real capacity: Math.round(cpuCoresSlider.from
-                            + (cpuCoresSlider.to - cpuCoresSlider.from) * index / Math.max(1, cpuMarks.count - 1))
-                        readonly property real fraction: cpuCoresSlider.to > cpuCoresSlider.from
-                            ? (capacity - cpuCoresSlider.from) / (cpuCoresSlider.to - cpuCoresSlider.from) : 0
-                        readonly property real markPosition: cpuCoresSlider.leftPadding
-                            + cpuCoresSlider.handle.width / 2
-                            + (cpuCoresSlider.availableWidth - cpuCoresSlider.handle.width)
-                              * (cpuCoresSlider.mirrored ? 1 - fraction : fraction)
-                        x: Math.max(0, Math.min(parent.width - implicitWidth, markPosition - implicitWidth / 2))
-                        text: qsTr("\n%1").arg(capacity)
-                        horizontalAlignment: index === 0 ? Text.AlignLeft
-                            : index === cpuMarks.count - 1 ? Text.AlignRight : Text.AlignHCenter
-                        font.pointSize: Maui.Style.fontSizes.small
-
-                        Label
-                        {
-                            x: parent.markPosition - parent.x - implicitWidth / 2
-                            text: "│"
-                            font: parent.font
-                            transform: Scale { yScale: 0.5 }
-                        }
-                    }
-                }
-            }
-        }
+        id: networkSettings
+        dialog: control
     }
 
-    Maui.FlexSectionItem
+    VM.IntegrationSettings
     {
-        visible: control.customConfigurationEnabled
-        flat: true
-        leftPadding: 0
-        rightPadding: 0
-        wide: false
-        template.content: Label
-        {
-            text: memorySlider.enabled ? qsTr("%1 GiB").arg(Math.round(memorySlider.value)) : "—"
-        }
-        label1.text: qsTr("Memory (GiB)")
-        label2.text: qsTr("Amount of memory assigned to the VM.")
-        label2.wrapMode: Text.Wrap
-
-        ColumnLayout
-        {
-            Layout.fillWidth: true
-            spacing: Maui.Style.defaultSpacing
-
-            Slider
-            {
-                id: memorySlider
-                Layout.fillWidth: true
-                from: 4
-                to: Math.max(from, control.hardwareLimits.memoryGiB)
-                stepSize: 1
-                snapMode: Slider.SnapAlways
-                enabled: control.hardwareLimits.memoryGiB >= 4
-            }
-
-            Item
-            {
-                Layout.fillWidth: true
-                visible: memorySlider.enabled
-                implicitHeight: childrenRect.height
-
-                Rectangle
-                {
-                    // The strip shows recommendations independently of the current value.
-                    readonly property real recommendedMaximum: control.hardwareLimits.recommendedMemoryGiB
-                    readonly property real recommendedFraction: memorySlider.to > memorySlider.from
-                        ? Math.max(0, Math.min(1, (recommendedMaximum + memorySlider.stepSize / 2 - memorySlider.from)
-                            / (memorySlider.to - memorySlider.from)))
-                        : (recommendedMaximum >= memorySlider.from ? 1 : 0)
-                    x: memorySlider.leftPadding + memorySlider.handle.width / 2
-                    width: memorySlider.availableWidth - memorySlider.handle.width
-                    height: Maui.Style.space.small / 2
-                    color: Maui.Theme.neutralBackgroundColor
-
-                    Rectangle
-                    {
-                        x: memorySlider.mirrored ? parent.width - width : 0
-                        width: parent.width * parent.recommendedFraction
-                        height: parent.height
-                        color: Maui.Theme.positiveBackgroundColor
-                    }
-                }
-
-                Repeater
-                {
-                    id: memoryMarks
-                    model: Math.min(5, Math.max(1, control.hardwareLimits.memoryGiB - memorySlider.from + 1))
-
-                    Label
-                    {
-                        required property int index
-                        readonly property real capacity: Math.round(memorySlider.from
-                            + (memorySlider.to - memorySlider.from) * index / Math.max(1, memoryMarks.count - 1))
-                        readonly property real fraction: memorySlider.to > memorySlider.from
-                            ? (capacity - memorySlider.from) / (memorySlider.to - memorySlider.from) : 0
-                        readonly property real markPosition: memorySlider.leftPadding
-                            + memorySlider.handle.width / 2
-                            + (memorySlider.availableWidth - memorySlider.handle.width)
-                              * (memorySlider.mirrored ? 1 - fraction : fraction)
-                        x: Math.max(0, Math.min(parent.width - implicitWidth, markPosition - implicitWidth / 2))
-                        text: qsTr("\n%1 GiB").arg(capacity)
-                        horizontalAlignment: index === 0 ? Text.AlignLeft
-                            : index === memoryMarks.count - 1 ? Text.AlignRight : Text.AlignHCenter
-                        font.pointSize: Maui.Style.fontSizes.small
-
-                        Label
-                        {
-                            x: parent.markPosition - parent.x - implicitWidth / 2
-                            text: "│"
-                            font: parent.font
-                            transform: Scale { yScale: 0.5 }
-                        }
-                    }
-                }
-            }
-        }
+        id: integrationSettings
+        dialog: control
     }
 
-    Component
+    function submitConfiguration()
     {
-        id: installationImagePicker
-
-        FB.FileDialog
-        {
-            mode: FB.FileDialog.Modes.Open
-            singleSelection: true
-            browser.settings.filters: ["*.iso", "*.ISO"]
-            onUrlsSelected: (urls) =>
-            {
-                if (!urls.length || !FB.FM.fileExists(urls[0]) || FB.FM.isDir(urls[0]))
-                    return
-                control.installationImage = urls[0].toString()
-                control.installationImageName = FB.FM.getFileInfo(urls[0]).name
-            }
-            onClosed: destroy()
-        }
-    }
-
-    onAccepted:
-    {
-        const configuration = {
-            name: machineNameField.text.trim(),
+        if (!canApply) return
+        control.errorMessage = ""
+        const configuration = Object.assign({}, savedConfiguration, {
+            name: generalSettings.nameField.text.trim(),
             installationImage: control.installationImage,
-            diskSizeGiB: Math.round(storageSizeSlider.value),
-            graphicsMode: graphicsModeField.currentValue,
-            displayDevice: displayDeviceField.currentValue,
+            graphicsMode: graphicsSettings.modeField.currentValue,
+            gpuPci: graphicsSettings.gpuField.currentValue || "",
+            displayDevice: graphicsSettings.displayDeviceField.currentValue,
             customConfiguration: control.customConfigurationEnabled
-        }
-
-        // Automatic mode must leave CPU and memory allocation to VxM.
-        // The backend validates custom values against the host before saving.
+        })
         if (control.customConfigurationEnabled)
         {
-            configuration.cpuCores = Math.round(cpuCoresSlider.value)
-            configuration.memoryGiB = Math.round(memorySlider.value)
+            configuration.cpuCores = Math.round(resourceSettings.cpuSlider.value)
+            configuration.memoryGiB = Math.round(resourceSettings.memorySlider.value)
         }
-
-        control.creationRequested(configuration)
-        close()
+        if (!editing)
+        {
+            configuration.diskSizeGiB = Math.round(storageSettings.storageSlider.value)
+            control.creationRequested(configuration)
+            return
+        }
+        Object.assign(configuration, {
+            diskDevice: storageSettings.diskDeviceField.currentValue,
+            networkDevice: networkSettings.deviceField.currentValue,
+            networkMode: networkSettings.modeField.currentValue,
+            bridgeName: networkSettings.bridgeField.text.trim(), portForwards: networkSettings.forwardsField.text,
+            sharedDirectory: control.sharedFolderPath.trim(),
+            clipboardEnabled: integrationSettings.clipboardField.checked, fileTransferEnabled: integrationSettings.transferField.checked,
+            usbRedirection: integrationSettings.usbField.checked,
+            acceleratedGraphics: graphicsSettings.modeField.currentValue === "standard" && graphicsSettings.displayDeviceField.currentValue === "virtio" && graphicsSettings.accelerationField.checked,
+            renderNode: graphicsSettings.renderField.currentValue || savedConfiguration.renderNode || ""
+        })
+        saving = true
+        machineManager.performOperation(machineId, "save", configuration)
     }
+
+    function refreshGpuChoices(preserveSelection)
+    {
+        const renderDevices = machineManager.renderDevices()
+        const savedRender = preserveSelection && graphicsSettings.renderField.currentIndex >= 0
+            ? graphicsSettings.renderField.currentValue : control.editing ? (savedConfiguration.renderNode || "") : ""
+        const savedRenderMissing = savedRender.length > 0 && !renderDevices.some(device => device.value === savedRender)
+        // Keep an unavailable active selection explicit, instead of changing its GPU.
+        if (savedRenderMissing && savedConfiguration.acceleratedGraphics)
+            renderDevices.push({label: qsTr("Unavailable Rendering GPU (%1)").arg(savedRender), value: savedRender, selectable: false})
+        control.renderDeviceChoices = renderDevices
+        const savedRenderIndex = graphicsSettings.renderField.indexOfValue(savedRender)
+        const automaticRenderIndex = renderDevices.findIndex(device => device.selectable)
+        graphicsSettings.renderField.currentIndex = savedRenderIndex >= 0
+            && (renderDevices[savedRenderIndex].selectable || savedConfiguration.acceleratedGraphics)
+            ? savedRenderIndex : automaticRenderIndex
+        const inventory = machineManager.gpuInventory()
+        control.gpuDiscoveryError = inventory.error || ""
+        const devices = inventory.devices || []
+        control.dedicatedGpuCount = devices.filter(gpu => !gpu.host).length
+        const choices = [{label: qsTr("Automatic GPU selection"), value: "", selectable: true}]
+        for (const gpu of devices)
+        {
+            choices.push({label: gpu.host ? qsTr("%1 — Primary host GPU").arg(gpu.name)
+                : gpu.name, value: gpu.pci, selectable: !gpu.host})
+        }
+        const savedGpu = preserveSelection && graphicsSettings.gpuField.currentIndex >= 0
+            ? graphicsSettings.gpuField.currentValue : control.editing ? (savedConfiguration.gpuPci || "") : ""
+        if (savedGpu.length > 0 && !choices.some(gpu => gpu.value === savedGpu))
+            choices.push({label: qsTr("Unavailable GPU (%1)").arg(savedGpu), value: savedGpu, selectable: false})
+        control.gpuChoices = choices
+        graphicsSettings.gpuField.currentIndex = Math.max(0, graphicsSettings.gpuField.indexOfValue(savedGpu))
+    }
+
+    onOpened:
+    {
+        generalSettings.nameField.forceActiveFocus()
+        machineManager.refreshHardwareInventory()
+    }
+    onApplied: control.submitConfiguration()
 
     onAboutToShow:
     {
+        control.integrationSettingsVisible = false
+        control.errorMessage = ""
         control.maximumStorageGiB = machineManager.availableStorageGiB()
         control.hardwareLimits = machineManager.hardwareLimits()
-        cpuCoresSlider.value = cpuCoresSlider.from
-        memorySlider.value = memorySlider.from
-        storageSizeSlider.value = storageSizeSlider.from
+        control.gpuBindingEnabled = false
+        control.gpuPreparationMessage = ""
+        control.refreshGpuChoices(false)
+        resourceSettings.cpuSlider.value = resourceSettings.cpuSlider.from
+        resourceSettings.memorySlider.value = resourceSettings.memorySlider.from
+        storageSettings.storageSlider.value = storageSettings.storageSlider.from
+        if (!editing) return
+        const values = savedConfiguration
+        generalSettings.nameField.text = values.name || ""
+        control.installationImage = values.installationImage || ""
+        control.installationImageName = control.installationImage.split("/").pop()
+        control.customConfigurationEnabled = values.customConfiguration || false
+        resourceSettings.cpuSlider.value = Math.max(resourceSettings.cpuSlider.from, Number(values.cpuCores || control.hardwareLimits.recommendedCpuCores || 0))
+        resourceSettings.memorySlider.value = Math.max(resourceSettings.memorySlider.from, Number(values.memoryGiB || control.hardwareLimits.recommendedMemoryGiB || 0))
+        graphicsSettings.modeField.currentIndex = Math.max(0, graphicsSettings.modeField.indexOfValue(values.graphicsMode))
+        graphicsSettings.displayDeviceField.currentIndex = Math.max(0, graphicsSettings.displayDeviceField.indexOfValue(values.displayDevice))
+        storageSettings.diskDeviceField.currentIndex = Math.max(0, storageSettings.diskDeviceField.indexOfValue(values.diskDevice))
+        networkSettings.deviceField.currentIndex = Math.max(0, networkSettings.deviceField.indexOfValue(values.networkDevice))
+        networkSettings.modeField.currentIndex = Math.max(0, networkSettings.modeField.indexOfValue(values.networkMode))
+        networkSettings.bridgeField.text = values.bridgeName || ""
+        networkSettings.forwardsField.text = values.portForwards || ""
+        control.sharedFolderPath = values.sharedDirectory || ""
+        integrationSettings.clipboardField.checked = values.clipboardEnabled || false
+        integrationSettings.transferField.checked = values.fileTransferEnabled || false
+        integrationSettings.usbField.checked = values.usbRedirection || false
+        graphicsSettings.accelerationField.checked = values.acceleratedGraphics || false
     }
 
     onRejected: close()
 
     onClosed:
     {
-        machineNameField.clear()
+        control.errorMessage = ""
+        control.saving = false
+        control.machineId = ""
+        control.savedConfiguration = ({})
+        generalSettings.nameField.clear()
         control.installationImage = ""
         control.installationImageName = ""
-        storageSizeSlider.value = storageSizeSlider.from
-        graphicsModeField.currentIndex = 0
-        displayDeviceField.currentIndex = 0
+        control.sharedFolderPath = ""
+        storageSettings.storageSlider.value = storageSettings.storageSlider.from
+        graphicsSettings.modeField.currentIndex = 0
+        graphicsSettings.displayDeviceField.currentIndex = 0
         control.customConfigurationEnabled = false
-        cpuCoresSlider.value = cpuCoresSlider.from
-        memorySlider.value = memorySlider.from
+        resourceSettings.cpuSlider.value = resourceSettings.cpuSlider.from
+        resourceSettings.memorySlider.value = resourceSettings.memorySlider.from
     }
 }

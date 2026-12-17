@@ -1,8 +1,19 @@
 <RCC>
     <qresource prefix="/org/nitrux/vxm/src">
         <file>main.qml</file>
-        <file>views/Sidebar.qml</file>
+        <file>controllers/ApplicationController.qml</file>
+        <file>views/LibraryPage.qml</file>
+        <file>views/ConsolePage.qml</file>
+        <file>widgets/MachineOperationDialog.qml</file>
+        <file>widgets/MachineManagementDialog.qml</file>
+        <file>widgets/FileTransferDialog.qml</file>
+        <file>views/Library.qml</file>
         <file>widgets/NewVirtualMachineDialog.qml</file>
-        <file>views/sidebar/virtual_machines/VirtualMachinesPage.qml</file>
+        <file>widgets/virtualmachine/GeneralSettings.qml</file>
+        <file>widgets/virtualmachine/ResourceSettings.qml</file>
+        <file>widgets/virtualmachine/StorageSettings.qml</file>
+        <file>widgets/virtualmachine/GraphicsSettings.qml</file>
+        <file>widgets/virtualmachine/NetworkSettings.qml</file>
+        <file>widgets/virtualmachine/IntegrationSettings.qml</file>
     </qresource>
 </RCC>

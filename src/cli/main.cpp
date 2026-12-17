@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // Copyright 2026 Nitrux Latinoamericana S.C. <hello@nxos.org>
 
-#include "VirtualMachine.h"
-#include "ProfileManager.h"
-#include "HardwareDetection.h"
-#include "DeviceManager.h"
-#include "Config.h"
-#include "QmpClient.h"
-#include "MachineOperations.h"
+#include "backend/machines/VirtualMachine.h"
+#include "backend/machines/ProfileManager.h"
+#include "backend/hardware/HardwareDetection.h"
+#include "backend/hardware/DeviceManager.h"
+#include "backend/Config.h"
+#include "backend/qemu/QmpClient.h"
+#include "backend/machines/MachineOperations.h"
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QCoreApplication>

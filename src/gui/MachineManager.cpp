@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "MachineManager.h"
-#include "ProfileManager.h"
-#include "MachinePaths.h"
-#include "QmpClient.h"
-#include "MachineOperations.h"
-#include "HardwareDetection.h"
+#include "backend/machines/ProfileManager.h"
+#include "backend/paths/MachinePaths.h"
+#include "backend/qemu/QmpClient.h"
+#include "backend/machines/MachineOperations.h"
+#include "backend/hardware/HardwareDetection.h"
 #include <QRegularExpression>
 #include <QtConcurrent/QtConcurrentRun>
 #include <QFutureWatcher>
@@ -12,6 +12,7 @@
 #include <QProcess>
 #include <QDir>
 #include <QFileInfo>
+#include <QFile>
 #include <QCoreApplication>
 #include <QStandardPaths>
 #include <QStorageInfo>
@@ -25,6 +26,105 @@
 #include <stdexcept>
 
 namespace {
+QString cleanGpuModel(const QString &description)
+{
+    QString model = description.trimmed();
+    model.remove(QRegularExpression(QStringLiteral(R"(\s+\(rev [^)]+\)$)")));
+    model.remove(QRegularExpression(QStringLiteral(R"(\s+\[(?:0x)?[0-9a-fA-F]{4}:(?:0x)?[0-9a-fA-F]{4}\]$)")));
+
+    const QRegularExpression bracketedName(QStringLiteral(R"(\[([^\]]+)\])"));
+    QRegularExpressionMatchIterator matches = bracketedName.globalMatch(model);
+    QString productName;
+    while (matches.hasNext())
+    {
+        const QString candidate = matches.next().captured(1).trimmed();
+        if (candidate.contains(QRegularExpression(QStringLiteral(R"(^(?:0x)?[0-9a-fA-F]{4}:(?:0x)?[0-9a-fA-F]{4}$)"))))
+            continue;
+        if (candidate.compare(QStringLiteral("AMD/ATI"), Qt::CaseInsensitive) == 0)
+            continue;
+        productName = candidate;
+    }
+
+    if (!productName.isEmpty())
+        return productName.simplified();
+
+    model.remove(QRegularExpression(QStringLiteral(R"(^[^:]+:\s*)")));
+    return model.simplified();
+}
+
+QHash<QString, QString> gpuProductNames()
+{
+    // Match Maui Settings' named PCI inventory, independently of backend fallbacks.
+    QProcess process;
+    auto executable = QStandardPaths::findExecutable(QStringLiteral("lspci"));
+    if (executable.isEmpty()) executable = QStandardPaths::findExecutable(QStringLiteral("lspci"),
+        {QStringLiteral("/usr/bin"), QStringLiteral("/usr/sbin"), QStringLiteral("/bin"), QStringLiteral("/sbin")});
+    if (executable.isEmpty()) return {};
+    process.start(executable, {QStringLiteral("-Dnnk")});
+    if (!process.waitForFinished(3000) || process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0)
+        return {};
+    const QRegularExpression device(QStringLiteral(R"(^([0-9a-fA-F:.]+)\s+([^:]+):\s*(.*)$)"));
+    QHash<QString, QString> names;
+    for (const auto &line : QString::fromUtf8(process.readAllStandardOutput()).split(QLatin1Char('\n'))) {
+        const auto match = device.match(line);
+        const auto type = match.captured(2).toLower();
+        if (!match.hasMatch() || (!type.contains(QStringLiteral("vga compatible controller"))
+            && !type.contains(QStringLiteral("3d controller")) && !type.contains(QStringLiteral("display controller"))))
+            continue;
+        const auto description = match.captured(3);
+        if (description.contains(QRegularExpression(QStringLiteral(R"(\bDevice\s+[0-9a-fA-F]{4}\b)"))))
+            continue;
+        const auto name = cleanGpuModel(description);
+        if (!name.isEmpty()) names.insert(match.captured(1).toLower(), name);
+    }
+    return names;
+}
+
+QHash<QString, QString> gpuDatabaseNames()
+{
+    const QStringList databaseNames {QStringLiteral("hwdata/pci.ids"),
+        QStringLiteral("misc/pci.ids"), QStringLiteral("pci.ids")};
+    QHash<QString, QString> names;
+    const QRegularExpression vendorLine(QStringLiteral(R"(^([0-9a-fA-F]{4})\s+(.+)$)"));
+    const QRegularExpression deviceLine(QStringLiteral(R"(^\t([0-9a-fA-F]{4})\s+(.+)$)"));
+    for (const auto &databaseName : databaseNames) {
+        const auto path = QStandardPaths::locate(QStandardPaths::GenericDataLocation, databaseName);
+        QFile database(path);
+        if (path.isEmpty() || !database.open(QIODevice::ReadOnly | QIODevice::Text))
+            continue;
+        QString vendor;
+        while (!database.atEnd()) {
+            const auto line = QString::fromUtf8(database.readLine());
+            if (line.trimmed().isEmpty() || line.startsWith(QLatin1Char('#')))
+                continue;
+            const auto vendorMatch = vendorLine.match(line);
+            if (vendorMatch.hasMatch()) {
+                vendor = vendorMatch.captured(1).toLower();
+                continue;
+            }
+            if (!line.startsWith(QLatin1Char('\t'))) {
+                vendor.clear();
+                continue;
+            }
+            const auto deviceMatch = deviceLine.match(line);
+            if (!vendor.isEmpty() && deviceMatch.hasMatch()) {
+                const auto key = vendor + QLatin1Char(':') + deviceMatch.captured(1).toLower();
+                const auto name = cleanGpuModel(deviceMatch.captured(2));
+                if (!name.isEmpty() && !names.contains(key)) names.insert(key, name);
+            }
+        }
+    }
+    return names;
+}
+
+QString gpuFallbackName(const std::string &vendor)
+{
+    if (vendor == "0x1002") return QStringLiteral("AMD GPU");
+    if (vendor == "0x10de") return QStringLiteral("NVIDIA GPU");
+    if (vendor == "0x8086") return QStringLiteral("Intel GPU");
+    return QStringLiteral("Graphics device");
+}
+
 QVariant row(const QString &label, const QString &value)
 {
     return QVariantMap {{"label", label}, {"value", value}};
@@ -38,6 +138,7 @@ QVariant card(const QString &title, const QVariantList &items)
 MachineManager::MachineManager(QObject *parent) : QObject(parent)
 {
     reloadMachines();
+    refreshHardwareInventory();
     auto *timer = new QTimer(this);
     timer->setInterval(2000);
     connect(timer, &QTimer::timeout, this, &MachineManager::pollStates);
@@ -58,23 +159,20 @@ void MachineManager::reloadMachines()
     try {
         QVariantList machines;
         for (const auto &profile : VxM::ProfileManager::listMachines()) {
-            const auto paths = VxM::MachinePaths::forMachine(profile.id, profile.installationImage);
             const QVariantList settings {
                 card(tr("General"), {
-                    row(tr("Name"), QString::fromStdString(profile.name)),
-                    row(tr("State"), m_states.value(QString::fromStdString(profile.id), tr("stopped"))),
-                    row(tr("UUID"), QString::fromStdString(profile.id)),
-                    row(tr("Installation image"), QString::fromStdString(profile.installationImage))
+                    row(tr("Name"), QString::fromStdString(profile.name))
                 }),
                 card(tr("Hardware"), {
-                    row(tr("Configuration"), profile.overrideCpu ? tr("Custom") : tr("Automatic")),
                     row(tr("CPU cores"), profile.overrideCpu ? QString::number(profile.cpuCores) : tr("Assigned at startup")),
                     row(tr("Memory"), profile.overrideRam ? tr("%1 GiB").arg(profile.ramSize)
                         : tr("Assigned at startup, up to %1 GiB").arg(profile.maxRam)),
                     row(tr("Disk capacity"), tr("%1 GiB").arg(profile.diskSizeGb)),
-                    row(tr("Disk image"), QString::fromStdString(paths.disk.string())),
-                    row(tr("Disk controller"), profile.graphicsMode == "standard" ? QString::fromStdString(profile.diskDevice) : QStringLiteral("virtio")),
-                    row(tr("Network adapter"), profile.graphicsMode == "standard" ? QString::fromStdString(profile.networkDevice) : QStringLiteral("virtio"))
+                    row(tr("Storage controller"), QCoreApplication::translate("NewVirtualMachineDialog",
+                        profile.diskDevice == "nvme" ? "NVMe"
+                        : profile.graphicsMode == "standard" && profile.diskDevice == "sata" ? "SATA" : "Virtio")),
+                    row(tr("Network adapter"), QCoreApplication::translate("NewVirtualMachineDialog",
+                        profile.graphicsMode == "standard" && profile.networkDevice == "e1000e" ? "Intel E1000e" : "Virtio"))
                 }),
                 card(tr("Graphics"), {
                     row(tr("Mode"), profile.graphicsMode == "standard" ? tr("Standard display") : tr("GPU passthrough")),
@@ -143,6 +241,125 @@ QVariantMap MachineManager::hardwareLimits() const
             {"recommendedCpuCores", recommendedCores}, {"recommendedMemoryGiB", recommendedMemoryGiB}};
 }
 
+void MachineManager::refreshHardwareInventory()
+{
+    if (m_hardwareInventoryLoading) return;
+    m_hardwareInventoryLoading = true;
+    emit hardwareInventoryChanged();
+    auto *watcher = new QFutureWatcher<QVariantMap>(this);
+    connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher] {
+        const auto result = watcher->result();
+        watcher->deleteLater();
+        m_gpuInventory = result.value("inventory").toMap();
+        m_renderDevices = result.value("renderDevices").toList();
+        m_hardwareInventoryReady = true;
+        m_hardwareInventoryLoading = false;
+        emit hardwareInventoryChanged();
+    });
+    watcher->setFuture(QtConcurrent::run([] {
+        const auto inventory = discoverGpuInventory();
+        return QVariantMap {{"inventory", inventory}, {"renderDevices", discoverRenderDevices(inventory)}};
+    }));
+}
+
+QVariantMap MachineManager::discoverGpuInventory()
+{
+    try {
+        QVariantList devices;
+        const auto names = gpuProductNames();
+        const auto databaseNames = gpuDatabaseNames();
+        for (const auto &gpu : VxM::HardwareDetection().listGpus()) {
+            const auto address = QString::fromStdString(gpu.pciAddress);
+            auto vendor = QString::fromStdString(gpu.vendorId).toLower();
+            auto device = QString::fromStdString(gpu.deviceId).toLower();
+            if (vendor.startsWith(QStringLiteral("0x"))) vendor.remove(0, 2);
+            if (device.startsWith(QStringLiteral("0x"))) device.remove(0, 2);
+            const auto name = names.value(address.toLower(), databaseNames.value(
+                vendor + QLatin1Char(':') + device, gpuFallbackName(gpu.vendorId)));
+            devices.append(QVariantMap {{"name", name},
+                {"pci", address}, {"host", gpu.isBootVga}});
+        }
+        return {{"devices", devices}};
+    } catch (const std::exception &error) {
+        return {{"error", QString::fromUtf8(error.what())}};
+    }
+}
+
+QVariantList MachineManager::discoverRenderDevices(const QVariantMap &gpuInventory)
+{
+    // Render-node numbers are not stable GPU identities; match them to PCI names.
+    const auto inventory = gpuInventory.value("devices").toList();
+    QVariantList devices;
+    for (const auto &node : QDir(QStringLiteral("/dev/dri")).entryInfoList(
+             {QStringLiteral("renderD*")}, QDir::System | QDir::Files, QDir::Name)) {
+        std::error_code error;
+        if (!std::filesystem::is_character_file(node.absoluteFilePath().toStdString(), error))
+            continue;
+        const auto device = QFileInfo(QStringLiteral("/sys/class/drm/%1/device").arg(node.fileName())).canonicalFilePath();
+        const auto pci = QFileInfo(device).fileName();
+        QString name;
+        bool host = false;
+        for (const auto &entry : inventory) {
+            const auto gpu = entry.toMap();
+            if (gpu.value("pci").toString() == pci) {
+                name = gpu.value("name").toString();
+                host = gpu.value("host").toBool();
+                break;
+            }
+        }
+        if (name.isEmpty()) {
+            const auto driver = QFileInfo(device + QStringLiteral("/driver")).canonicalFilePath();
+            const auto driverName = QFileInfo(driver).fileName();
+            name = driverName.isEmpty() ? tr("Graphics device (%1)").arg(pci)
+                                        : tr("%1 graphics (%2)").arg(driverName, pci);
+        }
+        const bool usable = access(node.absoluteFilePath().toLocal8Bit().constData(), R_OK | W_OK) == 0;
+        auto label = host ? tr("%1 — Primary host GPU").arg(name) : name;
+        if (!usable) label = tr("%1 — Access unavailable").arg(label);
+        const QVariantMap choice {{"label", label}, {"value", node.absoluteFilePath()}, {"selectable", usable}};
+        if (host && usable) devices.prepend(choice);
+        else devices.append(choice);
+    }
+    return devices;
+}
+
+void MachineManager::enableGpuBinding()
+{
+    if (m_busy) {
+        emit gpuBindingFinished(false, tr("Wait for the current VM operation to finish."));
+        return;
+    }
+    QString executable = QDir(QCoreApplication::applicationDirPath()).filePath("vxm");
+    if (!QFileInfo(executable).isExecutable()) executable = QStandardPaths::findExecutable("vxm");
+    const auto pkexec = QStandardPaths::findExecutable("pkexec");
+    if (executable.isEmpty() || pkexec.isEmpty()) {
+        emit gpuBindingFinished(false, tr("VxM and PolicyKit are required to enable static binding."));
+        return;
+    }
+    m_busy = true;
+    emit busyChanged();
+    auto *watcher = new QFutureWatcher<QString>(this);
+    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher] {
+        const auto error = watcher->result();
+        watcher->deleteLater();
+        m_busy = false;
+        emit busyChanged();
+        emit gpuBindingFinished(error.isEmpty(), error.isEmpty()
+            ? tr("Static binding enabled. Reboot the host before starting a passthrough VM.") : error);
+    });
+    watcher->setFuture(QtConcurrent::run([executable, pkexec] {
+        QProcess process;
+        process.start(pkexec, {executable, "config", "--enable-binding"});
+        if (!process.waitForStarted()) return tr("Could not start PolicyKit authorization: %1").arg(process.errorString());
+        if (!process.waitForFinished(-1)) return tr("GPU preparation failed: %1").arg(process.errorString());
+        if (process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0) return QString();
+        if (process.exitStatus() == QProcess::NormalExit && (process.exitCode() == 126 || process.exitCode() == 127))
+            return tr("GPU preparation was canceled or authorization was denied.");
+        const auto detail = QString::fromLocal8Bit(process.readAllStandardError()).trimmed();
+        return detail.isEmpty() ? tr("Could not enable static binding. Check the host boot configuration.") : detail;
+    }));
+}
+
 QString MachineManager::createMachine(const QVariantMap &configuration)
 {
     try {
@@ -153,6 +370,7 @@ QString MachineManager::createMachine(const QVariantMap &configuration)
         profile.installationImage = (imageUrl.isLocalFile() ? imageUrl.toLocalFile() : image).toStdString();
         profile.graphicsMode = configuration.value("graphicsMode", QStringLiteral("standard")).toString().toStdString();
         profile.displayDevice = configuration.value("displayDevice", QStringLiteral("virtio")).toString().toStdString();
+        profile.selectedGpuPci = configuration.value("gpuPci").toString().toStdString();
         profile.diskDevice = configuration.value("diskDevice", QStringLiteral("sata")).toString().toStdString();
         profile.networkDevice = configuration.value("networkDevice", QStringLiteral("e1000e")).toString().toStdString();
         bool diskSizeOk = false;
@@ -319,7 +537,9 @@ uint64_t capacity(const QVariantMap &options) {
 void applyConfiguration(VxM::Profile &profile, const QVariantMap &options)
 {
     profile.name = options.value("name").toString().trimmed().toStdString();
-    profile.installationImage = options.value("installationImage").toString().trimmed().toStdString();
+    const auto image = options.value("installationImage").toString().trimmed();
+    const QUrl imageUrl(image);
+    profile.installationImage = (imageUrl.isLocalFile() ? imageUrl.toLocalFile() : image).toStdString();
     profile.overrideCpu = profile.overrideRam = options.value("customConfiguration").toBool();
     if (profile.overrideCpu) {
         bool coresOk = false, memoryOk = false;
@@ -426,8 +646,10 @@ void MachineManager::performOperation(const QString &id, const QString &action, 
         } catch (const std::exception &error) { return QVariantMap {{"error", QString::fromUtf8(error.what())}}; }
     }));
 }
-void MachineManager::changeMedia(const QString &id, const QString &path)
+void MachineManager::changeMedia(const QString &id, const QString &source)
 {
+    const QUrl url(source);
+    const auto path = url.isLocalFile() ? url.toLocalFile() : source;
     if (!VxM::validMachineId(id.toStdString())) { emit operationFailed(tr("Select a saved virtual machine.")); return; }
     if (m_busy) { emit operationFailed(tr("Wait for the current VM operation to finish.")); return; }
     const auto paths = VxM::MachinePaths::forMachine(id.toStdString());

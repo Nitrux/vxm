@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-#include "QmpClient.h"
+#include "backend/qemu/QmpClient.h"
 #include <QCoreApplication>
 #include <QJsonDocument>
 #include <QTemporaryDir>

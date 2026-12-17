@@ -3,8 +3,8 @@
 #include <spice-client.h>
 #include <spice/vd_agent.h>
 #include "SpiceConsole.h"
-#include "ProfileManager.h"
-#include "QmpClient.h"
+#include "backend/machines/ProfileManager.h"
+#include "backend/qemu/QmpClient.h"
 #include <QClipboard>
 #include <QGuiApplication>
 #include <QImage>

@@ -4,7 +4,7 @@
 #ifndef VIRTUALMACHINE_H
 #define VIRTUALMACHINE_H
 
-#include "MachinePaths.h"
+#include "backend/paths/MachinePaths.h"
 #include "ProfileManager.h"
 
 #include <string>

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-#include "QemuConfiguration.h"
-#include "LaunchLog.h"
+#include "backend/qemu/QemuConfiguration.h"
+#include "backend/qemu/LaunchLog.h"
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
@@ -59,6 +59,17 @@ int main()
         require(has(args, "qxl") && has(args, "virtio-blk-pci,drive=systemdisk,bootindex=1"), "Device choices ignored");
         require(has(args, "virtio-net-pci,netdev=network0,mac=52:54:00:12:34:56"), "Virtio network ignored");
         require(!has(args, "tpm-tis,tpmdev=tpm0") && has(args, "ide-cd,bus=ide.2,drive=drivers"), "Optional devices incorrect");
+        profile.diskDevice = "nvme";
+        args = VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false);
+        require(has(args, "nvme,drive=systemdisk,serial=vxm-systemdisk,bootindex=1"), "NVMe system disk missing");
+        require(!has(args, "virtio-blk-pci,drive=systemdisk,bootindex=1")
+            && !has(args, "ide-hd,bus=ide.0,drive=systemdisk,bootindex=1"), "NVMe selection retained another system disk device");
+        profile.diskDevice = "invalid";
+        bool invalidStorageRejected = false;
+        try { VxM::standardQemuArguments(profile, paths, cpu, 4, "/tmp/code.fd", false); }
+        catch (...) { invalidStorageRejected = true; }
+        require(invalidStorageRejected, "Invalid storage controller accepted");
+        profile.diskDevice = "virtio";
         paths.installationImage.clear();
         profile.displayDevice = "virtio";
         profile.acceleratedGraphics = true;

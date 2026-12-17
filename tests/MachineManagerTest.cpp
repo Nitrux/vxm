@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "gui/MachineManager.h"
-#include "ProfileManager.h"
-#include "MachinePaths.h"
+#include "backend/machines/ProfileManager.h"
+#include "backend/paths/MachinePaths.h"
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QTemporaryDir>
@@ -63,17 +63,31 @@ int main(int argc, char **argv)
         require(VxM::ProfileManager(id.toStdString()).loadProfile().installationImage == iso.string(), "The picker file URL did not preserve the local ISO path");
         auto values = manager.configuration(id);
         values.insert("name", "Edited");
+        values.insert("diskDevice", "nvme");
+        values.insert("installationImage", QUrl::fromLocalFile(QString::fromStdString(iso.string())).toString(QUrl::FullyEncoded));
         values.insert("portForwards", "tcp:2222:22;udp:5353:53");
         values.insert("sharedDirectory", temporary.path());
         values.insert("clipboardEnabled", false);
         perform(id, "save", values);
         require(manager.configuration(id).value("name").toString() == "Edited", "GUI settings were not saved");
+        require(manager.configuration(id).value("diskDevice").toString() == "nvme", "GUI NVMe selection was not saved");
+        require(VxM::ProfileManager(id.toStdString()).loadProfile().installationImage == iso.string(),
+            "Editing settings did not decode the ISO picker URL");
         require(VxM::ProfileManager(id.toStdString()).loadProfile().portForwards.size() == 2, "GUI forwarding rules were not parsed");
         values.insert("portForwards", "tcp:2222:0");
         perform(id, "save", values, false);
         require(VxM::ProfileManager(id.toStdString()).loadProfile().portForwards.size() == 2, "Invalid settings replaced a valid profile");
         perform(id, "media", {{"path", ""}});
         require(manager.configuration(id).value("installationImage").toString().isEmpty(), "GUI media eject did not persist");
+        failure.clear(); completedAction.clear();
+        manager.changeMedia(id, QUrl::fromLocalFile(QString::fromStdString(iso.string())).toString(QUrl::FullyEncoded));
+        QElapsedTimer mediaDeadline; mediaDeadline.start();
+        while (manager.busy() && mediaDeadline.elapsed() < 10000) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20); QThread::msleep(1);
+        }
+        require(!manager.busy() && failure.isEmpty() && completedAction == "media", "Browsing replacement media failed");
+        require(VxM::ProfileManager(id.toStdString()).loadProfile().installationImage == iso.string(),
+            "Storage media replacement did not decode the ISO picker URL");
         perform(id, "clone", {{"name", "Copy"}});
         const auto cloned = createdId;
         require(!cloned.isEmpty() && cloned != id && manager.machines().size() == 2, "GUI clone did not publish a new VM");

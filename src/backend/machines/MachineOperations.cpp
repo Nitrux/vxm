@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #include "MachineOperations.h"
-#include "MachinePaths.h"
-#include "HardwareDetection.h"
+#include "backend/paths/MachinePaths.h"
+#include "backend/hardware/HardwareDetection.h"
 #include <QDateTime>
 #include <QFile>
 #include <QJsonDocument>

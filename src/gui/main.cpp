@@ -28,7 +28,7 @@ int main(int argc, char *argv[])
 
     QGuiApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("vxm-gui"));
-    app.setDesktopFileName(QStringLiteral("vxm-gui"));
+    app.setDesktopFileName(QStringLiteral("org.nitrux.vxm-gui"));
     app.setApplicationVersion(QStringLiteral(VXM_VERSION));
     app.setOrganizationName(QStringLiteral("Nitrux"));
     app.setOrganizationDomain(QStringLiteral("nxos.org"));
@@ -49,7 +49,7 @@ int main(int argc, char *argv[])
     about.setHomepage(QStringLiteral("https://github.com/Nitrux/vxm"));
     about.setBugAddress(QByteArrayLiteral("https://github.com/Nitrux/vxm/issues"));
     about.setProgramLogo(app.windowIcon());
-    about.setDesktopFileName(QStringLiteral("vxm-gui"));
+    about.setDesktopFileName(QStringLiteral("org.nitrux.vxm-gui"));
     KAboutData::setApplicationData(about);
     MauiApp::instance()->setIconName(QStringLiteral("vxm-gui"));
 

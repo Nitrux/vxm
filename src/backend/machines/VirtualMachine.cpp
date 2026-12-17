@@ -2,14 +2,14 @@
 // Copyright 2026 Nitrux Latinoamericana S.C. <hello@nxos.org>
 
 #include "VirtualMachine.h"
-#include "ResourceAllocation.h"
-#include "HardwareDetection.h"
+#include "backend/hardware/ResourceAllocation.h"
+#include "backend/hardware/HardwareDetection.h"
 #include "ProfileManager.h"
-#include "DeviceManager.h"
-#include "InputManager.h"
-#include "Config.h"
-#include "QemuConfiguration.h"
-#include "LaunchLog.h"
+#include "backend/hardware/DeviceManager.h"
+#include "backend/input/InputManager.h"
+#include "backend/Config.h"
+#include "backend/qemu/QemuConfiguration.h"
+#include "backend/qemu/LaunchLog.h"
 
 #include <iostream>
 #include <iomanip>
@@ -1230,10 +1230,12 @@ void VirtualMachine::start()
     args.push_back("-device");
     args.push_back("vfio-pci,host=" + gpu.audioPciAddress + ",id=hostdev2,bus=root_port1,addr=0x00.1");
 
-    // Disk (using virtio-blk, no SCSI controller needed)
+    // System disk
     args.push_back("-drive");
     args.push_back("if=none,id=disk0,cache=none,format=raw,aio=native,file=" + qemuPath(m_paths.disk));
-    args.push_back("-device"); args.push_back("virtio-blk-pci,drive=disk0");
+    args.push_back("-device");
+    args.push_back(profile.diskDevice == "nvme" ? "nvme,drive=disk0,serial=vxm-systemdisk,bootindex=1"
+        : "virtio-blk-pci,drive=disk0");
 
     for (size_t index = 0; index < profile.additionalDisks.size(); ++index) {
         const auto id = "extra" + std::to_string(index);

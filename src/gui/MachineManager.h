@@ -12,6 +12,8 @@ class MachineManager : public QObject
     Q_OBJECT
     Q_PROPERTY(QVariantList machines READ machines NOTIFY machinesChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    Q_PROPERTY(bool hardwareInventoryReady READ hardwareInventoryReady NOTIFY hardwareInventoryChanged)
+    Q_PROPERTY(bool hardwareInventoryLoading READ hardwareInventoryLoading NOTIFY hardwareInventoryChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
 public:
     explicit MachineManager(QObject *parent = nullptr);
@@ -24,6 +26,12 @@ public:
     QString errorMessage() const { return m_errorMessage; }
     Q_INVOKABLE qint64 availableStorageGiB() const;
     Q_INVOKABLE QVariantMap hardwareLimits() const;
+    bool hardwareInventoryReady() const { return m_hardwareInventoryReady; }
+    bool hardwareInventoryLoading() const { return m_hardwareInventoryLoading; }
+    Q_INVOKABLE void refreshHardwareInventory();
+    Q_INVOKABLE QVariantMap gpuInventory() const { return m_gpuInventory; }
+    Q_INVOKABLE QVariantList renderDevices() const { return m_renderDevices; }
+    Q_INVOKABLE void enableGpuBinding();
     Q_INVOKABLE QString createMachine(const QVariantMap &configuration);
     Q_INVOKABLE void reloadMachines();
     Q_INVOKABLE void startMachine(const QString &id);
@@ -32,17 +40,25 @@ public:
     Q_INVOKABLE void openLog(const QString &id);
 signals:
     void machinesChanged();
+    void hardwareInventoryChanged();
     void busyChanged();
+    void gpuBindingFinished(bool success, const QString &message);
     void operationCompleted(const QString &id, const QString &createdId, const QString &action);
     void consoleRequested(const QString &id);
     void operationFailed(const QString &message);
     void errorMessageChanged();
 private:
+    static QVariantMap discoverGpuInventory();
+    static QVariantList discoverRenderDevices(const QVariantMap &inventory);
     void setError(const QString &message);
     void pollStates();
     QHash<QString, QString> m_states;
     QHash<QString, qint64> m_launches;
     QSet<QString> m_openConsoleOnStart;
+    QVariantMap m_gpuInventory;
+    QVariantList m_renderDevices;
+    bool m_hardwareInventoryReady = false;
+    bool m_hardwareInventoryLoading = false;
     bool m_polling = false;
     bool m_busy = false;
     QVariantList m_machines;

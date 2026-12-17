@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #pragma once
-#include "MachinePaths.h"
+#include "backend/paths/MachinePaths.h"
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QString>

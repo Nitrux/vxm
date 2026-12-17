@@ -23,7 +23,7 @@ std::vector<std::string> standardQemuArguments(const Profile &profile, const Mac
     bool tpm, const std::filesystem::path &driverIso)
 {
     if ((profile.displayDevice != "virtio" && profile.displayDevice != "qxl" && profile.displayDevice != "vga")
-        || (profile.diskDevice != "sata" && profile.diskDevice != "virtio")
+        || (profile.diskDevice != "sata" && profile.diskDevice != "virtio" && profile.diskDevice != "nvme")
         || (profile.networkDevice != "e1000e" && profile.networkDevice != "virtio")
         || cpu.allocatedCores == 0 || cpu.threadsPerCore == 0 || memoryGiB == 0)
         throw std::runtime_error("Invalid standard virtual machine device configuration.");
@@ -37,7 +37,8 @@ std::vector<std::string> standardQemuArguments(const Profile &profile, const Mac
         "-drive", "if=pflash,format=raw,readonly=on,file=" + option(firmwareCode),
         "-drive", "if=pflash,format=raw,file=" + option(paths.firmwareVariables),
         "-drive", "if=none,id=systemdisk,format=raw,file=" + option(paths.disk),
-        "-device", profile.diskDevice == "virtio" ? "virtio-blk-pci,drive=systemdisk,bootindex=1"
+        "-device", profile.diskDevice == "nvme" ? "nvme,drive=systemdisk,serial=vxm-systemdisk,bootindex=1"
+            : profile.diskDevice == "virtio" ? "virtio-blk-pci,drive=systemdisk,bootindex=1"
             : "ide-hd,bus=ide.0,drive=systemdisk,bootindex=1",
         "-drive", "if=none,id=installer,media=cdrom"
             + (paths.installationImage.empty() ? std::string() : ",format=raw") + ",readonly=on"

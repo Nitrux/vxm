@@ -28,20 +28,20 @@ if((CMAKE_CXX_COMPILER_ID MATCHES "GNU") OR (CMAKE_CXX_COMPILER_ID MATCHES "Clan
 endif()
 
 add_executable(vxm
-    src/main.cpp
-    src/HardwareDetection.cpp
-    src/VirtualMachine.cpp
-    src/ResourceAllocation.cpp
-    src/DeviceManager.cpp
-    src/ProfileManager.cpp
-    src/ImageTool.cpp
-    src/MachineOperations.cpp
-    src/MachinePaths.cpp
-    src/UserPaths.cpp
-    src/InputManager.cpp
-    src/QemuConfiguration.cpp
-    src/LaunchLog.cpp
-    src/QmpClient.cpp
+    src/cli/main.cpp
+    src/backend/hardware/HardwareDetection.cpp
+    src/backend/machines/VirtualMachine.cpp
+    src/backend/hardware/ResourceAllocation.cpp
+    src/backend/hardware/DeviceManager.cpp
+    src/backend/machines/ProfileManager.cpp
+    src/backend/storage/ImageTool.cpp
+    src/backend/machines/MachineOperations.cpp
+    src/backend/paths/MachinePaths.cpp
+    src/backend/paths/UserPaths.cpp
+    src/backend/input/InputManager.cpp
+    src/backend/qemu/QemuConfiguration.cpp
+    src/backend/qemu/LaunchLog.cpp
+    src/backend/qemu/QmpClient.cpp
 )
 
 target_include_directories(vxm PRIVATE src)
@@ -61,13 +61,13 @@ add_executable(vxm-gui
     src/gui/MachineManager.h
     src/gui/SpiceConsole.h
     src/gui/SpiceConsole.cpp
-    src/QmpClient.cpp
-    src/ProfileManager.cpp
-    src/ImageTool.cpp
-    src/MachineOperations.cpp
-    src/HardwareDetection.cpp
-    src/MachinePaths.cpp
-    src/UserPaths.cpp
+    src/backend/qemu/QmpClient.cpp
+    src/backend/machines/ProfileManager.cpp
+    src/backend/storage/ImageTool.cpp
+    src/backend/machines/MachineOperations.cpp
+    src/backend/hardware/HardwareDetection.cpp
+    src/backend/paths/MachinePaths.cpp
+    src/backend/paths/UserPaths.cpp
     src/qml.qrc
 )
 set_target_properties(vxm-gui PROPERTIES AUTORCC ON AUTOMOC ON)
@@ -132,7 +132,7 @@ install(TARGETS vxm vxm-gui
 )
 
 include(GNUInstallDirs)
-install(FILES vxm-gui.desktop
+install(FILES data/org.nitrux.vxm-gui.desktop
     DESTINATION "${CMAKE_INSTALL_DATADIR}/applications"
 )
 
@@ -144,43 +144,43 @@ set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Nitrux Hypervisor Orchestrator")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "uri_herrera@nxos.org")
 set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
 set(CPACK_DEBIAN_PACKAGE_PRIORITY "optional")
-set(CPACK_DEBIAN_PACKAGE_DEPENDS "clang, coreutils, curl, mauikit (>= 4.0.5), mauikit-filebrowsing (>= 4.0.5), qml6-module-qtcore, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, nitrux-vfio-settings, ovmf, qemu-system-gui, qemu-system-modules-spice, qemu-system-modules-opengl, qemu-system-x86, qemu-utils, swtpm, virt-viewer, pkexec")
+set(CPACK_DEBIAN_PACKAGE_DEPENDS "clang, coreutils, curl, mauikit (>= 4.0.5), mauikit-filebrowsing (>= 4.0.5), qml6-module-qtcore, qml6-module-qtqml, qml6-module-qtqml-models, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, nitrux-vfio-settings, ovmf, qemu-system-gui, qemu-system-modules-spice, qemu-system-modules-opengl, qemu-system-x86, qemu-utils, swtpm, virt-viewer, pkexec, pciutils")
 set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
 include(CPack)
 
 include(CTest)
 if(BUILD_TESTING)
-    add_executable(vxm-paths-test tests/MachinePathsTest.cpp src/MachinePaths.cpp src/UserPaths.cpp)
+    add_executable(vxm-paths-test tests/MachinePathsTest.cpp src/backend/paths/MachinePaths.cpp src/backend/paths/UserPaths.cpp)
     target_include_directories(vxm-paths-test PRIVATE src)
     add_test(NAME vxm-machine-paths COMMAND vxm-paths-test)
 
     add_executable(vxm-profiles-test
         tests/MachineProfilesTest.cpp
-        src/ProfileManager.cpp
-        src/ImageTool.cpp
-        src/MachineOperations.cpp
-        src/MachinePaths.cpp
-        src/HardwareDetection.cpp
-        src/VirtualMachine.cpp
-        src/ResourceAllocation.cpp
-        src/DeviceManager.cpp
-        src/InputManager.cpp
-        src/QemuConfiguration.cpp
-        src/LaunchLog.cpp
+        src/backend/machines/ProfileManager.cpp
+        src/backend/storage/ImageTool.cpp
+        src/backend/machines/MachineOperations.cpp
+        src/backend/paths/MachinePaths.cpp
+        src/backend/hardware/HardwareDetection.cpp
+        src/backend/machines/VirtualMachine.cpp
+        src/backend/hardware/ResourceAllocation.cpp
+        src/backend/hardware/DeviceManager.cpp
+        src/backend/input/InputManager.cpp
+        src/backend/qemu/QemuConfiguration.cpp
+        src/backend/qemu/LaunchLog.cpp
     )
     target_include_directories(vxm-profiles-test PRIVATE src)
     target_link_libraries(vxm-profiles-test PRIVATE Qt6::Core)
     add_test(NAME vxm-machine-profiles COMMAND vxm-profiles-test)
 
-    add_executable(vxm-standard-test tests/StandardExecutionTest.cpp src/QemuConfiguration.cpp src/LaunchLog.cpp)
+    add_executable(vxm-standard-test tests/StandardExecutionTest.cpp src/backend/qemu/QemuConfiguration.cpp src/backend/qemu/LaunchLog.cpp)
     target_include_directories(vxm-standard-test PRIVATE src)
     add_test(NAME vxm-standard-execution COMMAND vxm-standard-test)
 
-    add_executable(vxm-resources-test tests/ResourceAllocationTest.cpp src/ResourceAllocation.cpp)
+    add_executable(vxm-resources-test tests/ResourceAllocationTest.cpp src/backend/hardware/ResourceAllocation.cpp)
     target_include_directories(vxm-resources-test PRIVATE src)
     add_test(NAME vxm-resource-allocation COMMAND vxm-resources-test)
 
-    add_executable(vxm-qemu-smoke-test tests/QemuSmokeTest.cpp src/QemuConfiguration.cpp src/QmpClient.cpp src/UserPaths.cpp)
+    add_executable(vxm-qemu-smoke-test tests/QemuSmokeTest.cpp src/backend/qemu/QemuConfiguration.cpp src/backend/qemu/QmpClient.cpp src/backend/paths/UserPaths.cpp)
     target_include_directories(vxm-qemu-smoke-test PRIVATE src)
     target_link_libraries(vxm-qemu-smoke-test PRIVATE Qt6::Core Qt6::Network)
     add_test(NAME vxm-qemu-smoke COMMAND vxm-qemu-smoke-test)
@@ -188,8 +188,8 @@ if(BUILD_TESTING)
 
     add_executable(vxm-console-smoke-test
         tests/ConsoleSmokeTest.cpp src/gui/SpiceConsole.cpp src/gui/SpiceConsole.h
-        src/ProfileManager.cpp src/ImageTool.cpp src/HardwareDetection.cpp
-        src/MachinePaths.cpp src/QemuConfiguration.cpp src/QmpClient.cpp)
+        src/backend/machines/ProfileManager.cpp src/backend/storage/ImageTool.cpp src/backend/hardware/HardwareDetection.cpp
+        src/backend/paths/MachinePaths.cpp src/backend/qemu/QemuConfiguration.cpp src/backend/qemu/QmpClient.cpp)
     set_target_properties(vxm-console-smoke-test PROPERTIES AUTOMOC ON)
     target_include_directories(vxm-console-smoke-test PRIVATE src)
     target_link_libraries(vxm-console-smoke-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Network PkgConfig::SPICE)
@@ -199,15 +199,15 @@ if(BUILD_TESTING)
 
     add_executable(vxm-manager-test
         tests/MachineManagerTest.cpp src/gui/MachineManager.cpp src/gui/MachineManager.h
-        src/ProfileManager.cpp src/ImageTool.cpp src/MachineOperations.cpp
-        src/HardwareDetection.cpp src/MachinePaths.cpp src/QmpClient.cpp)
+        src/backend/machines/ProfileManager.cpp src/backend/storage/ImageTool.cpp src/backend/machines/MachineOperations.cpp
+        src/backend/hardware/HardwareDetection.cpp src/backend/paths/MachinePaths.cpp src/backend/qemu/QmpClient.cpp)
     set_target_properties(vxm-manager-test PROPERTIES AUTOMOC ON)
     target_include_directories(vxm-manager-test PRIVATE src)
     target_link_libraries(vxm-manager-test PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Concurrent)
     add_test(NAME vxm-gui-manager COMMAND vxm-manager-test)
 
     find_package(Threads REQUIRED)
-    add_executable(vxm-qmp-test tests/QmpClientTest.cpp src/QmpClient.cpp)
+    add_executable(vxm-qmp-test tests/QmpClientTest.cpp src/backend/qemu/QmpClient.cpp)
     target_include_directories(vxm-qmp-test PRIVATE src)
     target_link_libraries(vxm-qmp-test PRIVATE Qt6::Core Qt6::Network Threads::Threads)
     add_test(NAME vxm-qmp-protocol COMMAND vxm-qmp-test)

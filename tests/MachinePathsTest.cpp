@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
-#include "MachinePaths.h"
-#include "Config.h"
+#include "backend/paths/MachinePaths.h"
+#include "backend/Config.h"
 #include <cstdlib>
 #include <iostream>
 #include <stdexcept>

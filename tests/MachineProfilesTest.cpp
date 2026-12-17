@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
-#include "ProfileManager.h"
-#include "MachinePaths.h"
-#include "VirtualMachine.h"
-#include "MachineOperations.h"
-#include "ImageTool.h"
+#include "backend/machines/ProfileManager.h"
+#include "backend/paths/MachinePaths.h"
+#include "backend/machines/VirtualMachine.h"
+#include "backend/machines/MachineOperations.h"
+#include "backend/storage/ImageTool.h"
 #include <QStandardPaths>
 #include <QCoreApplication>
 #include <QFile>
@@ -107,6 +107,11 @@ int main(int argc, char **argv)
         require(renamed.overrideCpu && renamed.overrideRam && renamed.cpuCores == 1 && renamed.ramSize == 4,
                 "Custom configuration did not round-trip");
         require(VxM::ProfileManager(second.id).loadProfile().name == "Second VM", "Save affected another VM");
+        saved.diskDevice = "nvme";
+        manager.saveProfile(saved);
+        require(manager.loadProfile().diskDevice == "nvme", "NVMe controller did not persist");
+        saved = renamed;
+        manager.saveProfile(saved);
         const auto before = read(paths.directory / "config.json");
         saved.name = " ";
         rejects([&] { manager.saveProfile(saved); }, "Invalid configuration saved");

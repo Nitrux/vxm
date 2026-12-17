@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
-#include "ResourceAllocation.h"
+#include "backend/hardware/ResourceAllocation.h"
 #include <iostream>
 #include <stdexcept>
 static void require(bool value, const char *message) { if (!value) throw std::runtime_error(message); }

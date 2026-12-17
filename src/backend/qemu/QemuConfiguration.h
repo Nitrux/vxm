@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 #pragma once
-#include "ProfileManager.h"
-#include "HardwareDetection.h"
-#include "MachinePaths.h"
+#include "backend/machines/ProfileManager.h"
+#include "backend/hardware/HardwareDetection.h"
+#include "backend/paths/MachinePaths.h"
 
 namespace VxM {
 std::string qemuOptionValue(const std::string &value);
