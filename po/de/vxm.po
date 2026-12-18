@@ -37,7 +37,7 @@ msgstr "Hypervisor-Orchestrierungsutility für Nitrux."
 # Machine translated by TolkTolk.
 # TolkTolk records:
 # [["1c975b96ec0d357d5b603edde4a385a99197c3f0869219575ae6cb4527dfb518",
-# "contextual:dee406cca5ca9cb1756479d1ad566f9ee90787c443f1f1b8fc15859a1e612699"]]
+# "contextual:88f9b58c638397c20409a31cf5ddbfd79b261d84890969e211de7ef424000a4c"]]
 #: src/gui/main.cpp:42
 msgid "VxM"
 msgstr "VxM"

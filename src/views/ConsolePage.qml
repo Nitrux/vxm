@@ -13,8 +13,8 @@ Maui.Page
     required property var machine
     property bool hideToolbarInFullscreen: false
     readonly property bool compactLayout: Maui.Handy.isMobile || width < Maui.Style.units.gridUnit * 42
-    readonly property bool paused: machine !== null && machine.state === "paused"
-    readonly property bool activeMachine: machine !== null && ["running", "paused"].includes(machine.state)
+    readonly property bool paused: machine !== null && ["paused", "suspended", "prelaunch"].includes(machine.state)
+    readonly property bool activeMachine: machine !== null && ["running", "paused", "suspended", "prelaunch"].includes(machine.state)
     property var configuration: ({})
     onMachineIdChanged: configuration = machineId.length > 0 ? machineManager.configuration(machineId) : ({})
     signal backRequested()
@@ -196,6 +196,7 @@ Maui.Page
     {
         id: consoleView
         anchors.fill: parent
+        clip: !agentConnected
         machineId: consolePage.machineId
         focus: true
         onDisconnected: Qt.callLater(consolePage.backRequested)

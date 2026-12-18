@@ -37,7 +37,7 @@ msgstr "Nitrux专用的管理程序编排工具。"
 # Machine translated by TolkTolk.
 # TolkTolk records:
 # [["1c975b96ec0d357d5b603edde4a385a99197c3f0869219575ae6cb4527dfb518",
-# "contextual:c8b0ba26f0106b27f400fde8eae57e98f0b0e486fe5bfe48c9f5deaa3af2afea"]]
+# "contextual:91d90ea358c14194b1808fafc1f8afc442f048c101dca7b014dded6a7132c62e"]]
 #: src/gui/main.cpp:42
 msgid "VxM"
 msgstr "VxM"

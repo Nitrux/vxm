@@ -15,7 +15,7 @@ QtObject
         if (!machine || machineManager.busy) return
         controller.selectedMachine = machine
         if (machine.state === "stopped") machineManager.startMachine(machine.id)
-        else if (machine.graphicsMode === "standard" && ["running", "paused"].includes(machine.state))
+        else if (machine.graphicsMode === "standard" && ["running", "paused", "suspended", "prelaunch"].includes(machine.state))
             machineManager.openConsole(machine.id)
     }
     function showManagement(action, machine)

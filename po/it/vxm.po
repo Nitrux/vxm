@@ -37,7 +37,7 @@ msgstr "Utile di orchestrazione dei hypervisor per Nitrux."
 # Machine translated by TolkTolk.
 # TolkTolk records:
 # [["1c975b96ec0d357d5b603edde4a385a99197c3f0869219575ae6cb4527dfb518",
-# "contextual:ede8ca60db28eee67d61bd5ac7c7e56d9b1e12fad249a414c500b378da102f3a"]]
+# "contextual:be242f68dceadc90964e0f5dc65cf23e855e1e3a4c0eec1f2b95d928f3d32dda"]]
 #: src/gui/main.cpp:42
 msgid "VxM"
 msgstr "VxM"

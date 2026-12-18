@@ -83,11 +83,18 @@ int main(int argc, char **argv)
         VxM::QmpClient::execute(paths.qmpSocket, "eject", {{"device", "installer"}, {"force", true}});
         VxM::QmpClient::execute(paths.qmpSocket, "blockdev-change-medium", {{"device", "installer"},
             {"filename", QString::fromStdString(paths.installationImage.string())}, {"format", "raw"}});
-        VxM::QmpClient::execute(paths.qmpSocket, "cont");
+        VxM::QmpClient::resume(paths.qmpSocket);
         require(VxM::QmpClient::execute(paths.qmpSocket, "query-status").toObject().value("running").toBool(), "VM did not resume");
         VxM::QmpClient::execute(paths.qmpSocket, "stop");
         require(!VxM::QmpClient::execute(paths.qmpSocket, "query-status").toObject().value("running").toBool(), "VM did not pause");
         VxM::QmpClient::execute(paths.qmpSocket, "system_reset");
+        require(VxM::QmpClient::execute(paths.qmpSocket, "query-status").toObject().value("status").toString() == "prelaunch",
+            "Resetting a stopped guest did not reproduce prelaunch");
+        VxM::QmpClient::resume(paths.qmpSocket);
+        require(VxM::QmpClient::execute(paths.qmpSocket, "query-status").toObject().value("running").toBool(), "VM did not resume from prelaunch");
+        VxM::QmpClient::execute(paths.qmpSocket, "stop");
+        VxM::QmpClient::restart(paths.qmpSocket);
+        require(VxM::QmpClient::execute(paths.qmpSocket, "query-status").toObject().value("running").toBool(), "Restart left VM stopped");
         VxM::QmpClient::execute(paths.qmpSocket, "quit");
         require(process.waitForFinished(5000) && process.exitStatus() == QProcess::NormalExit && !process.exitCode(), "QEMU did not quit cleanly");
         std::cout << "Real QEMU device, SPICE, media and QMP lifecycle smoke test passed.\n";

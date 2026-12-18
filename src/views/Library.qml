@@ -23,7 +23,7 @@ Maui.Page
 
     function stateText(state)
     {
-        return ({running: qsTr("Running"), paused: qsTr("Paused"), stopped: qsTr("Stopped"),
+        return ({running: qsTr("Running"), paused: qsTr("Paused"), suspended: qsTr("Suspended"), prelaunch: qsTr("Paused"), stopped: qsTr("Stopped"),
             starting: qsTr("Starting"), unavailable: qsTr("Unavailable")})[state] || state
     }
     function openMenu(machine)
@@ -58,7 +58,7 @@ Maui.Page
                     id: vmCard
                     required property var modelData
                     readonly property bool running: modelData.state === "running"
-                    readonly property bool paused: modelData.state === "paused"
+                    readonly property bool paused: ["paused", "suspended", "prelaunch"].includes(modelData.state)
                     readonly property bool compactLayout: Maui.Handy.isMobile || (cards.columns === 1 && width < Maui.Style.units.gridUnit * 30)
                     readonly property bool editable: modelData.state === "stopped" && !machineManager.busy
                     width: cards.columns > 1 ? cards.cardWidth : cards.width
@@ -426,7 +426,7 @@ Maui.Page
         id: machineMenu
         enabled: control.contextMachine !== null
         readonly property bool editable: control.contextMachine !== null && control.contextMachine.state === "stopped" && !machineManager.busy
-        readonly property bool active: control.contextMachine !== null && ["running", "paused"].includes(control.contextMachine.state)
+        readonly property bool active: control.contextMachine !== null && ["running", "paused", "suspended", "prelaunch"].includes(control.contextMachine.state)
         function updatePowerActions()
         {
             const items = [pauseMenuItem, resetMenuItem, forceOffMenuItem, powerSeparator]
@@ -439,10 +439,11 @@ Maui.Page
 
         property MenuItem pauseMenuItem: MenuItem
         {
-            text: qsTr("Pause")
-            icon.name: "media-playback-pause"
-            enabled: control.contextMachine !== null && control.contextMachine.state === "running" && !machineManager.busy
-            onTriggered: control.actionRequested("pause", control.contextMachine)
+            readonly property bool resumable: control.contextMachine !== null && ["paused", "suspended", "prelaunch"].includes(control.contextMachine.state)
+            text: resumable ? qsTr("Resume") : qsTr("Pause")
+            icon.name: resumable ? "media-playback-start" : "media-playback-pause"
+            enabled: machineMenu.active && !machineManager.busy
+            onTriggered: control.actionRequested(resumable ? "resume" : "pause", control.contextMachine)
         }
         property MenuItem resetMenuItem: MenuItem { text: qsTr("Reset"); icon.name: "view-refresh"; enabled: machineMenu.active && !machineManager.busy; onTriggered: control.actionRequested("reset", control.contextMachine) }
         property MenuItem forceOffMenuItem: MenuItem { text: qsTr("Force Off"); icon.name: "process-stop"; enabled: machineMenu.active && !machineManager.busy; Maui.Controls.status: Maui.Controls.Negative; onTriggered: control.actionRequested("force-off", control.contextMachine) }

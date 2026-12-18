@@ -5,85 +5,85 @@
         <message>
             <source>Fullscreen</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["93f2f9113746c72ac9af00244ad0d5aedaf19e5b8225114eaff4f3d3365377a2", "contextual:03a6566544655d7190252aa4a4087409f12c9614d0f2b7c149fb8908944df5a8"]]</translatorcomment>
+TolkTolk records: [["93f2f9113746c72ac9af00244ad0d5aedaf19e5b8225114eaff4f3d3365377a2", "contextual:b84a84aa1cd5401484b3a71660c74a7396132b2e193b1a1e275c0d33bdde7ab6"]]</translatorcomment>
             <translation>Pantalla completa</translation>
         </message>
         <message>
             <source>Resume</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["5685e1faf0b38db283ae1f0a07997285d8ef370a53ef7740b86c2f0d46aa0702", "contextual:d634416b5bc460bc587522b81c22566ec7c9a313f7dabe92e33bb364cdeb8e47"]]</translatorcomment>
+TolkTolk records: [["5685e1faf0b38db283ae1f0a07997285d8ef370a53ef7740b86c2f0d46aa0702", "contextual:3e6fd192fc4c377873afdb5c275791dbe95503f74dba0d7b5c237f3f553284fe"]]</translatorcomment>
             <translation>Reanudar</translation>
         </message>
         <message>
             <source>Pause</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["cd25ee5b1db8f5b0aaf73d23695c2ece0eb6e8792cbc4e618013555411e5eafa", "contextual:de6766f8035dfae95c1d1ae612f316da6e0671139974ad668b59b1a9f1af598c"]]</translatorcomment>
+TolkTolk records: [["cd25ee5b1db8f5b0aaf73d23695c2ece0eb6e8792cbc4e618013555411e5eafa", "contextual:c651aef4aab75e2e0f99a2da48aaba05860b9b8f7e3d94cf16ff422c9bdbbb46"]]</translatorcomment>
             <translation>Pausar</translation>
         </message>
         <message>
             <source>Shut Down</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["7d2434081ba522652b53b332ce91731594a6a4217998eea2844aaee6c8c5b3e6", "contextual:d4595376c9f6075db44df55a8006704ff1da021d793572bacf202639506a9936"]]</translatorcomment>
+TolkTolk records: [["7d2434081ba522652b53b332ce91731594a6a4217998eea2844aaee6c8c5b3e6", "contextual:49bb875a4283e4bf0c7989b1ac714d524b0be2fe433c4acf317f5fb004053286"]]</translatorcomment>
             <translation>Apagar</translation>
         </message>
         <message>
             <source>VM Information</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["10ac6590f9aefaac4c4710ff139dd3295d3b1cada69974466e6d0a79f851c546", "contextual:98f737db23a5cbdfed45d007fdbfe6e92ed0c7a7dd039ec181ce683eb743abad"]]</translatorcomment>
+TolkTolk records: [["10ac6590f9aefaac4c4710ff139dd3295d3b1cada69974466e6d0a79f851c546", "contextual:2488bb36b6ec9d12965f8796f845b4d1c31d190007866935610a17627b6b2c1f"]]</translatorcomment>
             <translation>Información de la VM</translation>
         </message>
         <message>
             <source>Keyboard</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["f023f7dd89c894c9ecaab5864b2185c91a52074d47d0e93ff019f9df13bc4b53", "contextual:650598520e8ebb45bfc39b9c1a69f071948811fd79fcd0c57b312f0f3c42f265"]]</translatorcomment>
+TolkTolk records: [["f023f7dd89c894c9ecaab5864b2185c91a52074d47d0e93ff019f9df13bc4b53", "contextual:681663d5fcbb872b9b7a66fb81dcfe169e66045eb7e0de8c1eb210b63175dc2d"]]</translatorcomment>
             <translation>Teclado</translation>
         </message>
         <message>
             <source>Release Keyboard Focus</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["a0af4b88836697e887697d553b4385923753202030bb3fdd2a1562d751616a94", "contextual:3430b607b6c60434b1f54fe7ec5fa2b03b91aca4127a012e6937ea0fafd5c508"]]</translatorcomment>
+TolkTolk records: [["a0af4b88836697e887697d553b4385923753202030bb3fdd2a1562d751616a94", "contextual:c66ec4f4b2315244d17385e996e4782acf343ffffb6708e640489e2d4e44e505"]]</translatorcomment>
             <translation>Libera el foco del teclado</translation>
         </message>
         <message>
             <source>Keyboard Shortcuts</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["95020e74e4ad156831d7cae60d032288de248341f898fe7c2394f9f4d271a49f", "contextual:57ff8ec3af25b4ad8c198f0724f8302174fcc1e5f7aaba5fb95c0e465f31e566"]]</translatorcomment>
+TolkTolk records: [["95020e74e4ad156831d7cae60d032288de248341f898fe7c2394f9f4d271a49f", "contextual:3d571f18cf63254cdd198f26e97fa3b983a17ebf4cc8a615d36df05f47111c82"]]</translatorcomment>
             <translation>Atajos de teclado</translation>
         </message>
         <message>
             <source>Files</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["f7b3eac1cf97193da969b26b84e10adaffa6bec77dd61d9ddeb3eaa48cbd7a17", "contextual:2ce43ba3269f226563b4383ce579be6961c35b563219751af1419d7ab661ca28"]]</translatorcomment>
+TolkTolk records: [["f7b3eac1cf97193da969b26b84e10adaffa6bec77dd61d9ddeb3eaa48cbd7a17", "contextual:3bae32502c1528264fdbd65fd866ab183542e5bd5562ba7931ebc3fe35db1deb"]]</translatorcomment>
             <translation>Archivos</translation>
         </message>
         <message>
             <source>USB Devices</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["6720793145efebdd96eb9c00fc05e4ff195c253f6409ee7e0a74ef194598247c", "contextual:4873cbc110d2d4fed0c93203cbaafd9e6a02ebd89ede747e11ed02e474dbaf87"]]</translatorcomment>
+TolkTolk records: [["6720793145efebdd96eb9c00fc05e4ff195c253f6409ee7e0a74ef194598247c", "contextual:06d0db21aaa27899fee192262b68dfa2e74e0f91f146dd9d6b77e3838d58d23a"]]</translatorcomment>
             <translation>Dispositivos USB</translation>
         </message>
         <message>
             <source>No USB devices available</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["77d43d72898dc22daa155606f44379fbb0d1630f6cf427197ca60345ba64a3d4", "contextual:ed4afe5b11266ced5f275abeddb84f272f821d72aba0bb0ff65a54fdda2f2c0a"]]</translatorcomment>
+TolkTolk records: [["77d43d72898dc22daa155606f44379fbb0d1630f6cf427197ca60345ba64a3d4", "contextual:05322344909c076114af96015e7c31c35d2fe983985e6f65d2fcfadda81b1cba"]]</translatorcomment>
             <translation>No hay dispositivos USB disponibles</translation>
         </message>
         <message>
             <source>Open VM Log</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["546d48ad09c3b3821035361132a30c064b42ec9ece8b6fc00284f7de19f7e74c", "contextual:dad3a077561bd73af4d197bac5a87e609c198da62702857ff6f8a4e1fab7c44d"]]</translatorcomment>
+TolkTolk records: [["546d48ad09c3b3821035361132a30c064b42ec9ece8b6fc00284f7de19f7e74c", "contextual:3ae81cc98e78b13edfb494a74039ce65d7037422fc3478f19dc3283904bd78dc"]]</translatorcomment>
             <translation>Abrir registro de la VM</translation>
         </message>
         <message>
             <source>Restart</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["4d1e6caec77227ecacfeb9bfbed06f1be940db6cca344311a439102dd0070ad4", "contextual:024ad92149039cf48d3feec2593b977453f85945f92ae996718cdf3765fea0b2"]]</translatorcomment>
+TolkTolk records: [["4d1e6caec77227ecacfeb9bfbed06f1be940db6cca344311a439102dd0070ad4", "contextual:06cda86bf9c5d8d48048798ec73fc62084a0a42897253a2dc20f34174e4c21fd"]]</translatorcomment>
             <translation>Reiniciar</translation>
         </message>
         <message>
             <source>Force Off</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["bc2b77067cb245ea990bce9c95fddfe25ea9c7e26cd24e2da7f742c506c2e439", "contextual:7f448057edf1aca0665560afa50790cf1f2b1e2d220d9bb66a97d3e4bd4a71a3"]]</translatorcomment>
+TolkTolk records: [["bc2b77067cb245ea990bce9c95fddfe25ea9c7e26cd24e2da7f742c506c2e439", "contextual:f31725751b8d609e155f0a5872d95e259db53421c9e332b03550669b7e2e6173"]]</translatorcomment>
             <translation>Forzar Apagado</translation>
         </message>
         <message>
@@ -107,241 +107,241 @@ TolkTolk records: [["c49236b2eeb2435a61debf2ef0ecec9b44f3acb6fc1e6ac0543d0cd7098
         <message>
             <source>Statistics Unavailable</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["a79bd5d3ee1404f9d1959ed97335057749417b9033ef1d35af07048a06559ee6", "contextual:3b6b5af1cfc4a981578ecfcc93a0a2655e8be3c87032bf3e0e52c7c0f9b2c4f7"]]</translatorcomment>
+TolkTolk records: [["a79bd5d3ee1404f9d1959ed97335057749417b9033ef1d35af07048a06559ee6", "contextual:321658a05679564cf29d8af9e01c2ff3a591f1a5c01525b330673d1c1f7bf72c"]]</translatorcomment>
             <translation>Estadísticas no disponibles</translation>
         </message>
         <message>
             <source>Reading VM statistics…</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["e14cf5ccaac1591c6c1ca6473ee6e13e6d634359db1c092825bac5cd329fcce7", "contextual:51907d2c2d023cdb02dfec26f9d73a02eb38953c3efa30413b6c2564acc42493"]]</translatorcomment>
-            <translation>Leyendo estadísticas de la máquina virtual…</translation>
+TolkTolk records: [["75e7da305b5046802bf3d71bf7c9b6fee3a7a66a4bd4769b199556575849599d", "contextual:4e58d8c8dee8b40bfc8d5e64bdfdb576252742c13f88c6663f9376e3eb25b0a7"]]</translatorcomment>
+            <translation>Leyendo estadísticas de la VM…</translation>
         </message>
         <message>
             <source>CPU Usage</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["4c526bbc5a8bfe09741d317e1358fe358f122bc5b3aef2f8ab3f2ade3b5f3d05", "contextual:4c853c50efa79ad2e9bfff639d3a06a62478dbf4e106922643480d21a6f33c91"]]</translatorcomment>
+TolkTolk records: [["4c526bbc5a8bfe09741d317e1358fe358f122bc5b3aef2f8ab3f2ade3b5f3d05", "contextual:8def34b86f55e13d1bd9f5be195b86a1b6c1dc76d45b547ea6434732ed421ef3"]]</translatorcomment>
             <translation>Uso de CPU</translation>
         </message>
         <message>
             <source>CPU usage across the VM’s virtual processors.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["fa3f325887f9062ed5cefae2a7181974ebf6a2b2ce05de906faee605b7685f54", "contextual:4c853c50efa79ad2e9bfff639d3a06a62478dbf4e106922643480d21a6f33c91"]]</translatorcomment>
+TolkTolk records: [["fa3f325887f9062ed5cefae2a7181974ebf6a2b2ce05de906faee605b7685f54", "contextual:8def34b86f55e13d1bd9f5be195b86a1b6c1dc76d45b547ea6434732ed421ef3"]]</translatorcomment>
             <translation>Uso de la CPU en los procesadores virtuales de la máquina virtual.</translation>
         </message>
         <message>
             <source>%1%</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["5c43294297944e10fb5fcdea937b13d1baa1a2ae6d2779ef01f8ce82150092aa", "contextual:4c853c50efa79ad2e9bfff639d3a06a62478dbf4e106922643480d21a6f33c91"]]</translatorcomment>
+TolkTolk records: [["5c43294297944e10fb5fcdea937b13d1baa1a2ae6d2779ef01f8ce82150092aa", "contextual:8def34b86f55e13d1bd9f5be195b86a1b6c1dc76d45b547ea6434732ed421ef3"]]</translatorcomment>
             <translation>%1%</translation>
         </message>
         <message>
             <source>Host Memory</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["e1643dca7f7331a52bad03fe36093c1f70021a470e30285bd46839b582c2629e", "contextual:9fb38a8ee692b24fd06f5cd0083df3d5309dcb5f6ec3d5af51efe2878376c0db"]]</translatorcomment>
+TolkTolk records: [["e1643dca7f7331a52bad03fe36093c1f70021a470e30285bd46839b582c2629e", "contextual:69c8f0a08a964b075c644fef94c7bb08ffa1ddcb90be8b7d02e208e32abd1fb5"]]</translatorcomment>
             <translation>Memoria del anfitrión</translation>
         </message>
         <message>
             <source>Resident memory of the QEMU process.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["3a2196eadf864c2fe9ad428ab91bfbb720d47b3ba1de2a86da35aa118ddd682f", "contextual:9fb38a8ee692b24fd06f5cd0083df3d5309dcb5f6ec3d5af51efe2878376c0db"]]</translatorcomment>
+TolkTolk records: [["3a2196eadf864c2fe9ad428ab91bfbb720d47b3ba1de2a86da35aa118ddd682f", "contextual:69c8f0a08a964b075c644fef94c7bb08ffa1ddcb90be8b7d02e208e32abd1fb5"]]</translatorcomment>
             <translation>Memoria residente del proceso QEMU.</translation>
         </message>
         <message>
             <source>Assigned Memory</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["780d50518fce29f2a6fc0767ea2ce011ba01c85080f3614acffddd3bc1a4a982", "contextual:18181df08dd954c1b1f26c2de94ac54032277882f69f3c1c29a550617d6fd6bc"]]</translatorcomment>
+TolkTolk records: [["780d50518fce29f2a6fc0767ea2ce011ba01c85080f3614acffddd3bc1a4a982", "contextual:b1d5a88a67480032fdb6ebdaaa323b85be45fbb511ed03efb172e66e92243481"]]</translatorcomment>
             <translation>Memoria asignada</translation>
         </message>
         <message>
             <source>Memory presented to the guest.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["64b7c3c27cead90339bd5b3683908b0008dbee19974928c11ce1f56480e91533", "contextual:18181df08dd954c1b1f26c2de94ac54032277882f69f3c1c29a550617d6fd6bc"]]</translatorcomment>
+TolkTolk records: [["64b7c3c27cead90339bd5b3683908b0008dbee19974928c11ce1f56480e91533", "contextual:b1d5a88a67480032fdb6ebdaaa323b85be45fbb511ed03efb172e66e92243481"]]</translatorcomment>
             <translation>Memoria presentada al huésped.</translation>
         </message>
         <message>
             <source>Virtual CPUs</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["47d61811e62960a88ac5c06b947502832d5ab0b3ed67082d2d204d7ba633d0eb", "contextual:27adefe266eed66974ced6b35d7777dba9c279dc6581a5b52dd4141017ca6b2d"]]</translatorcomment>
+TolkTolk records: [["47d61811e62960a88ac5c06b947502832d5ab0b3ed67082d2d204d7ba633d0eb", "contextual:fe034e912ff1707c3f1e503e32e86e3809beb656907bf9feadd149e1f4153e56"]]</translatorcomment>
             <translation>Cpu virtuales</translation>
         </message>
         <message>
             <source>Processors presented to the guest.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["517cb7061f2bbd59fb2953e9f973975ce96a8608366dfd555b93a0c35487e599", "contextual:989d151986151453e78138954799387bbf8209ea388bf16b4e688e5affc31da4"]]</translatorcomment>
+TolkTolk records: [["517cb7061f2bbd59fb2953e9f973975ce96a8608366dfd555b93a0c35487e599", "contextual:28dba05bd69f819bc68f71278ace2434cce202445ca4a804ff9c6d2b4f51e493"]]</translatorcomment>
             <translation>Procesadores presentados al huésped.</translation>
         </message>
         <message>
             <source>Uptime</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["7e21a8bc90e8ab562739feea340df1b777f20a2df43db293268bbf98ef77d791", "contextual:acd2dc26ff790f3b07dc54480bb47a65846a8f63d5643464d5dd87ad0fc40028"]]</translatorcomment>
+TolkTolk records: [["7e21a8bc90e8ab562739feea340df1b777f20a2df43db293268bbf98ef77d791", "contextual:175ba375a73bb42671e6d8c095ac66ecab37d2a1b0f766f05b44f2138949922d"]]</translatorcomment>
             <translation>Tiempo en funcionamiento</translation>
         </message>
         <message>
             <source>Time since the QEMU process started.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["c85ea2ca412159bfac0467ae8b1274810d11162c8f740b3661b415b92a9776a6", "contextual:a24b241a103c2d0da157603cc26f61f89aaa3920df4a659103221369536fdc8e"]]</translatorcomment>
+TolkTolk records: [["c85ea2ca412159bfac0467ae8b1274810d11162c8f740b3661b415b92a9776a6", "contextual:d049ad854f6dda3b5ac02cd813b8ecce9e9e68c1de295068dc892d9ddbfde292"]]</translatorcomment>
             <translation>Tiempo desde que se inició el proceso QEMU.</translation>
         </message>
         <message>
             <source>Disk Read</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["01d9b8f679a3cc3d35067bcef28b90ee45f3339a6fd89aa0bc5d9c146f3cb1cb", "contextual:c865ad86e99aa3bbb6e5cb9f6bd3e8d5818d9904ba77ba010fc3a3ac51401e74"]]</translatorcomment>
+TolkTolk records: [["01d9b8f679a3cc3d35067bcef28b90ee45f3339a6fd89aa0bc5d9c146f3cb1cb", "contextual:94849af784ba6599ee6159d2784e884071d1f26136898419025867ee999bf92f"]]</translatorcomment>
             <translation>Lectura de disco</translation>
         </message>
         <message>
             <source>Total bytes read through the VM’s block devices.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["e2c74c8f0fdad85cd46cf86c9fa3bdb331a2a0b4be0ae8ebfd676a02b40622ad", "contextual:444ea5f7d55cd4c112fbe7845e11fa75207d3e2914269f15ffa92e9d35b7d7be"]]</translatorcomment>
-            <translation>Total de bytes leídos a través de los dispositivos de bloques de la máquina virtual.</translation>
+TolkTolk records: [["6a7cc9f5d354b443d845775c98e9ef1b50bc47e1810e550dd9645e9d29f822eb", "contextual:77dfb5f940a9d12f97a47fe186d457b0680e2c0eb2d32c671a37c49629b86450"]]</translatorcomment>
+            <translation>Total de bytes leídos a través de los dispositivos de bloque de la máquina virtual.</translation>
         </message>
         <message>
             <source>Disk Written</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["a62c5ae5e5b016ca9feb9f83cf7de887ed423a398e36e0d4920c9074b0ff9314", "contextual:8b70f0b03461b4b4d98c0d60f795becce5cf920146c088f235238726c1fd5279"]]</translatorcomment>
+TolkTolk records: [["a62c5ae5e5b016ca9feb9f83cf7de887ed423a398e36e0d4920c9074b0ff9314", "contextual:984ba2babe512a8a8b919f03e2746cdc7c75d00a12d8d6b38f78fcf50dc0a90d"]]</translatorcomment>
             <translation>Escritura en disco</translation>
         </message>
         <message>
             <source>Total bytes written through the VM’s block devices.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["e30572adcd96d276a4b2de68fa7e27db73ec2123aa9bafe73d4b81652a311588", "contextual:923f6d6fd57516fb3a659f003474e8d366920c7bf6e0416f78f726a61aeea0b4"]]</translatorcomment>
+TolkTolk records: [["e30572adcd96d276a4b2de68fa7e27db73ec2123aa9bafe73d4b81652a311588", "contextual:a6d081d92b25a2f7f41d1989b6c78866d6a0624213632cac307df2b16c980dc5"]]</translatorcomment>
             <translation>Total de bytes escritos a través de los dispositivos de bloque de la máquina virtual.</translation>
         </message>
         <message>
             <source>Display Resolution</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["b20cc14289454d0f1048c001fd9261de88c99dfd7b8c054f80f108dba3cd7441", "contextual:c34a19fd2e7910c9a54546f5174ac2287a0311b8293756be332d495ce05edf9b"]]</translatorcomment>
+TolkTolk records: [["b20cc14289454d0f1048c001fd9261de88c99dfd7b8c054f80f108dba3cd7441", "contextual:369d72427cb5ad98d07dcfc7e6c5727c2e6ea8b99b6876fd05b5b00a6c01b4fc"]]</translatorcomment>
             <translation>Resolución de pantalla</translation>
         </message>
         <message>
             <source>Current guest display size.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["7eaeaa46fd015f3509f200115f8a38ad2e0034fbbf441481ed4101f901534a51", "contextual:13101143a019b8be493686ffc4021d185e8434de423fc07af40ba5a6f22dea6d"]]</translatorcomment>
+TolkTolk records: [["7eaeaa46fd015f3509f200115f8a38ad2e0034fbbf441481ed4101f901534a51", "contextual:67cd4833d1994e6abea8d3078e118b3884a37c087ee9977775c29050cc24e47b"]]</translatorcomment>
             <translation>Tamaño actual de la pantalla del huésped.</translation>
         </message>
         <message>
             <source>%1 × %2</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["795a551da8cd8c5d76829293f4e3cbac18b5cfbbf2d8b6db9d0033516c33cb28", "contextual:f696eabcdf194266183b9984fd5a8c87ac8360beae1a1c293dae8148fdaf8850"]]</translatorcomment>
+TolkTolk records: [["795a551da8cd8c5d76829293f4e3cbac18b5cfbbf2d8b6db9d0033516c33cb28", "contextual:f1ca955751fd14fd2446d38b9f154ebfa570f9a1208c56b64f398e84184ccd39"]]</translatorcomment>
             <translation>%1 × %2</translation>
         </message>
         <message>
             <source>Display Transport</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["bcbcba69efa5bb4e8ab205d83c26c22ed9af5858ec0f7fca34ab525d63816217", "contextual:8021b58e24e454f825b11067558d3c8560002c27ccc6610635cb1848a4e9cf68"]]</translatorcomment>
+TolkTolk records: [["bcbcba69efa5bb4e8ab205d83c26c22ed9af5858ec0f7fca34ab525d63816217", "contextual:a22a2cee58792f3704891bd72e7a2d3544ca551294be764b3e5a3e1773e1cce8"]]</translatorcomment>
             <translation>Transporte de pantalla</translation>
         </message>
         <message>
             <source>How VxM presents the guest display.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["4d72599a534638bf5e3d5459a1786fcfe246dccb2cd93f2364422b79b1236a2e", "contextual:8021b58e24e454f825b11067558d3c8560002c27ccc6610635cb1848a4e9cf68"]]</translatorcomment>
+TolkTolk records: [["4d72599a534638bf5e3d5459a1786fcfe246dccb2cd93f2364422b79b1236a2e", "contextual:a22a2cee58792f3704891bd72e7a2d3544ca551294be764b3e5a3e1773e1cce8"]]</translatorcomment>
             <translation>Cómo presenta VxM la pantalla del huésped.</translation>
         </message>
         <message>
             <source>VM Rendering GPU</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["93854ee4db2538610f5becaddfcd2af37c19f0a095dc1c31d4c25d90f2ae3350", "contextual:628cd087f1433d8c1d507ccc665f63760831f1dbe9272ff8231ecc871e3297b5"]]</translatorcomment>
+TolkTolk records: [["93854ee4db2538610f5becaddfcd2af37c19f0a095dc1c31d4c25d90f2ae3350", "contextual:70aa7bb072ef70590aa75492023c335a09edbac8ac5efc28c896774b3d74376f"]]</translatorcomment>
             <translation>GPU de renderizado de la VM</translation>
         </message>
         <message>
             <source>Host GPU selected for the VM’s virtual 3D acceleration.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["1ce1d36c7596af327cf1f7adfbb63524b1ce19161009c7f4b41332c8c8c31f37", "contextual:a5d782647de9cab2bd1a949da4390dfbc0a1166ee57cbab93eb136c2f8bfac9d"]]</translatorcomment>
+TolkTolk records: [["1ce1d36c7596af327cf1f7adfbb63524b1ce19161009c7f4b41332c8c8c31f37", "contextual:a92134efb8cf8b68d1a44b0ccef93a8ca273468279f4ac58e6785efd20aaf775"]]</translatorcomment>
             <translation>La GPU del anfitrión seleccionada para la aceleración 3D virtual de la máquina virtual.</translation>
         </message>
         <message>
             <source>Not used</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["4e77cf25d2e344e8a34e1013081f35db3070f4acc4d8e1c4d954fb8e663ef4d9", "contextual:23e3c48e9ef2c40d0f23c5661f82ff5c88048231c4b0dcb9ca6e668f0b1481d6"]]</translatorcomment>
+TolkTolk records: [["4e77cf25d2e344e8a34e1013081f35db3070f4acc4d8e1c4d954fb8e663ef4d9", "contextual:37000c4816de62d3b8f9618e7e411f59a9bb212b8ccd64d711a7c31ca2f2c0c0"]]</translatorcomment>
             <translation>No se utiliza</translation>
         </message>
         <message>
             <source>Unavailable</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["b781f6bd9b98e43d557bc80c4c6838cc1130b1db4f687d2e39f4396f482a642b", "contextual:34a384ddf6c644168b0c6df9371807534e86795d8e28ed792d9a1382e1ddd332"]]</translatorcomment>
+TolkTolk records: [["b781f6bd9b98e43d557bc80c4c6838cc1130b1db4f687d2e39f4396f482a642b", "contextual:bb681d4d68c8533ecd860b5228b6317f65acad005fbaed0c188d6f90e46b2fb1"]]</translatorcomment>
             <translation>No disponible</translation>
         </message>
         <message>
             <source>Host CPU Pressure</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["ab738351c4521eb30ce2074c64d82ca12bbbe27d5f4a092f96beb0cdff0bdac8", "contextual:3daf1f8bb7b256174fd008bd6b4164408746fba3338f6eb31dcb6525dcdf3420"]]</translatorcomment>
+TolkTolk records: [["ab738351c4521eb30ce2074c64d82ca12bbbe27d5f4a092f96beb0cdff0bdac8", "contextual:10e5ba5d8072f5a8fdda4e2d89c68d88bdd0a9f7ec9f7a7def2155b70a14b08b"]]</translatorcomment>
             <translation>Presión de CPU del anfitrión</translation>
         </message>
         <message>
             <source>Time tasks waited for CPU during the last ten seconds.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["00fe2c8e7f421d866f48ff284d5fa279d661776a9a7ebd39920b3390f3ad944c", "contextual:3daf1f8bb7b256174fd008bd6b4164408746fba3338f6eb31dcb6525dcdf3420"]]</translatorcomment>
+TolkTolk records: [["00fe2c8e7f421d866f48ff284d5fa279d661776a9a7ebd39920b3390f3ad944c", "contextual:10e5ba5d8072f5a8fdda4e2d89c68d88bdd0a9f7ec9f7a7def2155b70a14b08b"]]</translatorcomment>
             <translation>Tareas que esperaron por el CPU durante los últimos diez segundos.</translation>
         </message>
         <message>
             <source>Host Memory Pressure</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["43584592472eb109484bbf9487fb90036268a59a794536ae96f37e8ebda9f01a", "contextual:8b6468d48ce09a89fadeac83f5c8f6a92998cee87af13314992be8ba67c3ddfd"]]</translatorcomment>
+TolkTolk records: [["43584592472eb109484bbf9487fb90036268a59a794536ae96f37e8ebda9f01a", "contextual:d7fbab9efd94bb44f4818153f84b5414b9a3671a2d1107fc1e2caef54a699550"]]</translatorcomment>
             <translation>Presión de memoria del anfitrión</translation>
         </message>
         <message>
             <source>Time tasks stalled on memory during the last ten seconds.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["c134b0ba6d6491d80fd5b999daad5791686b46a99903e3cd7a5f8e66d2b845ce", "contextual:8b6468d48ce09a89fadeac83f5c8f6a92998cee87af13314992be8ba67c3ddfd"]]</translatorcomment>
+TolkTolk records: [["c134b0ba6d6491d80fd5b999daad5791686b46a99903e3cd7a5f8e66d2b845ce", "contextual:d7fbab9efd94bb44f4818153f84b5414b9a3671a2d1107fc1e2caef54a699550"]]</translatorcomment>
             <translation>Tareas que se bloquearon en la memoria durante los últimos diez segundos.</translation>
         </message>
         <message>
             <source>Guest Integration</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["23bbe4b23f060ae922bc43da0228833dbeee4517787403e0f3c99c177abbd748", "contextual:f8e7caa5835b9747bc12eb2d58a02832519c39626fe911aea11b8f0456481875"]]</translatorcomment>
+TolkTolk records: [["23bbe4b23f060ae922bc43da0228833dbeee4517787403e0f3c99c177abbd748", "contextual:b5f925f576c30370b4e70e56e73137ceae162a1fcddacc1a504c29e5af2c6df4"]]</translatorcomment>
             <translation>Integración de invitados</translation>
         </message>
         <message>
             <source>Connection to the SPICE guest tools.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["716d9adf57351c981b3ad7a48638c000776f936ae7ee1cf1f0c425dfd8bed4cf", "contextual:f8e7caa5835b9747bc12eb2d58a02832519c39626fe911aea11b8f0456481875"]]</translatorcomment>
+TolkTolk records: [["716d9adf57351c981b3ad7a48638c000776f936ae7ee1cf1f0c425dfd8bed4cf", "contextual:b5f925f576c30370b4e70e56e73137ceae162a1fcddacc1a504c29e5af2c6df4"]]</translatorcomment>
             <translation>Conexión a las herramientas de invitado SPICE.</translation>
         </message>
         <message>
             <source>Console disconnected</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["543d3be3d805d991835660f1399153be0f06362772733f9a9b91bba3ea0acd2c", "contextual:f8e7caa5835b9747bc12eb2d58a02832519c39626fe911aea11b8f0456481875"]]</translatorcomment>
+TolkTolk records: [["543d3be3d805d991835660f1399153be0f06362772733f9a9b91bba3ea0acd2c", "contextual:b5f925f576c30370b4e70e56e73137ceae162a1fcddacc1a504c29e5af2c6df4"]]</translatorcomment>
             <translation>Conexión a la consola desconectada</translation>
         </message>
         <message>
             <source>Connected</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["7444e37ea660c24cfd6b41770439c893cc43ec1a8c8a2ecf99aa4d826c4f385b", "contextual:f8e7caa5835b9747bc12eb2d58a02832519c39626fe911aea11b8f0456481875"]]</translatorcomment>
+TolkTolk records: [["7444e37ea660c24cfd6b41770439c893cc43ec1a8c8a2ecf99aa4d826c4f385b", "contextual:b5f925f576c30370b4e70e56e73137ceae162a1fcddacc1a504c29e5af2c6df4"]]</translatorcomment>
             <translation>Conectado</translation>
         </message>
         <message>
             <source>Disconnected</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["879b012449c1fd87daa10663d8ce5668a5607e61b74c33a023410893e5873d0a", "contextual:e14563a71c5da2bc5d7240446fe1ccc6bc0349dbef13e6e649366695aa5644a0"]]</translatorcomment>
+TolkTolk records: [["879b012449c1fd87daa10663d8ce5668a5607e61b74c33a023410893e5873d0a", "contextual:945d674a0b2dc6f4264c0bb02cb664286de3a7b1cae25594afceb6c7e0f5f25b"]]</translatorcomment>
             <translation>Desconectado</translation>
         </message>
         <message>
             <source>Back to Library</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["183b5a7e673384d9c87e8ba8f3323b501d8ece244af1e824ea90d28489558da3", "contextual:d74a251f022bf1c08405695cb9810a04b9372b5b9da12f757a0c6248f65a23e6"]]</translatorcomment>
-            <translation>Volver a la biblioteca</translation>
+TolkTolk records: [["f744b332cc657ea0ad390aaa64939d5c30a2a0c6696504da64b64b228eb30b71", "contextual:15efa8915e6c7b6c343fbaac2d1b3b1840bf854b444ad4657e1e89958142ce4a"]]</translatorcomment>
+            <translation>Volver a la Biblioteca</translation>
         </message>
         <message>
             <source>Restart Virtual Machine</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["831cb4226b0829842adeebfb482afefafc4ae8ae89779d12d8d4135f9c71800e", "contextual:f4a2367edb203f720d83f29a008f0711ce5b53e31e3470f99111bad252cde2a1"]]</translatorcomment>
+TolkTolk records: [["831cb4226b0829842adeebfb482afefafc4ae8ae89779d12d8d4135f9c71800e", "contextual:b6d2a5a2b9d5a0f2b468be7087d9ebc2f4deb300aa0e86ea44d557347648cf1d"]]</translatorcomment>
             <translation>Reiniciar la máquina virtual</translation>
         </message>
         <message>
             <source>Force Off Virtual Machine</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["743225192a2a456d8e20f236ba2c614d6ad595527e4a4435badba1a030c702ee", "contextual:f4a2367edb203f720d83f29a008f0711ce5b53e31e3470f99111bad252cde2a1"]]</translatorcomment>
+TolkTolk records: [["743225192a2a456d8e20f236ba2c614d6ad595527e4a4435badba1a030c702ee", "contextual:b6d2a5a2b9d5a0f2b468be7087d9ebc2f4deb300aa0e86ea44d557347648cf1d"]]</translatorcomment>
             <translation>Forzar apagado de la máquina virtual</translation>
         </message>
         <message>
             <source>Restart the VM immediately? Unsaved work will be lost.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["ba5600fbfb3b6699d4cf8ee8f470b7315465e99fa7c03be0ef9794d2710fef8d", "contextual:c7a3be8b083703b796b536658da53c32fb14f902cc728ad85afb4e15a9f63071"]]</translatorcomment>
+TolkTolk records: [["ba5600fbfb3b6699d4cf8ee8f470b7315465e99fa7c03be0ef9794d2710fef8d", "contextual:12edb9334444e4b7690d50abcf2cb0bb51cd15826a8d12513900b8a46fbd0a22"]]</translatorcomment>
             <translation>¿Reiniciar la máquina virtual de inmediato? Los datos no guardados se perderán.</translation>
         </message>
         <message>
             <source>Force the VM to power off? Unsaved work will be lost.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["9e768c9b71512f577de4902ebd01f801d43dd3af0deac29559c1529fe1b3e01e", "contextual:0d0a578caeef3e8b85dec72a9e9f289a12b7cfc644f04950e0319879872f766c"]]</translatorcomment>
+TolkTolk records: [["9e768c9b71512f577de4902ebd01f801d43dd3af0deac29559c1529fe1b3e01e", "contextual:643e4aca3f6e2b894581d77978714b824ba1534aa1b78a8ffeb76e36ecb4def7"]]</translatorcomment>
             <translation>¿Forzar la apertura de la máquina virtual? Se perderá el trabajo no guardado.</translation>
         </message>
     </context>
@@ -371,43 +371,49 @@ TolkTolk records: [["50327c9879a8fd656194f13c9708c62f71558556b9965bf49ce184fe31c
         <message>
             <source>Running</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["d2f423908e1ba509edd342a3a660fcb12511920dd0c7d9746a75a90265db7749", "contextual:5e469600829cec6fa5648d38c985da5878454be607272ca10ae9eb734a8ca200"]]</translatorcomment>
+TolkTolk records: [["d2f423908e1ba509edd342a3a660fcb12511920dd0c7d9746a75a90265db7749", "contextual:b92fce2b8365f7c2c19572c916be95961052a4fb100efbe02b627a0bb2abbd5e"]]</translatorcomment>
             <translation>En ejecución</translation>
         </message>
         <message>
             <source>Paused</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["d455cfb682d3705f35a598a9c7c21ba29132310c93beae34361e5084861c827e", "contextual:5e469600829cec6fa5648d38c985da5878454be607272ca10ae9eb734a8ca200"]]</translatorcomment>
+TolkTolk records: [["d455cfb682d3705f35a598a9c7c21ba29132310c93beae34361e5084861c827e", "contextual:b92fce2b8365f7c2c19572c916be95961052a4fb100efbe02b627a0bb2abbd5e"]]</translatorcomment>
             <translation>Pausado</translation>
         </message>
         <message>
             <source>Stopped</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["92c57ebc23abe27591036205c781a65d860bc3d5c36960d9e33fcbd217160ff0", "contextual:5e469600829cec6fa5648d38c985da5878454be607272ca10ae9eb734a8ca200"]]</translatorcomment>
+TolkTolk records: [["92c57ebc23abe27591036205c781a65d860bc3d5c36960d9e33fcbd217160ff0", "contextual:b92fce2b8365f7c2c19572c916be95961052a4fb100efbe02b627a0bb2abbd5e"]]</translatorcomment>
             <translation>Detenido</translation>
+        </message>
+        <message>
+            <source>Suspended</source>
+            <translatorcomment>Machine translated by TolkTolk.
+TolkTolk records: [["6d0de22751da62efda46926fd1c772886e300a2a045f342d62d88b78f2b76b8b", "contextual:b92fce2b8365f7c2c19572c916be95961052a4fb100efbe02b627a0bb2abbd5e"]]</translatorcomment>
+            <translation>Suspendido</translation>
         </message>
         <message>
             <source>Starting</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["4ec788bb71834bf0398c7afed8833205903bffea318be40090cfd1600cd3d56f", "contextual:d1e91e0535a3cb48d1574c326a9510c4a97953b2d1f6b61273d872dcc6d839ce"]]</translatorcomment>
+TolkTolk records: [["4ec788bb71834bf0398c7afed8833205903bffea318be40090cfd1600cd3d56f", "contextual:a6c4769b91a1d546581d21056c9b768a618cc45ba3d697cee94c65d1bd6443e5"]]</translatorcomment>
             <translation>Iniciando</translation>
         </message>
         <message>
             <source>Unavailable</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["b781f6bd9b98e43d557bc80c4c6838cc1130b1db4f687d2e39f4396f482a642b", "contextual:dc3af50c8fadd63c01c5be6bf2ae1630023f23ab60066a36f844aedf8fd66306"]]</translatorcomment>
+TolkTolk records: [["b781f6bd9b98e43d557bc80c4c6838cc1130b1db4f687d2e39f4396f482a642b", "contextual:d0c8e23dc82c116146d3fdf396f57b456a9b73df0dd57193ea6067028ca0d9d6"]]</translatorcomment>
             <translation>No disponible</translation>
         </message>
         <message>
             <source>VM Information</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["10ac6590f9aefaac4c4710ff139dd3295d3b1cada69974466e6d0a79f851c546", "contextual:0988a23f37a851b0b9ca3ca8de08aa5e07f84572b7bd12ea56fcfaba9c726621"]]</translatorcomment>
+TolkTolk records: [["10ac6590f9aefaac4c4710ff139dd3295d3b1cada69974466e6d0a79f851c546", "contextual:1b4b134f87bc0ff2e504200f03c58b613953a8776cbd2e749286f3757b95b07f"]]</translatorcomment>
             <translation>Información de la VM</translation>
         </message>
         <message>
             <source>GPU passthrough</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["78fbefe74df581a52c0ac33fb42aa618d606998bfa371be3a46a3abb66b72df2", "contextual:b1018eaff37226de28183b4b8dcb79f12432ee0c54efc695c3b84655086c556b"]]</translatorcomment>
+TolkTolk records: [["78fbefe74df581a52c0ac33fb42aa618d606998bfa371be3a46a3abb66b72df2", "contextual:76065ed12043499eda4ff52630d27f02a2abb2776d4f4c0bd9aa4dc5c447598d"]]</translatorcomment>
             <translation>Passthrough de GPU</translation>
         </message>
         <message>
@@ -419,115 +425,115 @@ TolkTolk records: [["4b81fedb0b8d0e3e670c956fdb1ea39dcc749b352d728a8247f218589a6
         <message>
             <source>Display Preview</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["da99323fabc237b35a0eb060adf88bfaa73a09a6bc000d9f29eb4d6f26e77d85", "contextual:166b5edca60d0444eac3fb976ee22cdd3f2c56be24074c40e5c8e9eb9c5d477b"]]</translatorcomment>
+TolkTolk records: [["da99323fabc237b35a0eb060adf88bfaa73a09a6bc000d9f29eb4d6f26e77d85", "contextual:9fa6b8dc73c20b3c3e4a0382a17ab42536542a7a142c93a0e8245ba0824d0c11"]]</translatorcomment>
             <translation>Vista Previa</translation>
         </message>
         <message>
             <source>Start the VM to see its display.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["3f1ecb637f92c3d931dfc7109405d0c7b9789306a292aa610f77b88f7231b840", "contextual:30408ef01eb9c2124422f89720c0f6685c4e798d6e8a8c0f7daf8b23c2e19334"]]</translatorcomment>
+TolkTolk records: [["3f1ecb637f92c3d931dfc7109405d0c7b9789306a292aa610f77b88f7231b840", "contextual:03a2ff3361d73788e8cfbc69925c5bdcfa28b984978987284647d2fcde4ed4a1"]]</translatorcomment>
             <translation>Inicie la máquina virtual para ver su pantalla.</translation>
         </message>
         <message>
             <source>Waiting for the VM display…</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["88fec5fdecb64066e713a25c0c070f930879aed31e85d15fe10daa96c5dc4617", "contextual:e049d1f09ebf1d674f8894ae7310a0279fb1280c6743c7f7e1cb2ed504b68f6f"]]</translatorcomment>
+TolkTolk records: [["88fec5fdecb64066e713a25c0c070f930879aed31e85d15fe10daa96c5dc4617", "contextual:add8bf79dc2b7284a1a012449f1360ddde53d32903c7e4e3651db503cd5992b5"]]</translatorcomment>
             <translation>Esperando la pantalla de la máquina virtual…</translation>
         </message>
         <message>
             <source>Start</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["6dfbcc6fb285566f78f381932fefd1d504fdaf8d32d895b6bdccbd05fe72616b", "contextual:f388dbff794517692148058773d8ec60a73dfade8641e48d6e6bbd50a19c9f31"]]</translatorcomment>
+TolkTolk records: [["6dfbcc6fb285566f78f381932fefd1d504fdaf8d32d895b6bdccbd05fe72616b", "contextual:0d12c96928923d5c313c30819ac670bb465098300e13085a0fff50efe461727d"]]</translatorcomment>
             <translation>Iniciar</translation>
         </message>
         <message>
             <source>Resume</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["5685e1faf0b38db283ae1f0a07997285d8ef370a53ef7740b86c2f0d46aa0702", "contextual:e72377f8aee9472ccf58209f85d3b8482f6a25b6147808ad74fc6c5ecc4fc9c9"]]</translatorcomment>
+TolkTolk records: [["5685e1faf0b38db283ae1f0a07997285d8ef370a53ef7740b86c2f0d46aa0702", "contextual:76d7f5712a3156e102b4749dac235f1e5cc925f3c427bfd2be9e2a9f030a303b"]]</translatorcomment>
             <translation>Reanudar</translation>
         </message>
         <message>
             <source>Stop</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["f463306cc7a60197b27a1c5b2ff6050d9603c1bc9beba76c414c3d1263485799", "contextual:527bf4ba785c0e93a06690a2ebb13b20736c6b1b609d71aa640db7e5252ae122"]]</translatorcomment>
+TolkTolk records: [["f463306cc7a60197b27a1c5b2ff6050d9603c1bc9beba76c414c3d1263485799", "contextual:05e17b5cf4fe040ef4238eeae5bc10ce54a81848b65977342b54798b18df635f"]]</translatorcomment>
             <translation>Detener</translation>
         </message>
         <message>
             <source>Clone</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["945ddc24d57dc69e2dc955a17ae034865c211f83a71039279485a8e29590fc82", "contextual:c2f1502bb8cabfe5d3dbb7f31f7c3c19c33142b50375e64cd498e062351c9d51"]]</translatorcomment>
+TolkTolk records: [["945ddc24d57dc69e2dc955a17ae034865c211f83a71039279485a8e29590fc82", "contextual:bc116d1372ef4e8e6c5ae644cae9e3b9a9ffd08c5227e4cc8eedba2c7b65c834"]]</translatorcomment>
             <translation>Clonar</translation>
         </message>
         <message>
             <source>Delete</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["c9894cf002f90bd0be9020b50e743b226ff5d54ec8ffc87bf7d7a675d47561a9", "contextual:4f5a6b10d481b3ea8f81cfa7edb4fe511170f838629d1742bfc9017e58ce6e10"]]</translatorcomment>
+TolkTolk records: [["c9894cf002f90bd0be9020b50e743b226ff5d54ec8ffc87bf7d7a675d47561a9", "contextual:8672ad1f57a6c9543cc5f0114168f3223a2938af44834cdd98b6b2c88ec3d16a"]]</translatorcomment>
             <translation>Eliminar</translation>
         </message>
         <message>
             <source>No Matching VMs</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["c30f5329951b46d919a5b6f40e0c96def0126779670f90b02d499ec7479d2c53", "contextual:eef65150d90a78c433fda40fe0d3a26691f156afc3c1c3865e2a60e473fe21d9"]]</translatorcomment>
+TolkTolk records: [["c30f5329951b46d919a5b6f40e0c96def0126779670f90b02d499ec7479d2c53", "contextual:6ddff48e5fce9514a3617ebd782ccce5bdc2216747ef76c0c8eb439933589c3b"]]</translatorcomment>
             <translation>No hay máquinas virtuales que coincidan</translation>
         </message>
         <message>
             <source>No Virtual Machines</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["a670c70c210295d81f8f50074610be85faaf2290a80dd42d36bb50b8140689de", "contextual:eef65150d90a78c433fda40fe0d3a26691f156afc3c1c3865e2a60e473fe21d9"]]</translatorcomment>
+TolkTolk records: [["a670c70c210295d81f8f50074610be85faaf2290a80dd42d36bb50b8140689de", "contextual:6ddff48e5fce9514a3617ebd782ccce5bdc2216747ef76c0c8eb439933589c3b"]]</translatorcomment>
             <translation>No hay máquinas virtuales</translation>
         </message>
         <message>
             <source>Try a different search.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["a6e67e2adaa768774585fb1e38d1a75933c0a8ebc136ca6e9aeb3d349559eeb2", "contextual:ccca88d5eec7615bebbfca215cb38a4442f21c684210b68f1cc8dfb762a75309"]]</translatorcomment>
+TolkTolk records: [["a6e67e2adaa768774585fb1e38d1a75933c0a8ebc136ca6e9aeb3d349559eeb2", "contextual:86e54bbcf0a7b0f259ff55235e6f642ffb99d10ea31fb94bdcc06feff934afb2"]]</translatorcomment>
             <translation>Intente una búsqueda diferente.</translation>
         </message>
         <message>
             <source>Create or import a virtual machine to get started.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["d85f4a67dbddc3459dbe054155f2922e8dfc2c1b5f8ff945fdb64be44e9fad1e", "contextual:ccca88d5eec7615bebbfca215cb38a4442f21c684210b68f1cc8dfb762a75309"]]</translatorcomment>
+TolkTolk records: [["d85f4a67dbddc3459dbe054155f2922e8dfc2c1b5f8ff945fdb64be44e9fad1e", "contextual:86e54bbcf0a7b0f259ff55235e6f642ffb99d10ea31fb94bdcc06feff934afb2"]]</translatorcomment>
             <translation>Cree o importa una máquina virtual para comenzar.</translation>
         </message>
         <message>
             <source>Guest processor architecture.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["fbcf5e069f128cbfc2c4f901465911556d650cb74baff4040ce64656fa1670a6", "contextual:8695d6eae98d0f1d60a6758c310f248df9db6990827de7c9215cd00d3ae7496d"]]</translatorcomment>
+TolkTolk records: [["fbcf5e069f128cbfc2c4f901465911556d650cb74baff4040ce64656fa1670a6", "contextual:36aec0b278e8488eac6fbe639c3f28513899b1789df444e4357f2dafd081ad75"]]</translatorcomment>
             <translation>Arquitectura del procesador guest.</translation>
         </message>
         <message>
             <source>Name shown in the virtual machine library.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["6a26897528850c273570526f8bebf0216e23b573f19ed6ab5b8b5ec44de1a49f", "contextual:a065a7e19d8725f2cb54fad13aab22eb95f73c9f47707f79b6ae155728914f92"]]</translatorcomment>
+TolkTolk records: [["6a26897528850c273570526f8bebf0216e23b573f19ed6ab5b8b5ec44de1a49f", "contextual:e293d3d815aefb62d076f5d312c886c39ebbae10f339d1c76b603eea09f0d29a"]]</translatorcomment>
             <translation>Nombre mostrado en la biblioteca de máquinas virtuales.</translation>
         </message>
         <message>
             <source>CPU cores assigned to the guest.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["64b5bff5cd0b965948ff51b1267a2307686cd0c7dde670efd2f345d1ade80e67", "contextual:83979d4cf97bb2c33b3c87eec61d144c9211e4eca5514bbc903e2387ecd5001f"]]</translatorcomment>
+TolkTolk records: [["64b5bff5cd0b965948ff51b1267a2307686cd0c7dde670efd2f345d1ade80e67", "contextual:7e72d95f6f49261327259b225e2c7388549392a8b3653b3cf738a7135afc107f"]]</translatorcomment>
             <translation>Núcleos de CPU asignados al huésped.</translation>
         </message>
         <message>
             <source>Memory assigned to the guest.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["d2e4cadb4a5bd1e452556714f74af1599238817f01275900c8250b175e705132", "contextual:95073949d18d88ed69d5c42a9143f37fcbafac0cb5ac44c010e88ac75c45af54"]]</translatorcomment>
+TolkTolk records: [["d2e4cadb4a5bd1e452556714f74af1599238817f01275900c8250b175e705132", "contextual:5f73dd91c4d2ca0e78a793e84db576573a31e956e4e9d56a44c3245ef2dd4b63"]]</translatorcomment>
             <translation>Memoria asignada al huésped.</translation>
         </message>
         <message>
             <source>Capacity of the system disk.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["ef8f060d59633ccdfaf56124bdfe7e28205df1416bee670746ef3264ff3d8cf1", "contextual:d9c58d3a7e9be89d6edf2eba3155127c16cd4146b59ffc5e34de76747c9bc7eb"]]</translatorcomment>
+TolkTolk records: [["ef8f060d59633ccdfaf56124bdfe7e28205df1416bee670746ef3264ff3d8cf1", "contextual:78e0aff13b86b9dbba7ccb9715ac43196f2e79c6c19ed7de144ad04510b74ced"]]</translatorcomment>
             <translation>Capacidad del disco del sistema.</translation>
         </message>
         <message>
             <source>Storage controller presented to the guest.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["518cdab255b369566729fd4451c55061021f7d6807719d1dc0cacf00a2d29400", "contextual:720b9c7b8efc13b16e67551ad0ad865ee18c02683a80af9501ec86b434d41f9b"]]</translatorcomment>
+TolkTolk records: [["518cdab255b369566729fd4451c55061021f7d6807719d1dc0cacf00a2d29400", "contextual:f94ad66ae8d3a97c5c903b3de00d08055c0bdb88af276c8044ba24962b766ccc"]]</translatorcomment>
             <translation>Controlador de almacenamiento presentado al huésped.</translation>
         </message>
         <message>
             <source>Network device presented to the guest.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["236b669ad94c8c9587fdf9468d59bf51895d0ef41905530b74393d0de6da6a33", "contextual:ee4642759abf5cb117fffe72bad1d0af1ffd3f6719a37ddc61cd37eba4ec0019"]]</translatorcomment>
+TolkTolk records: [["236b669ad94c8c9587fdf9468d59bf51895d0ef41905530b74393d0de6da6a33", "contextual:563fefe6a0d20b4f221049654d8521440e7160bd7695c1fdca174645b4bec48c"]]</translatorcomment>
             <translation>Dispositivo de red presentado al huésped.</translation>
         </message>
         <message>
@@ -539,49 +545,49 @@ TolkTolk records: [["c6a388c1377f54e12c7d1fb291e34d531962001b2c5e44663e029cf4afa
         <message>
             <source>Graphics device presented to the guest.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["770b66fe1eff66bd34b9c0c7d6f3a776386544ca77d87204d7f395cd7546941c", "contextual:daa0a7211c6d8ac011885f9a003c904f918e832da0d478b306be9535cba2800a"]]</translatorcomment>
+TolkTolk records: [["770b66fe1eff66bd34b9c0c7d6f3a776386544ca77d87204d7f395cd7546941c", "contextual:c45d645522192f9d9da6220e08f81022e8b04c61969780e5b15a0d16e60177e2"]]</translatorcomment>
             <translation>Dispositivo gráfico presentado al huésped.</translation>
         </message>
         <message>
             <source>GPU assigned to the guest.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["4b40462b9eef2f08f2830c77ef9082c478ef2c0f1a3e59eb706bc1eb46ae1cf0", "contextual:843a630cf1c9ac635bae3b7a2d7961e8b9906c6193bd3b567690daf3117f91ab"]]</translatorcomment>
+TolkTolk records: [["4b40462b9eef2f08f2830c77ef9082c478ef2c0f1a3e59eb706bc1eb46ae1cf0", "contextual:9c696874288bf56668a9ef824e11241a11570306e330599075079c0b6df74ec7"]]</translatorcomment>
             <translation>GPU asignado al huésped.</translation>
         </message>
         <message>
             <source>Pause</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["cd25ee5b1db8f5b0aaf73d23695c2ece0eb6e8792cbc4e618013555411e5eafa", "contextual:55d5b445439878b11f88314a3c5126a137153cf1021c945866ce327316c5e365"]]</translatorcomment>
+TolkTolk records: [["cd25ee5b1db8f5b0aaf73d23695c2ece0eb6e8792cbc4e618013555411e5eafa", "contextual:dba2738a2058926e7f32f3add26c1d4336043eb96340944436e74a8f6fb521ca"]]</translatorcomment>
             <translation>Pausar</translation>
         </message>
         <message>
             <source>Reset</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["9b0c3e4077f88dd817f84020ddda834d9bd95a26db27f8ee197a25762cc0601e", "contextual:63a6a4a6760187b880fb1f2c2f64668aba843047b00da3ca2def526533dafdc2"]]</translatorcomment>
+TolkTolk records: [["9b0c3e4077f88dd817f84020ddda834d9bd95a26db27f8ee197a25762cc0601e", "contextual:d8482ba6ff2042e2b6d56679f564da4838c2e379fa319f42ac9fc0d1912c4060"]]</translatorcomment>
             <translation>Restablecer</translation>
         </message>
         <message>
             <source>Force Off</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["bc2b77067cb245ea990bce9c95fddfe25ea9c7e26cd24e2da7f742c506c2e439", "contextual:eb7f95791274856e169fb114a426c5d6a47df7f0abafd1f8a13e9a5107fb9020"]]</translatorcomment>
+TolkTolk records: [["bc2b77067cb245ea990bce9c95fddfe25ea9c7e26cd24e2da7f742c506c2e439", "contextual:80647800f74f122b9d9daf681163fd16c8e741b9c6e9a1a2822a7e70b1c37dce"]]</translatorcomment>
             <translation>Forzar Apagado</translation>
         </message>
         <message>
             <source>Settings</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["4f2debbbf4fab6c9d57f555345562b9f52fe68723870a7849a0d0b4fde78e0ad", "contextual:d7fd36bc5f715bd0a71c1c59dbcbad09b9ab4da16d6b1cd2aef42c4820e9e9ef"]]</translatorcomment>
+TolkTolk records: [["4f2debbbf4fab6c9d57f555345562b9f52fe68723870a7849a0d0b4fde78e0ad", "contextual:6d35ac666b0ef08fe05d9e80be2df42189f4fe332e70eac8dabf59083d1024d8"]]</translatorcomment>
             <translation>Ajustes</translation>
         </message>
         <message>
             <source>Snapshots</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["eca147fe2ee520194d791a9d1bf98d7283e2c2d6c3a6c63d3f3d28664dee0e33", "contextual:0dbae11f14630da09096c7826bb4673fc0ab101190b1ae6e32a8e84a238c5a7b"]]</translatorcomment>
+TolkTolk records: [["eca147fe2ee520194d791a9d1bf98d7283e2c2d6c3a6c63d3f3d28664dee0e33", "contextual:15a175ad828dc1fb94ecc847f644968e3c82bf2da6d9c57f6eebbc128ca38f51"]]</translatorcomment>
             <translation>Instantáneas</translation>
         </message>
         <message>
             <source>Open VM Log</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["546d48ad09c3b3821035361132a30c064b42ec9ece8b6fc00284f7de19f7e74c", "contextual:794391d9c891587d80b38eb1982f95e9e03ae139a6ca42e4adb28b5b5d06b126"]]</translatorcomment>
+TolkTolk records: [["546d48ad09c3b3821035361132a30c064b42ec9ece8b6fc00284f7de19f7e74c", "contextual:2b3be2f47af9d9c0037136e0c965f7c6be167c2dcc9060fc0a0bd0503d33a553"]]</translatorcomment>
             <translation>Abrir registro de la VM</translation>
         </message>
         <message>
@@ -596,61 +602,61 @@ TolkTolk records: [["3664895579f0a7e68c4aa09c91316e20239bc74499010e6423ece40cad7
         <message>
             <source>Architecture</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["8426e5fcfcfe2a0f7fdb1453aeced8e49daa04f88aed3a6439d8a59aa39ef3ae", "contextual:af0d6fe4a35a8d3bdb104a7f77a4923ba81b99d38fbc2891ef383252671b1742"]]</translatorcomment>
+TolkTolk records: [["8426e5fcfcfe2a0f7fdb1453aeced8e49daa04f88aed3a6439d8a59aa39ef3ae", "contextual:1984ea82bad3707431502d7d6c5880f71c7453859f1e95fe0f5a6f69cdb4b04b"]]</translatorcomment>
             <translation>Arquitectura</translation>
         </message>
         <message>
             <source>Name</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["562bb15757a8b593d6fdc812b0767c0e198bf7d8e19157933110de09c9db9012", "contextual:e9784a53a14323a139c874080ce3413bfd3c5c6f9c0306f179f1f102c9694797"]]</translatorcomment>
+TolkTolk records: [["562bb15757a8b593d6fdc812b0767c0e198bf7d8e19157933110de09c9db9012", "contextual:fb1a3b45b2147ab1679cd53a5cccebb32646a2fc3f96fbf0de3cebc0276b7c9a"]]</translatorcomment>
             <translation>Nombre</translation>
         </message>
         <message>
             <source>CPU cores</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["e440b689e3fb19067500bbefc5c1f244857ee02de117a566725e218bd2bc7d43", "contextual:772a0710e51f2db98c0404aabe6aa14c309b4803ad4282ae87a23be756e6e289"]]</translatorcomment>
+TolkTolk records: [["e440b689e3fb19067500bbefc5c1f244857ee02de117a566725e218bd2bc7d43", "contextual:0d7648cce82bef864778e1ae5ad5d12e1100df0806b6df7f4ca6d75d8dd43e93"]]</translatorcomment>
             <translation>Núcleos de CPU</translation>
         </message>
         <message>
             <source>Memory</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["0316333303fcb29de0e05998cff74a8f5640ef3a43e80e891c85fdae64df8a7a", "contextual:6932269b2a31f917c0b8ecba06603bc147a4dba6ab60aafbcf90800861556cfa"]]</translatorcomment>
+TolkTolk records: [["0316333303fcb29de0e05998cff74a8f5640ef3a43e80e891c85fdae64df8a7a", "contextual:fbfd2a46749125d20af0e82587146fe59a823bf79659aed1d89391305d2d0f98"]]</translatorcomment>
             <translation>Memoria</translation>
         </message>
         <message>
             <source>Disk capacity</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["af246dd4c26dc9d4bdf45c36623a94bfc5b9e7eb110cf526adca54f8e31f198b", "contextual:1e5f9d2dfa999d964c00ee3cf2fe2f21f1ad462c47d1d51c7b717a9de0394de3"]]</translatorcomment>
+TolkTolk records: [["af246dd4c26dc9d4bdf45c36623a94bfc5b9e7eb110cf526adca54f8e31f198b", "contextual:99d6bb137fab5960b1ab358d1a2815ab13088c723e0fc8df3b9a2f0fac6a11ea"]]</translatorcomment>
             <translation>Capacidad del disco</translation>
         </message>
         <message>
             <source>Storage controller</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["c695e2c64901527634389d35e52d49f22aa23162e12b104cd6235569bdb9fefc", "contextual:8c08ec0173f517811ee87d674a97e5a8e059daefe41c3587565b81e663b4f53e"]]</translatorcomment>
+TolkTolk records: [["c695e2c64901527634389d35e52d49f22aa23162e12b104cd6235569bdb9fefc", "contextual:9bc834e52447cb7c642151390f090f79b16167fb187f027f0bc9544fca6fed20"]]</translatorcomment>
             <translation>Controlador de almacenamiento</translation>
         </message>
         <message>
             <source>Network adapter</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["09aa8ed99b0c61c5c1ed033be17d43884883ed389c8818a5c4e5a50361091a26", "contextual:8189f6759dfafc3273a4abaf1e967be4e143290eeed19c7d561bdb86c1e7b4ef"]]</translatorcomment>
+TolkTolk records: [["09aa8ed99b0c61c5c1ed033be17d43884883ed389c8818a5c4e5a50361091a26", "contextual:b6a0f5ac50893793e956d0867548be456d25e204bd9ebdcf772c784859a8753f"]]</translatorcomment>
             <translation>Adaptador de red</translation>
         </message>
         <message>
             <source>Mode</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["6efe5e3c0bcceb1e977aab9e0172ca2746007d96ee377147672e9b453dc94249", "contextual:c7a19323d32a926df2cb278eab6e91292e3d5834233c0b354459e7ff34fda790"]]</translatorcomment>
+TolkTolk records: [["6efe5e3c0bcceb1e977aab9e0172ca2746007d96ee377147672e9b453dc94249", "contextual:782c4bbc3cecb3dbeeb79348be9d86bf53259676af187c61a5d920b7babd96da"]]</translatorcomment>
             <translation>Modo</translation>
         </message>
         <message>
             <source>Display adapter</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["cc2c03bc235587db5d2387722925eb2f767f608c0b5a593ac503abb50080a98d", "contextual:526f855410e2c77f6b8408487e6582aa5d1f2dd99527d146a9982e0a5098faea"]]</translatorcomment>
+TolkTolk records: [["cc2c03bc235587db5d2387722925eb2f767f608c0b5a593ac503abb50080a98d", "contextual:04aa0eb497a78521396338c428d8d66c2df55b2c2f46444b5f47c933399f0295"]]</translatorcomment>
             <translation>Dispositivo gráfico</translation>
         </message>
         <message>
             <source>GPU</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["ea49523d744c40bc900b4462c43132d1c8a8de5216fa8436cc0e8b3e89dddbe3", "contextual:8eca7d4296cb77312157f2196e8c7ea50f238d8e23d8ea86c3959e08f4bed41d"]]</translatorcomment>
+TolkTolk records: [["ea49523d744c40bc900b4462c43132d1c8a8de5216fa8436cc0e8b3e89dddbe3", "contextual:d5c09eb58b881e179f53a29ac4f9218f8a91b9d1208662f086f708ffbe208b38"]]</translatorcomment>
             <translation>GPU</translation>
         </message>
         <message>
@@ -710,7 +716,7 @@ TolkTolk records: [["4b81fedb0b8d0e3e670c956fdb1ea39dcc749b352d728a8247f218589a6
         <message>
             <source>GPU passthrough</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["78fbefe74df581a52c0ac33fb42aa618d606998bfa371be3a46a3abb66b72df2", "contextual:a761446697d3b779563f8cb274e80f7f8710246e9c19fe2995d73d6f3cd4ee8a"]]</translatorcomment>
+TolkTolk records: [["78fbefe74df581a52c0ac33fb42aa618d606998bfa371be3a46a3abb66b72df2", "contextual:3962ee4da5d57f912f270c482fb4f6b16d45eff942b53e0d8c214ee8f61330da"]]</translatorcomment>
             <translation>Passthrough de GPU</translation>
         </message>
         <message>
@@ -746,7 +752,7 @@ TolkTolk records: [["5bfdf023b7feaf4e2cebee54643b87f48e6da270b0923ce23fc3c2f392d
         <message>
             <source>%1 — Primary host GPU</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["499f10aebd77a08671f6f3dfc430c0aa2c640addde159c9f5a49b9b389a2c252", "contextual:521a19ee7164d6729a3bc866da0ec6037c8949d707eff878ccaee466d84edc3b"]]</translatorcomment>
+TolkTolk records: [["499f10aebd77a08671f6f3dfc430c0aa2c640addde159c9f5a49b9b389a2c252", "contextual:c7d6b441395c2fd97f53b7f0b225fb109eee623323a02bf293580a623b136f05"]]</translatorcomment>
             <translation>%1 — GPU principal del anfitrión</translation>
         </message>
         <message>
@@ -800,7 +806,7 @@ TolkTolk records: [["70111562f060573cf48fec2acefb2e4d35c44a810fc8add6f1ce4faa4fa
         <message>
             <source>The virtual machine stopped or failed to start. Open its launch log for details.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["7ab21e851dc4c87127e547b7ce1c992f8d10af223c8317e23dcc83a376a414e9", "contextual:c393c58267ba09cac54e0c0d8fb11241ac7f2e36e0b4d6ea7ee40cecb9a4633f"]]</translatorcomment>
+TolkTolk records: [["7ab21e851dc4c87127e547b7ce1c992f8d10af223c8317e23dcc83a376a414e9", "contextual:cdecb494fde58cfadfeff6dafe7a10982d3ae0ca276f6dc19257397b9d3285d9"]]</translatorcomment>
             <translation>La máquina virtual se detuvo o no pudo iniciar. Abra su registro de inicio para obtener más detalles.</translation>
         </message>
         <message>
@@ -812,13 +818,13 @@ TolkTolk records: [["00851c180a95052fe88f78b10b00895041509f1b60eb4ba13255fed5ef1
         <message>
             <source>Select a saved virtual machine.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["1c2d6bc22aaf77895607986c07d39ab30e2215f86d5016a06b2b8d50c305bec9", "contextual:776bf4a838c8755b61ceeeaaef24beeccc4f61f4df8973efb733cd64e38e4bd7"]]</translatorcomment>
+TolkTolk records: [["1c2d6bc22aaf77895607986c07d39ab30e2215f86d5016a06b2b8d50c305bec9", "contextual:11bd54f82f3a118c0904d35ef347e700e76776b05e063a6e7f11a81b5a737dc2"]]</translatorcomment>
             <translation>Seleccione una máquina virtual guardada.</translation>
         </message>
         <message>
             <source>Choose a readable installation ISO.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["67da2cd7d9185d2c7a47413bc335ace711bb65089bb4e51aca94a818882c1c50", "contextual:33cfc05a003b41f8e09c45f5dfb83bfa72d916e7d54afe3d08d76c3315a961ce"]]</translatorcomment>
+TolkTolk records: [["67da2cd7d9185d2c7a47413bc335ace711bb65089bb4e51aca94a818882c1c50", "contextual:d8555af39d01b30a3ed431f0caa275c78f85997ca62028818000e1eab50c7f52"]]</translatorcomment>
             <translation>Elija un archivo ISO de instalación que sea legible.</translation>
         </message>
     </context>
@@ -839,73 +845,73 @@ TolkTolk records: [["392f8e227f778ed7d39cd394a03386aa7142f393ce1c3597085c780d902
         <message>
             <source>Save</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["13e51a210f45ed1b09bd6dfc2f64b834b06ed81424464750ca47a9eceb7da7ea", "contextual:afc8449bf32b3d16c7a85851b7be4f2dea95590e66a3f775a9588319f7f807f6"]]</translatorcomment>
+TolkTolk records: [["13e51a210f45ed1b09bd6dfc2f64b834b06ed81424464750ca47a9eceb7da7ea", "contextual:8a5bc4b0e7542483bc0cdd9d34878ecd047881648fc7b2ae1b7a1e03f28054eb"]]</translatorcomment>
             <translation>Guardar</translation>
         </message>
         <message>
             <source>Create</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["3fe5ff266fc3ceac0e8876ee873e61da7539933236a289335529edaeada5959b", "contextual:327c775a0bce6d7d9e8c7f48516f246bb1ef4f0761ec4f757963679fbff0982c"]]</translatorcomment>
+TolkTolk records: [["3fe5ff266fc3ceac0e8876ee873e61da7539933236a289335529edaeada5959b", "contextual:bc27ed8952d342eb6e76b5c4b20dbcda3148816278df844dd4bcaf9f73833cde"]]</translatorcomment>
             <translation>Crear</translation>
         </message>
         <message>
             <source>Detecting graphics devices…</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["1d2ca1ee84125605a087374854a1c441a8ad30807ffd1f6fdcb692e03cb03088", "contextual:ae592cea34b0b30c45756ade2f768c98a697f2be5be9b7819e460f6f89c0bd90"]]</translatorcomment>
+TolkTolk records: [["1d2ca1ee84125605a087374854a1c441a8ad30807ffd1f6fdcb692e03cb03088", "contextual:5d205a948010a09899917b33a9bb565bc46ce3acc1f0e833fa0309585af6659b"]]</translatorcomment>
             <translation>Detectando dispositivos gráficos…</translation>
         </message>
         <message>
             <source>VM Is Running</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["71eaa472b92b1dd4585d46d366dd8c30ed22fea98557c80ceb06b01ec14d15fc", "contextual:471fa464a09fe230465aaaca4cd3936ee9752fb1e6debd46aa95ca25930b8b5d"]]</translatorcomment>
+TolkTolk records: [["71eaa472b92b1dd4585d46d366dd8c30ed22fea98557c80ceb06b01ec14d15fc", "contextual:2c5fa1de5cb4ebfea21d9dfc6094f561e9ca2ae35234c88c11ae98713a18585e"]]</translatorcomment>
             <translation>La máquina virtual está en ejecución</translation>
         </message>
         <message>
             <source>Shut down this VM to change its settings.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["099c492c957a82cd9cd6f7b3f9b512f7fbef917044562103fa7957f8f89084d9", "contextual:326f25ff5c7ef7c5f91f6fdb8abcf22522783f62498b03cb96d8912c65e12a6b"]]</translatorcomment>
+TolkTolk records: [["099c492c957a82cd9cd6f7b3f9b512f7fbef917044562103fa7957f8f89084d9", "contextual:bd96b3523f9cbb41e287245afbec4b83c82831a56b014dc24528267501af8afc"]]</translatorcomment>
             <translation>Apague esta máquina virtual para cambiar sus configuraciones.</translation>
         </message>
         <message>
             <source>Could Not Save Settings</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["fd8ae3d3f29c85e83cb13eb6a294452e87d06fbe7e7b06551708fb63cb5fc8ed", "contextual:46fcfca746b9b53e3db9cca3066cb580e377980703817f7bb256d58b6f0f1d66"]]</translatorcomment>
+TolkTolk records: [["fd8ae3d3f29c85e83cb13eb6a294452e87d06fbe7e7b06551708fb63cb5fc8ed", "contextual:dc54a52148984603e214d86e79931ef4eac587511d2d3a41b5ff8b0defc78317"]]</translatorcomment>
             <translation>No se pudieron guardar los ajustes</translation>
         </message>
         <message>
             <source>Could Not Create VM</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["11ed836375ce0f1255c82f0c50029e64714f9a8ee622a15b21a4f3f69d8ea6ba", "contextual:46fcfca746b9b53e3db9cca3066cb580e377980703817f7bb256d58b6f0f1d66"]]</translatorcomment>
+TolkTolk records: [["11ed836375ce0f1255c82f0c50029e64714f9a8ee622a15b21a4f3f69d8ea6ba", "contextual:dc54a52148984603e214d86e79931ef4eac587511d2d3a41b5ff8b0defc78317"]]</translatorcomment>
             <translation>No se pudo crear la máquina virtual</translation>
         </message>
         <message>
             <source>Missing VM Dependencies</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["4402dc4c6d49c85822a5a8ffb497c0dc715a9ac15175833c633fe9590f58335c", "contextual:6e6ecd98b6db5eb59c8e782796279cc5b3fea412c258115952c034dc35f0f6fd"]]</translatorcomment>
+TolkTolk records: [["4402dc4c6d49c85822a5a8ffb497c0dc715a9ac15175833c633fe9590f58335c", "contextual:f35cc6e407f6adaf13e6051b8dd8f4b6d1f25dae8c2922af92b72e1476173f77"]]</translatorcomment>
             <translation>Faltan dependencias de la máquina virtual</translation>
         </message>
         <message>
             <source>Unavailable Rendering GPU (%1)</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["d9b8a178083e3b4892c9a29012fa165e1b6517d9a6bd8b189863eb94c34ae1c9", "contextual:c63b746287488761e9d24cd287c1ee4ba2b8ba3fc33ab11a2dbe71040ff47bd9"]]</translatorcomment>
+TolkTolk records: [["d9b8a178083e3b4892c9a29012fa165e1b6517d9a6bd8b189863eb94c34ae1c9", "contextual:d27fb59821c96ac3ca34cfb86bc114fc1e0e9daf723d5f4e9834d18265e4f5f8"]]</translatorcomment>
             <translation>GPU de renderizado no disponible (%1)</translation>
         </message>
         <message>
             <source>Automatic GPU selection</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["0393ba818c015ec5d5f9e4f352faf8b8c5da570cc666f19dc9c4c519ece1cc39", "contextual:5ac1d6a3b33ea637678c51b17a69f865e1bf45758ff8dfc4bda7c9d4f9039e9e"]]</translatorcomment>
+TolkTolk records: [["0393ba818c015ec5d5f9e4f352faf8b8c5da570cc666f19dc9c4c519ece1cc39", "contextual:e161570e8f4973c37b3cc363f8f11f8631ac269a816701c5fa101748a385e757"]]</translatorcomment>
             <translation>Selección automática de GPU</translation>
         </message>
         <message>
             <source>%1 — Primary host GPU</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["499f10aebd77a08671f6f3dfc430c0aa2c640addde159c9f5a49b9b389a2c252", "contextual:ab2ea84cd04e076349fad9e9582b11d545bf63a3056bce2e54d4c65e1902d472"]]</translatorcomment>
+TolkTolk records: [["499f10aebd77a08671f6f3dfc430c0aa2c640addde159c9f5a49b9b389a2c252", "contextual:3d973586f5552f3138ee6da1ee9a60e47246838f5a165d3e3e0782821b2274b8"]]</translatorcomment>
             <translation>%1 — GPU principal del anfitrión</translation>
         </message>
         <message>
             <source>Unavailable GPU (%1)</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["fe5c8e9d63a1c88caf30c552024c903bdea00b14376c2f8f4a77a5acff8c5a46", "contextual:6b40e7d63fbdc9beae4c40e4fd7362e58478a3ee52a99a3f9e794864cb554eb0"]]</translatorcomment>
+TolkTolk records: [["fe5c8e9d63a1c88caf30c552024c903bdea00b14376c2f8f4a77a5acff8c5a46", "contextual:3210e8a206eb8a79aa3ddcf91e9a90320b2652057462ce0043ec9eb60b956aed"]]</translatorcomment>
             <translation>GPU no disponible (%1)</translation>
         </message>
         <message>
@@ -917,7 +923,7 @@ TolkTolk records: [["a3a37f5f61f3e839564c5b285296c3deae95070796406ea74305ab2515c
         <message>
             <source>Name shown in the virtual machine library.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["6a26897528850c273570526f8bebf0216e23b573f19ed6ab5b8b5ec44de1a49f", "contextual:d4a4567473a795fe0d20dc49887c567c8af4445f68d8cb9e26bd689278e02004"]]</translatorcomment>
+TolkTolk records: [["6a26897528850c273570526f8bebf0216e23b573f19ed6ab5b8b5ec44de1a49f", "contextual:c45d409412f515a768ad94b51d4e637830f43eb29f82232313b7b8dcbd8ee80e"]]</translatorcomment>
             <translation>Nombre mostrado en la biblioteca de máquinas virtuales.</translation>
         </message>
         <message>
@@ -959,7 +965,7 @@ TolkTolk records: [["70a3c6b4ca4b395c0d6445604ff8ade41b7d0c9be0c4f3ad266858ce04e
         <message>
             <source>Architecture</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["8426e5fcfcfe2a0f7fdb1453aeced8e49daa04f88aed3a6439d8a59aa39ef3ae", "contextual:9b2fda024abc88cbc8fac29a49ca3bac0f627812a840821b4beaa7c6d259795b"]]</translatorcomment>
+TolkTolk records: [["8426e5fcfcfe2a0f7fdb1453aeced8e49daa04f88aed3a6439d8a59aa39ef3ae", "contextual:d028c1a676d7610d607def4379ddea215a287aee48a37b90c23617deb8b1787c"]]</translatorcomment>
             <translation>Arquitectura</translation>
         </message>
         <message>
@@ -1001,86 +1007,68 @@ TolkTolk records: [["022b0726c309927d371e696adabfc9daa1fa6bb29b92d8ee83f1e392489
         <message>
             <source>Secure Boot</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["c4967f35e521de721f828da150bd5ffaffa3c7d8190334da25f5107b406b1324", "contextual:686b540ea4ceff53dd6ff919502ca7188bfe5381ca60f210d0f483e5773ea031"]]</translatorcomment>
+TolkTolk records: [["c4967f35e521de721f828da150bd5ffaffa3c7d8190334da25f5107b406b1324", "contextual:0e531e3408b2c29bb898cebe9594433db8a92bb43515fb7fb02b27ede0e52abc"]]</translatorcomment>
             <translation>Arranque Seguro</translation>
         </message>
         <message>
             <source>Firmware setting: Enabled.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["057577925fb26f961d46fe255b602e87fea2cf539a056416326cb4a0a9b665c9", "contextual:b009d982dcb2162cd1fa8fcb95918915202ab60076877ebd590ffc9dc69877d8"]]</translatorcomment>
+TolkTolk records: [["057577925fb26f961d46fe255b602e87fea2cf539a056416326cb4a0a9b665c9", "contextual:8289e80b9a4c51709e70f048d89ed20addfdb2661a1b0aab80afcbda266f294f"]]</translatorcomment>
             <translation>Configuración de firmware: Activada.</translation>
         </message>
         <message>
             <source>Firmware setting: Disabled.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["0c68cf6c9c5003ba7a731196d153424bb474e6d037f27be06aa7423d3a96b0bf", "contextual:c8da25085f6f3fd7579a2a40d02bb2f4d559d3ad4d63bd96b5141713e9eac5eb"]]</translatorcomment>
+TolkTolk records: [["0c68cf6c9c5003ba7a731196d153424bb474e6d037f27be06aa7423d3a96b0bf", "contextual:718e485bad22e1e3ecf3e388e38e3ab836a6fd9d8fc17e09daae6dd6bb870633"]]</translatorcomment>
             <translation>Configuración del firmware: Desactivada.</translation>
         </message>
         <message>
             <source>Firmware is in Setup Mode; platform keys are not enrolled.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["fed3684ee77dbb0b7956c66be62d6280a94747a40d640cde1f46c2fc80f1e099", "contextual:b1034364c5dfa6fc5a5451aef2c160edc7961a190bd6c63d3404dcbf5edb1634"]]</translatorcomment>
+TolkTolk records: [["fed3684ee77dbb0b7956c66be62d6280a94747a40d640cde1f46c2fc80f1e099", "contextual:658cf29353e347b2122d1b219aae32a4e2b6a6b7ac7dd2eea84eac902aca9f4c"]]</translatorcomment>
             <translation>El firmware se encuentra en modo de configuración; las claves de plataforma no están registradas.</translation>
         </message>
         <message>
             <source>Firmware will be initialized at the first boot.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["8750efb752c624fff413b9f2d787a102d20556eff627e75db0ecffcee9a293c4", "contextual:b3d2a4581225f0f4b4e6af5eee2e44dc91e0c06b351dd284b6443450eb6e8727"]]</translatorcomment>
+TolkTolk records: [["8750efb752c624fff413b9f2d787a102d20556eff627e75db0ecffcee9a293c4", "contextual:9a4c323b028ea873b17f90acc0d8aa4cec0cce23cd5fe88dc9b82605cae701dc"]]</translatorcomment>
             <translation>El firmware se inicializará en el primer arranque.</translation>
         </message>
         <message>
             <source>Firmware setting is unavailable.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["08407a1701c4e219a082e63648da58958d789192cab71567642f227911784858", "contextual:cb96187eb08336aaacb68c334e1b671234ce719aa716d25e5508eba07b1be7c3"]]</translatorcomment>
+TolkTolk records: [["08407a1701c4e219a082e63648da58958d789192cab71567642f227911784858", "contextual:96ed98375186df8c41c0f4d7faf85f4a625143ff08d6f555c0bb8c58e9386778"]]</translatorcomment>
             <translation>La configuración del firmware no está disponible.</translation>
         </message>
         <message>
             <source>Changes apply at the next boot.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["ef16db8fb4b93df79d64e260034970983d8f3af1a81b316c1816d5d5a42fa709", "contextual:aaa6c6efc86f3caa544edc2e9e07b16f9291d997eea8c334ecf1713ffb06ee28"]]</translatorcomment>
+TolkTolk records: [["ef16db8fb4b93df79d64e260034970983d8f3af1a81b316c1816d5d5a42fa709", "contextual:a31b5600ce2388359cf757a0bc06b5d2649c1e64a3c36c3dcede3c89e30d51ae"]]</translatorcomment>
             <translation>Los cambios se aplicarán en el próximo inicio.</translation>
         </message>
         <message>
             <source>Verify signed boot software using this VM's enrolled certificates.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["ebb99a572828f9631c8b002a7efa4962a04427b1a97af5f77829395b532762c1", "contextual:c005e7d39435135853769e47b8cebbde15ec23193f3dc62efd310914191118f2"]]</translatorcomment>
+TolkTolk records: [["ebb99a572828f9631c8b002a7efa4962a04427b1a97af5f77829395b532762c1", "contextual:1bf5e5a21811179a50878ff4801a6afece1c8724b6852ea4fa1561137654ed74"]]</translatorcomment>
             <translation>Verifique el software de inicio firmado utilizando los certificados registrados de esta máquina virtual.</translation>
         </message>
         <message>
             <source>Disabled</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["e252efe6974743f63e8e27f312630e1a66d9d794272a90c6f50a7bdbfb45a92d", "contextual:664226efbdc476f7b68810d9de026006efeda04c2adf3014517556da7035d091"]]</translatorcomment>
+TolkTolk records: [["e252efe6974743f63e8e27f312630e1a66d9d794272a90c6f50a7bdbfb45a92d", "contextual:705255cffb79c1b12cddefa6a74dc33518658c2ccb7c69b93436be2e076f47ae"]]</translatorcomment>
             <translation>Desactivado</translation>
         </message>
         <message>
             <source>Enabled</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["0a0ca661486c7ebc46cd98f54d9ca5ff2b2cad46d7fa2686b8807273ffb0ca04", "contextual:b374abff3ae25ad3ea078a2b8d8e4dc40e698bb909a99ba22295f7f2e858bf40"]]</translatorcomment>
+TolkTolk records: [["0a0ca661486c7ebc46cd98f54d9ca5ff2b2cad46d7fa2686b8807273ffb0ca04", "contextual:d730a72bdc7a8e33e7729be22eb23caba5252a5772248468725dfeecadcde45a"]]</translatorcomment>
             <translation>Activado</translation>
         </message>
         <message>
             <source>Keep current firmware setting</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["9094fdb8aa8821a6da574f8e31ed1a5015e6c09101ae6cac55c179a65b1d6f61", "contextual:fa8cdc516b17e048789cabd9d93847012fcd6a024b9d95d04ae8cee66a99c0bf"]]</translatorcomment>
+TolkTolk records: [["9094fdb8aa8821a6da574f8e31ed1a5015e6c09101ae6cac55c179a65b1d6f61", "contextual:d0ad7365db55a851306974ab1deb42f3a137afdee8e9a400564e4c564ad1f05a"]]</translatorcomment>
             <translation>Mantener la configuración actual del firmware</translation>
-        </message>
-        <message>
-            <source>Trusted certificate</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["293e72cfda866238a56936bf66fdad923f17b3d7f12c08f7511bf11841789bd2", "contextual:50b867e7edced3307d2e4e449f9a7ea9e8f017ef33316cfc462e915ad6f4ce5c"]]</translatorcomment>
-            <translation>Certificado de confianza</translation>
-        </message>
-        <message>
-            <source>Trust a kernel or EFI signing certificate in this VM when you save. Existing certificates and boot entries are kept.</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["04d5f3ffb4624bbfc0f6931939d75d6dea659d55af804b910a470c04c55ff238", "contextual:7e6de369bdd8ae9635d5686ba8daa0dfbc3a1c63e3e164e6d885f81051167f98"]]</translatorcomment>
-            <translation>Confía en un certificado de firma del kernel o de EFI para esta máquina virtual cuando la guardes. Los certificados y entradas de inicio existentes se mantendrán.</translation>
-        </message>
-        <message>
-            <source>Clear selection</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["f41b474299b5f6727aff4b5259901a178a7ec152f09a7e32b48428f8736b2fc2", "contextual:9274b9d93ae48d466d1633b8ca88e4b87f33df0d09288b2caebd41f07c81e764"]]</translatorcomment>
-            <translation>Borrar selección</translation>
         </message>
         <message>
             <source>Graphics mode</source>
@@ -1103,13 +1091,13 @@ TolkTolk records: [["4b81fedb0b8d0e3e670c956fdb1ea39dcc749b352d728a8247f218589a6
         <message>
             <source>GPU passthrough</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["78fbefe74df581a52c0ac33fb42aa618d606998bfa371be3a46a3abb66b72df2", "contextual:81d63f8e629ad9e83d529fcbce152366ec7426f44bb9acdf81caa0a6a6de0d94"]]</translatorcomment>
+TolkTolk records: [["78fbefe74df581a52c0ac33fb42aa618d606998bfa371be3a46a3abb66b72df2", "contextual:75ca2cb88f7a73c721c4813744709bd2dee83fbee6c7ca6ab94973e0a7112595"]]</translatorcomment>
             <translation>Passthrough de GPU</translation>
         </message>
         <message>
             <source>Display adapter</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["cc2c03bc235587db5d2387722925eb2f767f608c0b5a593ac503abb50080a98d", "contextual:ae1c0aa7574f244842da1b9ba9cf524c7a682b4baac0c6e41856030529892cfc"]]</translatorcomment>
+TolkTolk records: [["cc2c03bc235587db5d2387722925eb2f767f608c0b5a593ac503abb50080a98d", "contextual:98d38e35fb9f2035f81b767abc9703f98246e308fbdd2201835dab9bd1fc29e1"]]</translatorcomment>
             <translation>Dispositivo gráfico</translation>
         </message>
         <message>
@@ -1181,7 +1169,7 @@ TolkTolk records: [["92375c5c8ff2b9d3d9fea16ceaf2bee9dcf6c7fd64ac83ae998ed1b88d5
         <message>
             <source>GPU</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["ea49523d744c40bc900b4462c43132d1c8a8de5216fa8436cc0e8b3e89dddbe3", "contextual:7ae1aca8c96c4dc8f2d2c978bb5608279957326b60d2a2d3cc0a5c0f287dc982"]]</translatorcomment>
+TolkTolk records: [["ea49523d744c40bc900b4462c43132d1c8a8de5216fa8436cc0e8b3e89dddbe3", "contextual:2c51125fac556909bd52817159bb8869735f4cafb7afccaa14351fc9415b83df"]]</translatorcomment>
             <translation>GPU</translation>
         </message>
         <message>
@@ -1235,85 +1223,85 @@ TolkTolk records: [["b8c088133f5497e20090cb2b6e4d9843821bb05e66e9f28bb3c423e0084
         <message>
             <source>Host integration</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["e7a8344220526bcca3dd3b353db1476464dfdeb0ebea53d28c72ecd670e7ead5", "contextual:22f8d1bff6255b6df49d921f9c73bf5843a673d1693d3193d04bcf8436207804"]]</translatorcomment>
+TolkTolk records: [["e7a8344220526bcca3dd3b353db1476464dfdeb0ebea53d28c72ecd670e7ead5", "contextual:ffb6daf3282a8dfa5e17960153d005c04f41f584b95f4efed62e8cef35349971"]]</translatorcomment>
             <translation>Integración con el anfitrión</translation>
         </message>
         <message>
             <source>Show optional clipboard, file sharing, USB and port forwarding settings.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["b69520de047931a0616a7c86df4479058339c020bc77904ee3eadc7a32413c46", "contextual:6071ddb2180f95fb355744ff0f1f4a88165c173a04baf960cbf3f60c0f098842"]]</translatorcomment>
+TolkTolk records: [["b69520de047931a0616a7c86df4479058339c020bc77904ee3eadc7a32413c46", "contextual:997dbdc4116f46ead042ff65d9f1525ef9e41cb745814585b572fad1a29b0fd4"]]</translatorcomment>
             <translation>Mostrar opciones opcionales de portapapeles, intercambio de archivos, USB y redirección de puertos.</translation>
         </message>
         <message>
             <source>Shared clipboard</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["6b66ec440ac53df8e743e9362491804cc20a809d942d2da0c4e49391522e329f", "contextual:bd34868d11acaa288821d28e6c8dc42a2fcf18c39586522eadca57bcf9edfd76"]]</translatorcomment>
+TolkTolk records: [["6b66ec440ac53df8e743e9362491804cc20a809d942d2da0c4e49391522e329f", "contextual:134b65b0baa6066241a2174c588521ab569d2fcea7aaa4d059f1b4bafde7da06"]]</translatorcomment>
             <translation>Uso compartido del portapapeles</translation>
         </message>
         <message>
             <source>Share clipboard text with the host.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["88c76a50396c4a97cb14d81a1f9523de9990c361ec92e28a82d7eeea3af0c6d3", "contextual:0035595732e99a84810bcd7f2ea96ec1646eb07f2155cc05846e55ff6f5bde72"]]</translatorcomment>
+TolkTolk records: [["88c76a50396c4a97cb14d81a1f9523de9990c361ec92e28a82d7eeea3af0c6d3", "contextual:9080c25af1d58a8a2102f92aeb0365ee38f29a7146e6344196795f8a40ace118"]]</translatorcomment>
             <translation>Compartir texto del portapapeles con el anfitrión.</translation>
         </message>
         <message>
             <source>File transfer</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["4fae852e1a9cb5ee9756548b2e934669c1181a2f1b5fd716c1cfa2854c8fd5b0", "contextual:660d2cf107e30023db933bdb951b159c5e042921b989ab24b60fa6f224d4703d"]]</translatorcomment>
+TolkTolk records: [["4fae852e1a9cb5ee9756548b2e934669c1181a2f1b5fd716c1cfa2854c8fd5b0", "contextual:ba1c6f6d2d00f0a5c7f39b6fa3e620a9d4610054c49b6cb06d354144a8fc2110"]]</translatorcomment>
             <translation>Transferencia de archivos</translation>
         </message>
         <message>
             <source>Allow dropping local files into the console.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["8c48efcbc0cd395ba9a6c8b8ef672516c51940f0488c953fdef34f557499625d", "contextual:72e5f1cc6a61b02e3e1beb1abc2cc4ca61525e3c47463c1d9d6ecb092ccc20d0"]]</translatorcomment>
+TolkTolk records: [["8c48efcbc0cd395ba9a6c8b8ef672516c51940f0488c953fdef34f557499625d", "contextual:7914d3b6f1960aea3ec7db22bd9a480cda8db27e6299c82b5258f251e9e026f8"]]</translatorcomment>
             <translation>Permite dejar caer archivos locales en la consola.</translation>
         </message>
         <message>
             <source>Shared folder</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["884babe86e082f89aec1a735cdfd5dafa8dd41d80df53b5968285b5f607b6089", "contextual:dd368446f4f8f4c332d844640ce31f8670e4055fb4eb9f4a8b0e959da0bd4bdf"]]</translatorcomment>
+TolkTolk records: [["884babe86e082f89aec1a735cdfd5dafa8dd41d80df53b5968285b5f607b6089", "contextual:ae92b8333af8f9c9779b93ae5255f93f176d72fa5e2230ebff4c046b2a679db5"]]</translatorcomment>
             <translation>Carpeta compartida</translation>
         </message>
         <message>
             <source>Choose a host folder to share with the guest.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["6fd9456403f459774fa39aceeb784494df56faa3f25a592d71ee62c50d90f2b7", "contextual:f6ccc8267c3787940633e40e8d2518ebe25ac2a48a96336224d0819e81b8a3b0"]]</translatorcomment>
-            <translation>Elija una carpeta del anfitrión para compartirla con el invitado.</translation>
+TolkTolk records: [["bdf3ce555900f98254f75724e713b8d357753d6ce34d63752e6c5427cc2500f3", "contextual:95a3c5ceb0ee6918854611a757e461d6dbf4cace7c1684a06db2b303d8c90349"]]</translatorcomment>
+            <translation>Elija una carpeta del anfitrión para compartir con el invitado.</translation>
         </message>
         <message>
             <source>Stop Sharing Folder</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["93c6b7c23b021c3783bf11fd1b9d5cb8566d84a6c63a85519cead7653c4cbea9", "contextual:c018d4981e1b0ff0e6e263db377a3b5e599a88098e7c8f5635320e036916b93b"]]</translatorcomment>
+TolkTolk records: [["93c6b7c23b021c3783bf11fd1b9d5cb8566d84a6c63a85519cead7653c4cbea9", "contextual:7bb86711ebc75050724b19afb44c22e5797a7f305916563f5f61db7fc0ae2085"]]</translatorcomment>
             <translation>Dejar de compartir la carpeta</translation>
         </message>
         <message>
             <source>USB redirection</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["db5022844e95275fa04b4b978a85bf186e1061d855c61913bf07978124a33669", "contextual:10b7d237ec483b242e2377a582b1e66f887114b88cd73aa09a948c43d218af6e"]]</translatorcomment>
+TolkTolk records: [["db5022844e95275fa04b4b978a85bf186e1061d855c61913bf07978124a33669", "contextual:8dc18a08e3ed2e108491e5022f6c7584747be2ac8571d6b1ef3eb41e3153f60b"]]</translatorcomment>
             <translation>Redirección USB</translation>
         </message>
         <message>
             <source>Select individual devices from the console menu.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["3183978cb5e8b432d22007855c258a3f46f17f7a7a97f47273cad51a85676ce3", "contextual:9faeb1068805026546313b612d60f54e40ac8ddc436378956ab0514dba4e99d8"]]</translatorcomment>
+TolkTolk records: [["3183978cb5e8b432d22007855c258a3f46f17f7a7a97f47273cad51a85676ce3", "contextual:5904254ad822ff98c3dcd1a7bed19991e8c1f47ef93bb4e244541479db01b766"]]</translatorcomment>
             <translation>Selecciona dispositivos individuales desde el menú de consola.</translation>
         </message>
         <message>
             <source>Port forwarding</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["8570f97772ac9d6fbd8fc4f853848c8d79053f513c863f1a0e7271f09d1be2d4", "contextual:53426b4a343700a0739decf4dc9d21d5f3518ee13155993207454b515cb74ad9"]]</translatorcomment>
+TolkTolk records: [["8570f97772ac9d6fbd8fc4f853848c8d79053f513c863f1a0e7271f09d1be2d4", "contextual:a3a3782e0f2f15075633292fc38204ec068f77e9afd446d48cb535b874f66a27"]]</translatorcomment>
             <translation>Reenvío de puertos</translation>
         </message>
         <message>
             <source>Host-to-guest rules, separated by semicolons.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["d78fc3f80c9063a2739445e9885332a0518e531d5eafe6ff8702639faf0c22d5", "contextual:6b696a0a7f1637cbfc5e245f0d69a87fbb05c761e59917c223d4805d3d17906c"]]</translatorcomment>
+TolkTolk records: [["d78fc3f80c9063a2739445e9885332a0518e531d5eafe6ff8702639faf0c22d5", "contextual:defc2b3cb2bb76c5bd7a8b9ddd501290c14f4927e304e10328f4e95b359ea574"]]</translatorcomment>
             <translation>Reglas de host a guest, separadas por puntos y comas.</translation>
         </message>
         <message>
             <source>tcp:2222:22</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["af2ee91b4905d9aa8dee65d27b51f4dc76fb1d3fc919fcc879910319276fabd7", "contextual:75db5c067009479d7329f5ebf11814e35f0199be1a805f49f436b15b839a1830"]]</translatorcomment>
+TolkTolk records: [["af2ee91b4905d9aa8dee65d27b51f4dc76fb1d3fc919fcc879910319276fabd7", "contextual:9226dc62ff49f05f8a56da6fb4fc217467fa45d7b77463e1bc056645888aafa6"]]</translatorcomment>
             <translation>tcp:2222:22</translation>
         </message>
         <message>
@@ -1349,13 +1337,13 @@ TolkTolk records: [["c73e29e07e00eb1d6c23765b3b87ffc36ca63a4d35a03a846738f1c1095
         <message>
             <source>Disconnected</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["879b012449c1fd87daa10663d8ce5668a5607e61b74c33a023410893e5873d0a", "contextual:1652e716bfc4b3a32ba9da3efa64442086c1ff9e562eeb50cf08d800c4e03b28"]]</translatorcomment>
+TolkTolk records: [["879b012449c1fd87daa10663d8ce5668a5607e61b74c33a023410893e5873d0a", "contextual:02579ddc9c65c5418cea7605a2397390377cda36d90e8bdbb247eee70668e065"]]</translatorcomment>
             <translation>Desconectado</translation>
         </message>
         <message>
             <source>Network adapter</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["09aa8ed99b0c61c5c1ed033be17d43884883ed389c8818a5c4e5a50361091a26", "contextual:519770aa3ef38942725b237e5ae5d3e68f2e48905f2257aa0624d23c64fc8be0"]]</translatorcomment>
+TolkTolk records: [["09aa8ed99b0c61c5c1ed033be17d43884883ed389c8818a5c4e5a50361091a26", "contextual:138b1e108a8a5390e26760401ae05dc84ac57109632b8fbe94d939423290814c"]]</translatorcomment>
             <translation>Adaptador de red</translation>
         </message>
         <message>
@@ -1409,7 +1397,7 @@ TolkTolk records: [["509fbea9543c20d04888c05b498077ad89ea4c37503487ee1e96aa34146
         <message>
             <source>CPU cores</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["e440b689e3fb19067500bbefc5c1f244857ee02de117a566725e218bd2bc7d43", "contextual:ae26ee36451d25bf496cbb84951f2c681e08ba6f06092a044f0a4c261d1694ee"]]</translatorcomment>
+TolkTolk records: [["e440b689e3fb19067500bbefc5c1f244857ee02de117a566725e218bd2bc7d43", "contextual:05de393855963049fa462d27982d2948f074c9ee68eac58a98ee4bca8ae6e780"]]</translatorcomment>
             <translation>Núcleos de CPU</translation>
         </message>
         <message>
@@ -1509,7 +1497,7 @@ TolkTolk records: [["ab36d50566ff721108cbe8777ec8cf04631907b2d132fb7ef4868e08d2d
         <message>
             <source>Storage controller</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["c695e2c64901527634389d35e52d49f22aa23162e12b104cd6235569bdb9fefc", "contextual:02dfb70ad4f06e52abc60867fe2a964788b9c3120436af1074302ea799905917"]]</translatorcomment>
+TolkTolk records: [["c695e2c64901527634389d35e52d49f22aa23162e12b104cd6235569bdb9fefc", "contextual:f1bc9644c69ee2b2675ce64be0678f8549c52ccac218988cab3a0410c9e6edd8"]]</translatorcomment>
             <translation>Controlador de almacenamiento</translation>
         </message>
         <message>
@@ -1653,55 +1641,43 @@ TolkTolk records: [["a9419c947b3ddfc85a26189cfd07448610ca8001b5b6d5bebaeed00b70e
         <message>
             <source>Missing GStreamer audio elements: %1. Install gstreamer1.0-plugins-base, gstreamer1.0-plugins-good and gstreamer1.0-pulseaudio.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["6fc71b87e2af70affa438211f184bd4bc7bc8e74cd181e33004f64f510bf3d51", "contextual:5f14f308f29fc976a40695553e52f8cebbb438629ec2b156a3246a10b9a837f9"]]</translatorcomment>
+TolkTolk records: [["6fc71b87e2af70affa438211f184bd4bc7bc8e74cd181e33004f64f510bf3d51", "contextual:ade947dd228c1f2d72772edbb09ea3f4a5f3263e9327893a15ae2628f246c15e"]]</translatorcomment>
             <translation>Faltan elementos de audio de GStreamer: %1. Instale gstreamer1.0-plugins-base, gstreamer1.0-plugins-good y gstreamer1.0-pulseaudio.</translation>
-        </message>
-        <message>
-            <source>SPICE GL / DMA-BUF</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["3933d30d34fa10754308b63507d367d568ae3a42a5cc8c27d3e067268bfa1bb2", "contextual:ef3a8e08fa37525d3b5121fcdd96681380045efa8b988ac99052277e9193fe09"]]</translatorcomment>
-            <translation>SPICE GL / DMA-BUF</translation>
         </message>
         <message>
             <source>SPICE framebuffer / scene graph</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["79c4614dbf56d988d2520baedc50b71c5e66e32160d941cb7657cfee4a7ee5e1", "contextual:ef3a8e08fa37525d3b5121fcdd96681380045efa8b988ac99052277e9193fe09"]]</translatorcomment>
-            <translation>SPICE framebuffer / escena gráfica</translation>
+TolkTolk records: [["7bba76fe2025b5f50303bfafbb7e45752dc5c5fbc5c618ba956352bc7e94f582", "contextual:7b13b5f97a10c28108f617e309eafcea0b045798626ec16dcc17c896d333f602"]]</translatorcomment>
+            <translation>Cuadro de vídeo SPICE / gráfico de escena</translation>
         </message>
         <message>
             <source>Console audio is unavailable: SPICE could not initialize its audio backend.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["e64aff819f833602688203f01d6997b0f56b94b69289800a6de68702fa08b9b9", "contextual:5e4c1db759d048ddddaef0ad1b0b8388384353a08b31939c92ef43b0226b4daa"]]</translatorcomment>
+TolkTolk records: [["e64aff819f833602688203f01d6997b0f56b94b69289800a6de68702fa08b9b9", "contextual:60f8f5b29574fc733f3cc203bda380b59fbaaa7d96d75aeec248be14a778369f"]]</translatorcomment>
             <translation>El audio de la consola no está disponible: SPICE no pudo inicializar su backend de audio.</translation>
         </message>
         <message>
             <source>Console audio is unavailable. %1</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["be7f0d6380bba4b3dd0d37b95c2e42236d6813d5542b1e7fa6017529f1b1c3c0", "contextual:0fe82a1bef87bd06ab44d785b7a280f6802e1d68c27ecd1a10b6e53aed557d0d"]]</translatorcomment>
+TolkTolk records: [["be7f0d6380bba4b3dd0d37b95c2e42236d6813d5542b1e7fa6017529f1b1c3c0", "contextual:51e6afd86ac5b0c4a6fa8057ee4721e9da5514a0f2076d10bfe6f232e39f428a"]]</translatorcomment>
             <translation>El audio de la consola no está disponible. %1</translation>
         </message>
         <message>
             <source>Could not start the SPICE connection.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["83ad3420a777a47a8122ce83cd1dd94710d07669a4736a1b425c79479c8afcaa", "contextual:5fb2287d0fb155c4328533f7469aa5f1a0611b449100efe7dce7fed1c77f1000"]]</translatorcomment>
+TolkTolk records: [["83ad3420a777a47a8122ce83cd1dd94710d07669a4736a1b425c79479c8afcaa", "contextual:f7214f9dd71e815b3a1a0fa0de1c7648f3630254aa8144f681250fe5f8f44dd5"]]</translatorcomment>
             <translation>No se pudo iniciar la conexión SPICE.</translation>
-        </message>
-        <message>
-            <source>GPU display import failed. Reconnecting with the compatible framebuffer display.</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["b97bdfd81a27245812820d5e43b0951c4a37cc2974820392461f97b54b7da080", "contextual:80e6fca59d52b1cef0fc3efa0d8754da33b0381c74fde05c231848f06ba9e06e"]]</translatorcomment>
-            <translation>Falló la importación de la pantalla del GPU. Se está reconectando con la pantalla de buffer de imágenes compatible.</translation>
         </message>
         <message>
             <source>File transfer requires enabled SPICE guest tools.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["2552e4fd32ae87e6e353bc0e6dc8ff0947a11156b4e06438f7b0866406c35035", "contextual:1713db1987459573d70148bdd30454687d04c0bda52c5c45f6a4393a2e20d5e0"]]</translatorcomment>
+TolkTolk records: [["2552e4fd32ae87e6e353bc0e6dc8ff0947a11156b4e06438f7b0866406c35035", "contextual:5ea85758128b83dedf86fc3d93e2c94cabb5d618e8d28063f57f5129b098afec"]]</translatorcomment>
             <translation>La transferencia de archivos requiere que las herramientas SPICE para invitados estén activadas.</translation>
         </message>
         <message>
             <source>Only local files can be sent.</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["2da1a0506cfa03f23e5aa8610a587aedc01f39f940e54c37d12b7f76fd9035bf", "contextual:8f92892340e9d87bad28d5c43e4edc5d8766036422246f5e1addb1780b633433"]]</translatorcomment>
+TolkTolk records: [["2da1a0506cfa03f23e5aa8610a587aedc01f39f940e54c37d12b7f76fd9035bf", "contextual:af951d84b82cb22c7c1064f4037817260f59332f61d672bdc2de6dc5b09a43e1"]]</translatorcomment>
             <translation>Solo se pueden enviar archivos locales.</translation>
         </message>
     </context>
@@ -1812,43 +1788,43 @@ TolkTolk records: [["53085b026698824afe7e636abe2636c03d26f4d0af0f81d85aedb466439
         <message>
             <source>Back to Library</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["183b5a7e673384d9c87e8ba8f3323b501d8ece244af1e824ea90d28489558da3", "contextual:8ed7b1c351bd65623760ef937cd223fe6d8bff56d34cfe34fe158433fb36303a"]]</translatorcomment>
+TolkTolk records: [["183b5a7e673384d9c87e8ba8f3323b501d8ece244af1e824ea90d28489558da3", "contextual:e11458cf63d748848a077fe0481f520c2a53299e1afbcb5c55e84f9b38684a69"]]</translatorcomment>
             <translation>Volver a la biblioteca</translation>
         </message>
         <message>
             <source>Send Ctrl+Alt+Delete</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["5da53a86c4148cbb8d0a961b5fb4a03ed7564f347ad4f0554c1178335040bb9f", "contextual:539a949c5fd5d556489dbc4b80566ef93ec000e514dc606aa896573a340cbb23"]]</translatorcomment>
-            <translation>Enviar Ctrl+Alt+Suprimir</translation>
+TolkTolk records: [["ffd8086ff5cba490007eaa46f28d22348339ecd041eff0f35f1bbff053242eba", "contextual:6d60b1e4173b94e36533aec7de613ea7e99d07332700e08d37bcac7a398146b5"]]</translatorcomment>
+            <translation>Enviar Ctrl+Alt+Delete</translation>
         </message>
         <message>
             <source>Send Files</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["3deabc561f14e94c6263ee86c4c3659c7d9b99e5dfc62195c02a7c7419dbc87f", "contextual:2d5c6e03007581cdc805de9eb7c86e70c1ad5c1a1e2c6f68861b2264af582e3e"]]</translatorcomment>
+TolkTolk records: [["3deabc561f14e94c6263ee86c4c3659c7d9b99e5dfc62195c02a7c7419dbc87f", "contextual:cf67494a54990fca52cdfd3a8faccfe978fc4b143be8a69b0bc7c5dfba4ad995"]]</translatorcomment>
             <translation>Enviar Archivos</translation>
         </message>
         <message>
             <source>Open Shared Folder</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["88f4a139eb818e4a47ab7d0005efbeddf89fcd83b72d024d422f9c5ebc99a569", "contextual:d7c5f718ba672874427f09ebe5efad255d484bdef1c87e21f78536f3f95a305b"]]</translatorcomment>
+TolkTolk records: [["88f4a139eb818e4a47ab7d0005efbeddf89fcd83b72d024d422f9c5ebc99a569", "contextual:ed1269a44ae6b10485c1faac2b3fdc89606421327c87eba8d278f3505dc8d42e"]]</translatorcomment>
             <translation>Abrir Carpeta Compartida</translation>
         </message>
         <message>
             <source>Console</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["e0236ea3bcedad458a906539ff1abb18afee8e3cc08e2553b0a5fe1ed6179933", "contextual:dcf9315dcde2cafde9a83cc2ce7546da44ee08c2fd8d35f15b531f96aebc57f7"]]</translatorcomment>
+TolkTolk records: [["e0236ea3bcedad458a906539ff1abb18afee8e3cc08e2553b0a5fe1ed6179933", "contextual:2566d33b0d659fe54887f50eda61ed5af393ccb47d25df4ddeff203532d31ca0"]]</translatorcomment>
             <translation>Consola</translation>
         </message>
         <message>
             <source>Reconnect</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["c78916e2850ecb48595432c3767612f2a24f6a03dc5601fb62de3bbc80bbe8a5", "contextual:4d51381f9a40175919c3dff8c8e637e05f21248426faa5c8acf18b9643c7089c"]]</translatorcomment>
+TolkTolk records: [["c78916e2850ecb48595432c3767612f2a24f6a03dc5601fb62de3bbc80bbe8a5", "contextual:98374fca585a5067c1878da65bb8ebd370b1950e78899852e7b972c75cf83baf"]]</translatorcomment>
             <translation>Volver a conectarse</translation>
         </message>
         <message>
             <source>About</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["df4924212c5e6e15f19e26e268f6575eccbdfd8d5fdd84e42d6b564928b578c5", "contextual:e667d814cdbfafd7bd8dce80292980a2c1c6c1717f4e5afd814a67825b216050"]]</translatorcomment>
+TolkTolk records: [["df4924212c5e6e15f19e26e268f6575eccbdfd8d5fdd84e42d6b564928b578c5", "contextual:e2580237876145cb73e772e9e3121d5f0a110da1d7e1e0f682eef6b7481d3f93"]]</translatorcomment>
             <translation>Acerca</translation>
         </message>
         <message>
@@ -1872,7 +1848,7 @@ TolkTolk records: [["71950014e8a7c3c48c579af5dd3fdcf6ce09448b2f5390271901f26c5e3
         <message>
             <source>Settings</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["4f2debbbf4fab6c9d57f555345562b9f52fe68723870a7849a0d0b4fde78e0ad", "contextual:ef5010846792a1b6d206a6e3bb2d773be220ce51264ec54f647e838217737be1"]]</translatorcomment>
+TolkTolk records: [["4f2debbbf4fab6c9d57f555345562b9f52fe68723870a7849a0d0b4fde78e0ad", "contextual:f3574e80a9ec8f82022a40ee550950da4ba981f7bac1f891c8d7eecf6161a03c"]]</translatorcomment>
             <translation>Ajustes</translation>
         </message>
         <message>
@@ -1884,7 +1860,7 @@ TolkTolk records: [["e666185f78b4220df2c93d632740e146737030c5c1ed668ddb479038899
         <message>
             <source>Snapshots</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["eca147fe2ee520194d791a9d1bf98d7283e2c2d6c3a6c63d3f3d28664dee0e33", "contextual:51b81a544f6a6bb27a7f208f0692250020bb9b04cd457a70685a09f286d17649"]]</translatorcomment>
+TolkTolk records: [["eca147fe2ee520194d791a9d1bf98d7283e2c2d6c3a6c63d3f3d28664dee0e33", "contextual:34c86cc03be958caad76766cc7c2e17ee8c436e65746f612272e71e8c52ae22a"]]</translatorcomment>
             <translation>Instantáneas</translation>
         </message>
         <message>
@@ -1994,7 +1970,7 @@ TolkTolk records: [["4c2bbced464ff13bf916022e15946abbd0cd8cc0b4794c69d06171c442c
         <message>
             <source>Clone</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["945ddc24d57dc69e2dc955a17ae034865c211f83a71039279485a8e29590fc82", "contextual:7013d470ab44dc05fd0aaf870a7507ec5c64f6d03000d973a56571f74eaeb1df"]]</translatorcomment>
+TolkTolk records: [["945ddc24d57dc69e2dc955a17ae034865c211f83a71039279485a8e29590fc82", "contextual:5968830f1407c6c95366ddab0744c12038a84190208550befc2754d767790761"]]</translatorcomment>
             <translation>Clonar</translation>
         </message>
         <message>
@@ -2006,13 +1982,13 @@ TolkTolk records: [["e7f0e6d956c17ec852f8ecd9e559271f42b40cf4a6daf51f2b42edec7fd
         <message>
             <source>Export</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["292f20ee64bce44a53d271581fdac3cfe764a5d6ab3a4e5214cfff7f223ce64c", "contextual:ff001ae1f050f3cb6b44e551e20cf79613d8648809b52d48412ad97bdeaaa29e"]]</translatorcomment>
+TolkTolk records: [["292f20ee64bce44a53d271581fdac3cfe764a5d6ab3a4e5214cfff7f223ce64c", "contextual:7c9a2f820d03695268b4043fc51dde3d5f97070414df5cb04391fdcf7157afa6"]]</translatorcomment>
             <translation>Exportar</translation>
         </message>
         <message>
             <source>Create</source>
             <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["3fe5ff266fc3ceac0e8876ee873e61da7539933236a289335529edaeada5959b", "contextual:cb0a9494510415284ac380943a7ede6e6294b7876690d83d583d5079ebf70d2c"]]</translatorcomment>
+TolkTolk records: [["3fe5ff266fc3ceac0e8876ee873e61da7539933236a289335529edaeada5959b", "contextual:c1fd8f1d59893c23b306afa4b7eb63cd0c47142dcb41abfd93727fef28d2862a"]]</translatorcomment>
             <translation>Crear</translation>
         </message>
         <message>

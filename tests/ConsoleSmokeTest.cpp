@@ -8,6 +8,8 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QGuiApplication>
+#include <QHoverEvent>
+#include <QKeyEvent>
 #include <QJsonArray>
 #include <QProcess>
 #include <QQuickItemGrabResult>
@@ -158,6 +160,26 @@ int main(int argc, char **argv)
         }
         require(console.displayTransport().contains("scene graph"), "Software display did not use the scene-graph fallback");
         require(!console.agentConnected(), "A firmware-only VM incorrectly reports a guest agent");
+        require(console.acceptHoverEvents(), "Viewer does not receive pointer movement without clicking");
+        const auto pointerPosition = QPointF(console.width() / 2, console.height() / 2);
+        QHoverEvent hover(QEvent::HoverMove, pointerPosition, window.mapToGlobal(pointerPosition.toPoint()), QPointF());
+        hover.setAccepted(false);
+        QCoreApplication::sendEvent(&console, &hover);
+        require(hover.isAccepted(), "Pointer movement without a button was not forwarded to SPICE");
+        console.setFocus(false);
+        QHoverEvent enter(QEvent::HoverEnter, pointerPosition, window.mapToGlobal(pointerPosition.toPoint()), QPointF());
+        QCoreApplication::sendEvent(&console, &enter);
+        require(console.hasActiveFocus(), "Entering the viewer did not focus the guest keyboard");
+        QKeyEvent guestShortcut(QEvent::ShortcutOverride, Qt::Key_L, Qt::MetaModifier);
+        guestShortcut.setAccepted(false); QCoreApplication::sendEvent(&console, &guestShortcut);
+        require(guestShortcut.isAccepted(), "Guest shortcut was not protected from application shortcuts");
+        QKeyEvent fullscreenShortcut(QEvent::ShortcutOverride, Qt::Key_F, Qt::ControlModifier | Qt::AltModifier);
+        fullscreenShortcut.setAccepted(false); QCoreApplication::sendEvent(&console, &fullscreenShortcut);
+        require(!fullscreenShortcut.isAccepted(), "Viewer fullscreen shortcut was intercepted as a guest shortcut");
+        QKeyEvent release(QEvent::KeyPress, Qt::Key_F12, Qt::ControlModifier | Qt::AltModifier);
+        QCoreApplication::sendEvent(&console, &release);
+        require(!console.hasActiveFocus(), "Release shortcut did not release guest keyboard focus");
+
         const auto hasVisiblePixels = [](const QImage &image) {
             if (image.isNull()) return false;
             for (int y = 0; y < image.height(); y += std::max(1, image.height() / 64))
@@ -175,13 +197,32 @@ int main(int argc, char **argv)
             window.update(); image = window.grabWindow();
             return hasVisiblePixels(image) && image != initial;
         }), "Qt Quick did not render QEMU display updates after the guest resumed");
-        const auto displaySize = console.guestSize().scaled(image.size(), Qt::KeepAspectRatio);
-        const auto left = (image.width() - displaySize.width()) / 2;
-        const auto top = (image.height() - displaySize.height()) / 2;
-        for (int y = 0; y < displaySize.height(); y += std::max(1, displaySize.height() / 64))
-            for (int x = 0; x < displaySize.width(); x += std::max(1, displaySize.width() / 64))
-                require(image.pixelColor(left + x, top + y).alpha() == 255, "Guest framebuffer contains transparent pixels");
         VxM::QmpClient::execute(paths.qmpSocket, "stop");
+        QCoreApplication::processEvents();
+        window.update(); image = window.grabWindow();
+        const auto displaySize = console.guestSize();
+        const QRect displayRect(QPoint((image.width() - displaySize.width()) / 2,
+            (image.height() - displaySize.height()) / 2), displaySize);
+        const auto visibleRect = displayRect.intersected(image.rect());
+        for (int y = visibleRect.top(); y <= visibleRect.bottom(); y += std::max(1, visibleRect.height() / 64))
+            for (int x = visibleRect.left(); x <= visibleRect.right(); x += std::max(1, visibleRect.width() / 64))
+                require(image.pixelColor(x, y).alpha() == 255, "Guest framebuffer contains transparent pixels");
+        const auto previousSize = window.size();
+        window.setColor(Qt::magenta);
+        window.resize(displaySize * 2);
+        console.setSize(window.size());
+        QImage nativeImage;
+        require(until([&] {
+            window.update(); nativeImage = window.grabWindow();
+            if (nativeImage.size() != window.size()) return false;
+            const QPoint corner(displaySize.width() / 2, displaySize.height() / 2);
+            return nativeImage.pixelColor(corner) != QColor(Qt::magenta)
+                && nativeImage.pixelColor(corner - QPoint(1, 0)) == QColor(Qt::magenta)
+                && nativeImage.pixelColor(corner + QPoint(displaySize.width(), 0)) == QColor(Qt::magenta);
+        }), "Viewer scaled the guest framebuffer without SPICE guest tools");
+        window.setColor(Qt::transparent);
+        window.resize(previousSize);
+        console.setSize(previousSize);
         require(until([&] { window.update(); window.grabWindow(); return console.framebufferStatistics().value("frameCopies").toULongLong() > 0; }),
             "Presentation counters did not record frame copies");
         QCoreApplication::processEvents(); window.grabWindow();
@@ -219,7 +260,7 @@ int main(int argc, char **argv)
         qputenv("TMPDIR", previousTemporaryPath);
         require(previewError.isEmpty(), "Preview capture unexpectedly failed");
         require(!preview.connected() && console.connected(), "Preview replaced the interactive SPICE connection");
-        require(preview.acceptedMouseButtons() == Qt::NoButton, "Preview captures pointer input");
+        require(preview.acceptedMouseButtons() == Qt::NoButton && !preview.acceptHoverEvents(), "Preview captures pointer input");
         const auto previewPixels = [&] {
             auto grab = preview.grabToImage();
             require(!grab.isNull(), "Preview scene-graph grab could not start");

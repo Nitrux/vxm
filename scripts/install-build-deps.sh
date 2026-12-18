@@ -38,6 +38,9 @@ fi
     libkf6windowsystem-dev \
     libspice-client-glib-2.0-dev \
     libspice-protocol-dev \
+    libwayland-dev \
+    libwayland-bin \
+    wayland-protocols \
     libxcb-icccm4-dev \
     libxcb-shape0-dev \
     lintian \

@@ -6,6 +6,7 @@
 #include "SpiceConsole.h"
 #include "FramebufferTexture.h"
 #include "GlibEventBridge.h"
+#include "KeyboardCapture.h"
 #include <QRegion>
 #include "backend/machines/ProfileManager.h"
 #include "backend/qemu/QmpClient.h"
@@ -19,6 +20,7 @@
 #include <QSGSimpleTextureNode>
 #include <QSGTexture>
 #include <QMouseEvent>
+#include <QHoverEvent>
 #include <QWheelEvent>
 #include <QPointer>
 #include <QSet>
@@ -74,6 +76,8 @@ struct SpiceConsole::Session {
     quint64 previewSourceSerial = 0;
     QSize previewSize;
     quint64 frameSerial = 0;
+    KeyboardCapture keyboardCapture;
+    QPointer<QQuickWindow> inputWindow;
     QSet<unsigned> keys;
     int buttons = 0;
     bool audio = false, disconnectNotified = false;
@@ -141,7 +145,9 @@ struct SpiceConsole::Session {
     QRectF target() const {
         const auto guest = view->guestSize();
         if (guest.isEmpty()) return {};
-        const QSizeF size = QSizeF(guest).scaled(QSizeF(view->width(), view->height()), Qt::KeepAspectRatio);
+        const QSizeF size = preview || agent
+            ? QSizeF(guest).scaled(QSizeF(view->width(), view->height()), Qt::KeepAspectRatio)
+            : QSizeF(guest);
         return QRectF((view->width() - size.width()) / 2, (view->height() - size.height()) / 2, size.width(), size.height());
     }
     void refreshFrame() {
@@ -179,6 +185,7 @@ struct SpiceConsole::Session {
         if (main) g_object_get(main, "agent-connected", &available, nullptr);
         agent = available;
         emit view->integrationChanged(); resize.start();
+        view->update();
         publishClipboard();
     }
     void publishClipboard() {
@@ -290,17 +297,37 @@ SpiceConsole::SpiceConsole(QQuickItem *parent) : QQuickItem(parent), d(std::make
 {
     GlibEventBridge::ensure();
     setFlag(ItemHasContents, true);
+    setAcceptHoverEvents(true);
     setAcceptedMouseButtons(Qt::LeftButton | Qt::RightButton | Qt::MiddleButton);
     setFlag(ItemIsFocusScope, true);
     connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, [this] { d->publishClipboard(); });
-    connect(this, &QQuickItem::activeFocusChanged, this, [this] { if (hasActiveFocus()) d->publishClipboard(); });
+    connect(this, &QQuickItem::activeFocusChanged, this, [this] {
+        if (hasActiveFocus()) d->publishClipboard();
+        updateKeyboardCapture();
+    });
+    connect(this, &SpiceConsole::integrationChanged, this, &SpiceConsole::updateKeyboardCapture);
+    connect(this, &QQuickItem::visibleChanged, this, &SpiceConsole::updateKeyboardCapture);
+    const auto attachWindow = [this](QQuickWindow *current) {
+        if (d->inputWindow) disconnect(d->inputWindow, nullptr, this, nullptr);
+        releaseInput();
+        d->inputWindow = current;
+        if (current) connect(current, &QWindow::activeChanged, this, &SpiceConsole::updateKeyboardCapture);
+        updateKeyboardCapture();
+    };
+    connect(this, &QQuickItem::windowChanged, this, attachWindow);
+    attachWindow(window());
 }
-SpiceConsole::~SpiceConsole() = default;
+SpiceConsole::~SpiceConsole() {
+    disconnect(this, &QQuickItem::windowChanged, this, nullptr);
+    if (d->inputWindow) disconnect(d->inputWindow, nullptr, this, nullptr);
+    releaseInput();
+}
 QString SpiceConsole::machineId() const { return d->id; }
 bool SpiceConsole::preview() const { return d->preview; }
 void SpiceConsole::setPreview(bool preview) {
     if (d->preview == preview) return;
     d->preview = preview;
+    setAcceptHoverEvents(!preview);
     setAcceptedMouseButtons(preview ? Qt::NoButton : Qt::LeftButton | Qt::RightButton | Qt::MiddleButton);
     emit previewChanged();
     reconnect();
@@ -433,20 +460,46 @@ QVariantMap SpiceConsole::framebufferStatistics() const
 void SpiceConsole::geometryChange(const QRectF &now, const QRectF &previous) {
     QQuickItem::geometryChange(now, previous); if (d) d->resize.start();
 }
-void SpiceConsole::mouseMoveEvent(QMouseEvent *event) {
-    if (!d->inputs || guestSize().isEmpty()) return;
+bool SpiceConsole::sendPointerPosition(const QPointF &position) {
+    if (d->preview || !d->inputs || guestSize().isEmpty()) return false;
     const auto rect = d->target();
-    if (rect.isEmpty()) return;
-    const auto point = event->position() - rect.topLeft();
+    if (rect.isEmpty()) return false;
+    const auto point = position - rect.topLeft();
     spice_inputs_channel_position(d->inputs, std::clamp(qRound(point.x() * guestSize().width() / rect.width()), 0, guestSize().width() - 1),
         std::clamp(qRound(point.y() * guestSize().height() / rect.height()), 0, guestSize().height() - 1), 0, d->buttons);
-    event->accept();
+    return true;
+}
+void SpiceConsole::hoverEnterEvent(QHoverEvent *event) {
+    if (!d->preview && d->connected) forceActiveFocus(Qt::MouseFocusReason);
+    updateKeyboardCapture();
+    event->setAccepted(sendPointerPosition(event->position()));
+}
+void SpiceConsole::updateKeyboardCapture() {
+    if (!d->preview && d->connected && hasActiveFocus() && isVisible() && window() && window()->isActive())
+        d->keyboardCapture.acquire(window());
+    else releaseInput();
+}
+bool SpiceConsole::event(QEvent *event) {
+    if (event->type() == QEvent::ShortcutOverride && !d->preview && d->inputs && hasActiveFocus()) {
+        auto *key = static_cast<QKeyEvent *>(event);
+        const bool viewerShortcut = key->modifiers().testFlag(Qt::ControlModifier)
+            && key->modifiers().testFlag(Qt::AltModifier)
+            && (key->key() == Qt::Key_F || key->key() == Qt::Key_Left || key->key() == Qt::Key_I);
+        if (!viewerShortcut) { event->accept(); return true; }
+    }
+    return QQuickItem::event(event);
+}
+void SpiceConsole::hoverMoveEvent(QHoverEvent *event) {
+    event->setAccepted(sendPointerPosition(event->position()));
+}
+void SpiceConsole::mouseMoveEvent(QMouseEvent *event) {
+    event->setAccepted(sendPointerPosition(event->position()));
 }
 static int button(Qt::MouseButton button) {
     return button == Qt::LeftButton ? SPICE_MOUSE_BUTTON_LEFT : button == Qt::RightButton ? SPICE_MOUSE_BUTTON_RIGHT : SPICE_MOUSE_BUTTON_MIDDLE;
 }
 void SpiceConsole::mousePressEvent(QMouseEvent *event) {
-    forceActiveFocus(); mouseMoveEvent(event);
+    forceActiveFocus(); updateKeyboardCapture(); mouseMoveEvent(event);
     if (d->inputs) { const auto b = button(event->button()); d->buttons |= 1 << (b - 1); spice_inputs_channel_button_press(d->inputs, b, d->buttons); }
     event->accept();
 }
@@ -488,10 +541,11 @@ void SpiceConsole::keyPressEvent(QKeyEvent *event) {
 }
 void SpiceConsole::keyReleaseEvent(QKeyEvent *event) {
     const auto scan = scanCode(event);
-    if (d->inputs && scan && !event->isAutoRepeat()) { d->keys.remove(scan); spice_inputs_channel_key_release(d->inputs, scan); }
+    if (d->inputs && scan && !event->isAutoRepeat() && d->keys.remove(scan)) spice_inputs_channel_key_release(d->inputs, scan);
     event->accept();
 }
 void SpiceConsole::releaseInput() {
+    d->keyboardCapture.release();
     if (d->inputs) {
         for (const auto scan : d->keys) spice_inputs_channel_key_release(d->inputs, scan);
         for (int b = 1; b <= 3; ++b) if (d->buttons & (1 << (b - 1))) spice_inputs_channel_button_release(d->inputs, b, 0);

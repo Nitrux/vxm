@@ -44,6 +44,9 @@ signals:
 protected:
     void updatePolish() override;
     QSGNode *updatePaintNode(QSGNode *node, UpdatePaintNodeData *) override;
+    bool event(QEvent *event) override;
+    void hoverEnterEvent(QHoverEvent *event) override;
+    void hoverMoveEvent(QHoverEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
@@ -53,6 +56,8 @@ protected:
     void focusOutEvent(QFocusEvent *event) override;
     void geometryChange(const QRectF &now, const QRectF &previous) override;
 private:
+    void updateKeyboardCapture();
+    bool sendPointerPosition(const QPointF &position);
     struct Session;
     std::unique_ptr<Session> d;
 };

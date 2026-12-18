@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.17)
-project(vxm VERSION 1.0.0 LANGUAGES CXX)
+project(vxm VERSION 1.0.0 LANGUAGES C CXX)
 
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX "/usr" CACHE PATH "Install path prefix" FORCE)
@@ -59,6 +59,23 @@ find_package(MauiKit4 4.0.5 REQUIRED COMPONENTS FileBrowsing TextEditor)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SPICE REQUIRED IMPORTED_TARGET spice-client-glib-2.0>=0.42)
 pkg_check_modules(GSTREAMER REQUIRED IMPORTED_TARGET gstreamer-1.0)
+pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
+pkg_check_modules(WAYLAND_PROTOCOLS REQUIRED wayland-protocols)
+pkg_get_variable(WAYLAND_PROTOCOLS_DATA wayland-protocols pkgdatadir)
+find_program(WAYLAND_SCANNER_EXECUTABLE wayland-scanner REQUIRED)
+set(VXM_SHORTCUTS_PROTOCOL "${WAYLAND_PROTOCOLS_DATA}/unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml")
+set(VXM_SHORTCUTS_HEADER "${CMAKE_CURRENT_BINARY_DIR}/vxm-shortcuts-inhibit-client.h")
+set(VXM_SHORTCUTS_SOURCE "${CMAKE_CURRENT_BINARY_DIR}/vxm-shortcuts-inhibit-protocol.c")
+add_custom_command(OUTPUT "${VXM_SHORTCUTS_HEADER}" "${VXM_SHORTCUTS_SOURCE}"
+    COMMAND "${WAYLAND_SCANNER_EXECUTABLE}" client-header "${VXM_SHORTCUTS_PROTOCOL}" "${VXM_SHORTCUTS_HEADER}"
+    COMMAND "${WAYLAND_SCANNER_EXECUTABLE}" private-code "${VXM_SHORTCUTS_PROTOCOL}" "${VXM_SHORTCUTS_SOURCE}"
+    DEPENDS "${VXM_SHORTCUTS_PROTOCOL}"
+    VERBATIM)
+add_library(vxm-keyboard-protocol STATIC "${VXM_SHORTCUTS_SOURCE}" "${VXM_SHORTCUTS_HEADER}")
+set_target_properties(vxm-keyboard-protocol PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_include_directories(vxm-keyboard-protocol PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
+target_link_libraries(vxm-keyboard-protocol PUBLIC PkgConfig::WAYLAND_CLIENT)
+
 
 add_executable(vxm-gui
     src/gui/main.cpp
@@ -123,6 +140,7 @@ target_link_libraries(vxm-gui PRIVATE
     PkgConfig::SPICE
     PkgConfig::GSTREAMER
     Qt6::GuiPrivate
+    vxm-keyboard-protocol
     Qt6::Core
     Qt6::Gui
     Qt6::Qml
@@ -202,6 +220,12 @@ if(BUILD_TESTING)
     add_test(NAME vxm-arm-smoke COMMAND vxm-qemu-smoke-test)
     set_tests_properties(vxm-arm-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 30 ENVIRONMENT "VXM_TEST_ARCHITECTURE=aarch64")
 
+    add_executable(vxm-keyboard-test tests/KeyboardCaptureTest.cpp)
+    target_include_directories(vxm-keyboard-test PRIVATE src)
+    target_link_libraries(vxm-keyboard-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::GuiPrivate vxm-keyboard-protocol)
+    add_test(NAME vxm-keyboard-capture COMMAND vxm-keyboard-test)
+    set_tests_properties(vxm-keyboard-capture PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 15)
+
     add_executable(vxm-glib-bridge-test tests/GlibEventBridgeTest.cpp)
     target_include_directories(vxm-glib-bridge-test PRIVATE src)
     target_link_libraries(vxm-glib-bridge-test PRIVATE Qt6::Core PkgConfig::SPICE)
@@ -221,7 +245,7 @@ if(BUILD_TESTING)
         src/backend/paths/MachinePaths.cpp src/backend/qemu/QemuConfiguration.cpp src/backend/qemu/QmpClient.cpp)
     set_target_properties(vxm-console-smoke-test PROPERTIES AUTOMOC ON)
     target_include_directories(vxm-console-smoke-test PRIVATE src)
-    target_link_libraries(vxm-console-smoke-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Network Qt6::Concurrent Qt6::GuiPrivate PkgConfig::SPICE PkgConfig::GSTREAMER)
+    target_link_libraries(vxm-console-smoke-test PRIVATE Qt6::Core Qt6::Gui Qt6::Quick Qt6::Network Qt6::Concurrent Qt6::GuiPrivate vxm-keyboard-protocol PkgConfig::SPICE PkgConfig::GSTREAMER)
     add_test(NAME vxm-console-smoke COMMAND vxm-console-smoke-test)
     set_tests_properties(vxm-console-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")

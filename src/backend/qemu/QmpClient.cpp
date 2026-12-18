@@ -78,6 +78,18 @@ QJsonValue QmpClient::execute(const std::filesystem::path &path, const QString &
     return request(socket, buffer, deadline, command, arguments, QStringLiteral("command"));
 }
 
+void QmpClient::resume(const std::filesystem::path &socket, int timeoutMs)
+{
+    const auto status = execute(socket, QStringLiteral("query-status"), {}, timeoutMs).toObject().value("status").toString();
+    execute(socket, status == QStringLiteral("suspended") ? QStringLiteral("system_wakeup") : QStringLiteral("cont"), {}, timeoutMs);
+}
+
+void QmpClient::restart(const std::filesystem::path &socket, int timeoutMs)
+{
+    execute(socket, QStringLiteral("system_reset"), {}, timeoutMs);
+    execute(socket, QStringLiteral("cont"), {}, timeoutMs);
+}
+
 bool QmpClient::launchLocked(const MachinePaths &paths)
 {
     const int file = open(paths.lock.c_str(), O_RDONLY | O_CLOEXEC);

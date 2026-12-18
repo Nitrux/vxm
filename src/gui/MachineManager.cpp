@@ -440,7 +440,7 @@ void MachineManager::pollStates()
                 m_launches.remove(id);
                 m_openConsoleOnStart.remove(id);
                 emit operationFailed(tr("The virtual machine stopped or failed to start. Open its launch log for details."));
-            } else if (m_launches.contains(id) && (state == "running" || state == "paused")) {
+            } else if (m_launches.contains(id) && (state == "running" || state == "paused" || state == "suspended" || state == "prelaunch")) {
                 m_launches.remove(id);
                 if (m_openConsoleOnStart.remove(id)) openConsole(id);
             }
@@ -518,8 +518,13 @@ void MachineManager::controlMachine(const QString &id, const QString &action)
         if (!error.isEmpty()) emit operationFailed(error);
         pollStates();
     });
-    watcher->setFuture(QtConcurrent::run([socket, command] {
-        try { VxM::QmpClient::execute(socket, command); return QString(); }
+    watcher->setFuture(QtConcurrent::run([socket, command, action] {
+        try {
+            if (action == "resume") VxM::QmpClient::resume(socket);
+            else if (action == "reset") VxM::QmpClient::restart(socket);
+            else VxM::QmpClient::execute(socket, command);
+            return QString();
+        }
         catch (const std::exception &error) { return QString::fromUtf8(error.what()); }
     }));
 }

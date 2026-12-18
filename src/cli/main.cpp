@@ -783,7 +783,9 @@ int main(int argc, char *argv[])
             const std::string action = command == "shutdown" ? "system_powerdown"
                 : command == "pause" ? "stop" : command == "resume" ? "cont"
                 : command == "reset-vm" ? "system_reset" : "quit";
-            QmpClient::execute(vm.paths().qmpSocket, QString::fromStdString(action));
+            if (command == "resume") QmpClient::resume(vm.paths().qmpSocket);
+            else if (command == "reset-vm") QmpClient::restart(vm.paths().qmpSocket);
+            else QmpClient::execute(vm.paths().qmpSocket, QString::fromStdString(action));
             return 0;
         } else if (command == "console") {
             if (vm.usesPassthrough())
@@ -909,7 +911,7 @@ int main(int argc, char *argv[])
                     if (!gpu.empty()) {
                         std::cout << "      GPU: " << gpu << std::endl;
                     }
-                } else if (state == "paused" || state == "starting" || state == "unavailable") {
+                } else if (state == "paused" || state == "suspended" || state == "prelaunch" || state == "starting" || state == "unavailable") {
                     std::cout << "[VxM] Status: " << state << std::endl;
                 } else if (state == "stale") {
                     std::cout << "[VxM] Status: Stopped (stale lock file found)" << std::endl;

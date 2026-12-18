@@ -37,7 +37,7 @@ msgstr "Utilitário de orquestração de hipervisores para Nitrux."
 # Machine translated by TolkTolk.
 # TolkTolk records:
 # [["1c975b96ec0d357d5b603edde4a385a99197c3f0869219575ae6cb4527dfb518",
-# "contextual:f5cc410e0c4115bcf7fbfad615fda6d9972b165ab1219888297731af414046e5"]]
+# "contextual:d01d4035e151f7ff2d6de7aa9a2ffa844c40e71ab68d6b05d1cfa49818481fa6"]]
 #: src/gui/main.cpp:42
 msgid "VxM"
 msgstr "VxM"

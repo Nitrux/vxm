@@ -42,7 +42,7 @@ static void reply(int socket, const QJsonObject &object)
 
 class Server {
 public:
-    Server(const std::string &path, std::function<void(int)> handler)
+    Server(const std::string &path, std::function<void(int)> handler, int connections = 1)
     {
         file = socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
         require(file >= 0, "Cannot create server");
@@ -52,16 +52,19 @@ public:
         std::memcpy(address.sun_path, path.c_str(), path.size() + 1);
         require(bind(file, reinterpret_cast<sockaddr *>(&address), sizeof(address)) == 0 && listen(file, 1) == 0,
             "Cannot listen on test socket");
-        worker = std::thread([this, handler] {
+        worker = std::thread([this, handler, connections] {
             int client = -1;
             try {
-                pollfd ready {file, POLLIN, 0};
-                require(poll(&ready, 1, 2000) > 0, "Client did not connect");
-                client = accept4(file, nullptr, nullptr, SOCK_CLOEXEC);
-                require(client >= 0, "Cannot accept client");
-                timeval timeout {2, 0};
-                setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
-                handler(client);
+                for (int connection = 0; connection < connections; ++connection) {
+                    pollfd ready {file, POLLIN, 0};
+                    require(poll(&ready, 1, 2000) > 0, "Client did not connect");
+                    client = accept4(file, nullptr, nullptr, SOCK_CLOEXEC);
+                    require(client >= 0, "Cannot accept client");
+                    timeval timeout {2, 0};
+                    setsockopt(client, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
+                    handler(client);
+                    close(client); client = -1;
+                }
             } catch (...) { error = std::current_exception(); }
             if (client >= 0) close(client);
         });
@@ -123,7 +126,34 @@ int main(int argc, char **argv)
         catch (...) { rejected = true; }
         require(rejected, "Silent server did not time out");
         silent.finish();
-        std::cout << "QMP framing, event, error and timeout tests passed.\n";
+        for (const auto &state : {QStringLiteral("paused"), QStringLiteral("suspended"), QStringLiteral("prelaunch")}) {
+            const auto path = directory.filePath(state + ".sock").toStdString();
+            int connection = 0;
+            Server resuming(path, [&](int socket) {
+                const auto request = negotiate(socket);
+                if (connection++ == 0) {
+                    require(request.value("execute").toString() == "query-status", "Resume did not query guest state");
+                    reply(socket, {{"return", QJsonObject {{"status", state}}}, {"id", request.value("id")}});
+                } else {
+                    const auto expected = state == "suspended" ? "system_wakeup" : "cont";
+                    require(request.value("execute").toString() == expected, "Wrong resume command for guest state");
+                    reply(socket, {{"return", QJsonObject()}, {"id", request.value("id")}});
+                }
+            }, 2);
+            VxM::QmpClient::resume(path);
+            resuming.finish();
+        }
+        const auto resetPath = directory.filePath("reset.sock").toStdString();
+        int resetConnection = 0;
+        Server restarting(resetPath, [&](int socket) {
+            const auto request = negotiate(socket);
+            const auto expected = resetConnection++ == 0 ? "system_reset" : "cont";
+            require(request.value("execute").toString() == expected, "Restart did not reset then start guest execution");
+            reply(socket, {{"return", QJsonObject()}, {"id", request.value("id")}});
+        }, 2);
+        VxM::QmpClient::restart(resetPath);
+        restarting.finish();
+        std::cout << "QMP framing, event, error, timeout, resume and restart tests passed.\n";
         return 0;
     } catch (const std::exception &error) { std::cerr << error.what() << '\n'; return 1; }
 }
