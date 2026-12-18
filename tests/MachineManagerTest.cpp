@@ -37,6 +37,8 @@ int main(int argc, char **argv)
         std::ofstream(logo) << "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"48\" height=\"48\"><rect width=\"48\" height=\"48\" fill=\"blue\"/></svg>";
         const auto logoUrl = QUrl::fromLocalFile(QString::fromStdString(logo.string()));
         MachineManager manager;
+        require(!manager.hardwareLimits().value("hostArchitecture").toString().isEmpty(),
+            "Hardware limits do not expose the host architecture for graphics choices");
         const QStorageInfo storage(temporary.path());
         require(manager.availableStorageGiB() == storage.bytesAvailable() / (1LL << 30),
             "Available storage did not use the existing ancestor of the VM directory");
@@ -89,6 +91,13 @@ int main(int argc, char **argv)
             && manager.configuration(id).value("diskCacheMode").toString() == "none", "Disk I/O configuration did not persist");
         require(manager.configuration(id).value("networkMode").toString() == "tap"
             && manager.configuration(id).value("tapName").toString() == "tap0", "TAP configuration did not persist");
+        values.insert("graphicsMode", "passthrough");
+        perform(id, "save", values);
+        require(manager.configuration(id).value("graphicsMode").toString() == "passthrough",
+            "Saving passthrough without activating GPU binding did not persist the mode");
+        require(manager.machines().first().toMap().value("graphicsMode").toString() == "passthrough",
+            "Library did not receive the saved passthrough mode");
+        values.insert("graphicsMode", "standard");
         values.insert("logo", "");
         perform(id, "save", values);
         require(VxM::ProfileManager(id.toStdString()).loadProfile().logo.empty()

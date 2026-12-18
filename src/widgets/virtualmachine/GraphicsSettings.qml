@@ -47,7 +47,7 @@ ColumnLayout
         Layout.fillWidth: true
         textRole: "label"
         valueRole: "value"
-        model: dialog.architecture === "x86_64" && dialog.launchRequirements.hostArchitecture === "x86_64"
+        model: dialog.architecture === "x86_64" && dialog.hardwareLimits.hostArchitecture === "x86_64"
             ? graphicsModes : standardMode
         ListModel
         {
@@ -223,12 +223,11 @@ ColumnLayout
         wide: true
         iconSource: "emblem-warning"
         label1.text: qsTranslate("NewVirtualMachineDialog", "GPU Passthrough Setup")
-        label1.wrapMode: Text.NoWrap
-        label1.maximumLineCount: 1
-        label2.text: qsTranslate("NewVirtualMachineDialog", "Reserves non-host GPUs. Reboot required.")
-        label2.wrapMode: Text.NoWrap
-        label2.maximumLineCount: 1
-        label2.elide: Text.ElideRight
+        label1.wrapMode: Text.Wrap
+        label1.elide: Text.ElideNone
+        label2.text: qsTranslate("NewVirtualMachineDialog", "Reserves dedicated GPUs for virtual machines. Restart the host to apply.")
+        label2.wrapMode: Text.Wrap
+        label2.elide: Text.ElideNone
 
         Button
         {

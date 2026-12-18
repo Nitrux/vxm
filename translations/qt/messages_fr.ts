@@ -596,6 +596,10 @@ TolkTolk records: [["21281446c5b6a9b74d6f75e6fae67d46f7561f332b102395cd2eb1c6e03
 TolkTolk records: [["3664895579f0a7e68c4aa09c91316e20239bc74499010e6423ece40cad7c28f7", "contextual:5fca83a24bd01501e2ebe2cfbd7eee2f00e0b6f71eb56335bf162f41d89679ec"]]</translatorcomment>
             <translation>Export</translation>
         </message>
+        <message>
+            <source>The display appears on the monitor connected to the assigned GPU.</source>
+            <translation>L’affichage apparaît sur le moniteur connecté au GPU attribué.</translation>
+        </message>
     </context>
     <context>
         <name>MachineManager</name>
@@ -1180,15 +1184,11 @@ TolkTolk records: [["d694af66250c36d009108afb7bf6e291d6a8bc664d5fc91fde74d68ed45
         </message>
         <message>
             <source>GPU Passthrough Setup</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["9ef254203fb8c1e2f2e0710ab3f51d2f212da1b7bb2e1734374300b94b2fa996", "contextual:3a0747d44d2fd4606c0aec2c54d67a557952f5b171567835ca241278693a4395"]]</translatorcomment>
-            <translation>Configuration de la passerelle GPU</translation>
+            <translation>Attribution directe du GPU</translation>
         </message>
         <message>
-            <source>Reserves non-host GPUs. Reboot required.</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["4743add972888a50209dea6789972b8a4c7ac173aeda062b1fb92b5f55ddacca", "contextual:209e312ca5e7cfaf91a449f46f1eee6a10894ebb9d0c966b4615ae0c400018d9"]]</translatorcomment>
-            <translation>Réserve des GPU non hôteses. Redémarrage requis.</translation>
+            <source>Reserves dedicated GPUs for virtual machines. Restart the host to apply.</source>
+            <translation>Réserve les GPU dédiés aux machines virtuelles. Redémarrez l’hôte pour appliquer les modifications.</translation>
         </message>
         <message>
             <source>Enabling Static Binding…</source>

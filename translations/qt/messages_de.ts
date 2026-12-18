@@ -596,6 +596,10 @@ TolkTolk records: [["f0341e7211d5aa0b25604747e050242541d55cd7011bfc4811d0e98a6a0
 TolkTolk records: [["c940a378a142a104a1ebb540781dda42999be0a480ae0b8e63b141d2ce7af923", "contextual:0fa852940c8f3f239e4229a61a3830490f832c22e895bc0d0e50ffa6a5b3152d"]]</translatorcomment>
             <translation>Exportieren</translation>
         </message>
+        <message>
+            <source>The display appears on the monitor connected to the assigned GPU.</source>
+            <translation>Die Anzeige erscheint auf dem Monitor, der an die zugewiesene GPU angeschlossen ist.</translation>
+        </message>
     </context>
     <context>
         <name>MachineManager</name>
@@ -1180,15 +1184,11 @@ TolkTolk records: [["076df7538b5b0e370028a00cfebf1228c88fa15a26264f35065a8e72ffe
         </message>
         <message>
             <source>GPU Passthrough Setup</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["fca8a5657353f1c3f0f4b4a59dd5acf9ae4c79c2f621a0378e817f3c5fb234c2", "contextual:206d8ecd88fe5838d9d5f6f8c69e9716be4fc489be8ff7969486821e785ed54d"]]</translatorcomment>
-            <translation>GPU-Passsthrough-Einstellungen</translation>
+            <translation>GPU-Passthrough einrichten</translation>
         </message>
         <message>
-            <source>Reserves non-host GPUs. Reboot required.</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["2e70e6a938d17d8250a03021dcd21469b7637c1a8dadde286f49e700c7fa0d2d", "contextual:51960ca11e9e5fe8622bc5be21870c10c40219398804296c133a6c08f6c5c1a6"]]</translatorcomment>
-            <translation>Reservieren Sie nicht-host-GPUs. Ein Neustart ist erforderlich.</translation>
+            <source>Reserves dedicated GPUs for virtual machines. Restart the host to apply.</source>
+            <translation>Reserviert dedizierte GPUs für virtuelle Maschinen. Starten Sie den Host neu, um die Änderungen anzuwenden.</translation>
         </message>
         <message>
             <source>Enabling Static Binding…</source>

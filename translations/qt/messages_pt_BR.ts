@@ -596,6 +596,10 @@ TolkTolk records: [["572743b39e303a920a3c77c436f3c2cb12c2f1f212342e88cd37f981497
 TolkTolk records: [["292f20ee64bce44a53d271581fdac3cfe764a5d6ab3a4e5214cfff7f223ce64c", "contextual:280aed58dc64cdad20958d51de9beb0eb55b5b0748dfc51eed767b8cd2b734a1"]]</translatorcomment>
             <translation>Exportar</translation>
         </message>
+        <message>
+            <source>The display appears on the monitor connected to the assigned GPU.</source>
+            <translation>A imagem é exibida no monitor conectado à GPU atribuída.</translation>
+        </message>
     </context>
     <context>
         <name>MachineManager</name>
@@ -1180,15 +1184,11 @@ TolkTolk records: [["a19afc366e512d4e98b454ca77759259312576277bc69e4452c51b0fe57
         </message>
         <message>
             <source>GPU Passthrough Setup</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["45d74e9a888a9279696f155bd7845dbc6fccbbdf20499c142b0c8512b0c48c17", "contextual:8c518bd562719feb9fd679fd8568c4723eaf2bff97b07e818390fcd7f8a45a67"]]</translatorcomment>
-            <translation>Configuração de Passagem de GPU</translation>
+            <translation>Atribuição direta de GPU</translation>
         </message>
         <message>
-            <source>Reserves non-host GPUs. Reboot required.</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["6601a683b77885f88e9f26f740a79b808515fed9805a614cbb0fb38e13f03c95", "contextual:20c03197d4ab2792df87c5c1ce655dc3c754f993d4d09a08aa661b343944669f"]]</translatorcomment>
-            <translation>Reserva GPUs que não pertencem ao host. É necessário reiniciar o sistema.</translation>
+            <source>Reserves dedicated GPUs for virtual machines. Restart the host to apply.</source>
+            <translation>Reserva as GPUs dedicadas para máquinas virtuais. Reinicie o sistema anfitrião para aplicar as alterações.</translation>
         </message>
         <message>
             <source>Enabling Static Binding…</source>

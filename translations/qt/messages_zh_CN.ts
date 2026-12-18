@@ -596,6 +596,10 @@ TolkTolk records: [["e0266b1a5db5204a885a73cb217de2a63e3a853e29d68e265fa9534f7e8
 TolkTolk records: [["76420433f22d1c80eafa86c61398ab3bd4e6d4149271f82525054ccb97f669fd", "contextual:4620b1cb6ddabe4893771e48d605cab316059f49929fe9952b4b7e98e3171f86"]]</translatorcomment>
             <translation>导出</translation>
         </message>
+        <message>
+            <source>The display appears on the monitor connected to the assigned GPU.</source>
+            <translation>画面会显示在连接到所分配 GPU 的显示器上。</translation>
+        </message>
     </context>
     <context>
         <name>MachineManager</name>
@@ -1180,15 +1184,11 @@ TolkTolk records: [["604d612645ae3538bd13992e1ca40e10eb3307b135cefa304efcbacffcd
         </message>
         <message>
             <source>GPU Passthrough Setup</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["8bbb70544d2b033a7dd91018f14766aa95981489253c7ad487826693c0db7cfa", "contextual:cf470f9055b68e92f9bd2b3e456bd18353d35da9c3915c32ffb8ad8f411767f2"]]</translatorcomment>
-            <translation>GPU直通设置</translation>
+            <translation>GPU 直通设置</translation>
         </message>
         <message>
-            <source>Reserves non-host GPUs. Reboot required.</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["f5e13adf4a4022f54f8ec87b5520003e8b5dd25a0b9c25127c6aa47408b5e43d", "contextual:71e825fd68ff3b5108d3b8f501ad431ae0f5e72fd7cb629ad58a94677c182cc6"]]</translatorcomment>
-            <translation>会占用非主机GPU资源，需要重启系统。</translation>
+            <source>Reserves dedicated GPUs for virtual machines. Restart the host to apply.</source>
+            <translation>将独立 GPU 预留给虚拟机。重启宿主机后生效。</translation>
         </message>
         <message>
             <source>Enabling Static Binding…</source>

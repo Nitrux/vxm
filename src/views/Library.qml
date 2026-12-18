@@ -201,7 +201,6 @@ Maui.Page
                                 Rectangle
                                 {
                                     anchors.fill: parent
-                                    visible: modelData.graphicsMode === "standard"
                                     color: Maui.Theme.backgroundColor
                                     radius: Maui.Style.radiusV
                                     border.color: Maui.Theme.alternateBackgroundColor
@@ -210,6 +209,7 @@ Maui.Page
                                     VxM.SpiceConsole
                                     {
                                         id: displayPreview
+                                        visible: modelData.graphicsMode === "standard"
                                         property string previewError: ""
                                         onMachineIdChanged: previewError = ""
                                         onErrorOccurred: (message) => previewError = message
@@ -224,11 +224,14 @@ Maui.Page
                                     Maui.Holder
                                     {
                                         anchors.fill: parent
-                                        visible: displayPreview.guestSize.width <= 0 || displayPreview.guestSize.height <= 0
+                                        visible: modelData.graphicsMode === "passthrough"
+                                            || displayPreview.guestSize.width <= 0 || displayPreview.guestSize.height <= 0
                                         emoji: "video-display"
                                         emojiSize: Maui.Style.iconSizes.large
-                                        title: qsTr("Display Preview")
-                                        body: displayPreview.previewError.length > 0 ? displayPreview.previewError
+                                        title: modelData.graphicsMode === "passthrough" ? qsTr("GPU passthrough") : qsTr("Display Preview")
+                                        body: modelData.graphicsMode === "passthrough"
+                                            ? qsTr("The display appears on the monitor connected to the assigned GPU.")
+                                            : displayPreview.previewError.length > 0 ? displayPreview.previewError
                                             : modelData.state === "stopped" ? qsTr("Start the VM to see its display.")
                                             : qsTr("Waiting for the VM display…")
                                     }

@@ -242,7 +242,8 @@ QVariantMap MachineManager::hardwareLimits() const
     } catch (const std::exception &) {
         // No recommended range when automatic memory allocation is unavailable.
     }
-    return {{"cpuCores", cores}, {"memoryGiB", memoryGiB},
+    return {{"hostArchitecture", QString::fromStdString(VxM::hostArchitecture())},
+            {"cpuCores", cores}, {"memoryGiB", memoryGiB},
             {"recommendedCpuCores", recommendedCores}, {"recommendedMemoryGiB", recommendedMemoryGiB}};
 }
 
