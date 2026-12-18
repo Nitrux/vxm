@@ -262,6 +262,13 @@ bool enableStaticBinding() {
     std::cout << "[VxM] Enabling Static Binding via overlayroot-chroot..." << std::endl;
     std::cout << "      This involves updating GRUB and initramfs. Please wait." << std::endl;
 
+    std::ifstream bootFile("/proc/sys/kernel/random/boot_id");
+    std::string bootId;
+    if (!std::getline(bootFile, bootId) || bootId.empty()) {
+        std::cerr << "[Error] Cannot record the host boot identity." << std::endl;
+        return false;
+    }
+
     // Use fork/exec with explicit arguments instead of std::system()
     // This prevents shell injection vulnerabilities
     std::vector<std::string> args = {
@@ -273,8 +280,12 @@ bool enableStaticBinding() {
         "fi && "
         "update-grub && "
         "update-initramfs -u && "
+        "install -d -m 0755 /var/lib/vxm && "
+        "printf 'enabled %s\\n' \"$1\" > /var/lib/vxm/.static-binding.tmp && "
+        "chmod 0644 /var/lib/vxm/.static-binding.tmp && "
+        "mv /var/lib/vxm/.static-binding.tmp /var/lib/vxm/static-binding && "
         "sync && "
-        "umount /dev /var/lib"
+        "umount /dev /var/lib", "vxm-binding", bootId
     };
 
     int ret = execCommand(args);
@@ -294,17 +305,27 @@ bool disableStaticBinding() {
     std::cout << "[VxM] Disabling Static Binding via overlayroot-chroot..." << std::endl;
     std::cout << "      This involves updating GRUB and initramfs. Please wait." << std::endl;
 
+    std::ifstream bootFile("/proc/sys/kernel/random/boot_id");
+    std::string bootId;
+    if (!std::getline(bootFile, bootId) || bootId.empty()) {
+        std::cerr << "[Error] Cannot record the host boot identity." << std::endl;
+        return false;
+    }
+
     // Use fork/exec with explicit arguments instead of std::system()
     std::vector<std::string> args = {
         "overlayroot-chroot", "/bin/sh", "-c",
         "mount -t devtmpfs dev /dev && "
         "mount -t auto $(findfs LABEL=NX_VAR_LIB) /var/lib && "
-        "sed -i 's/ vxm.static_bind=1//g' /etc/default/grub && "
-        "sed -i 's/vxm.static_bind=1//g' /etc/default/grub && "
+        "sed -E -i 's/[[:space:]]*vxm[.]static_bind=(1|yes|true|on)\\>//g' /etc/default/grub && "
         "update-grub && "
         "update-initramfs -u && "
+        "install -d -m 0755 /var/lib/vxm && "
+        "printf 'disabled %s\\n' \"$1\" > /var/lib/vxm/.static-binding.tmp && "
+        "chmod 0644 /var/lib/vxm/.static-binding.tmp && "
+        "mv /var/lib/vxm/.static-binding.tmp /var/lib/vxm/static-binding && "
         "sync && "
-        "umount /dev /var/lib"
+        "umount /dev /var/lib", "vxm-binding", bootId
     };
 
     int ret = execCommand(args);

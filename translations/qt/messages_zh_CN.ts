@@ -831,6 +831,30 @@ TolkTolk records: [["7e720e64b1446567abcad24e39171ad9a42adc3be66c8a5f72fe9a3b1fa
 TolkTolk records: [["cd95917ede5c65399faeb1759cdebc3d387d19a4663c53c3baca0c785cd48e9d", "contextual:7de76d34ec05198fde16a3ac1e332144f3e21a510b0ad60fe903f73eb44bf969"]]</translatorcomment>
             <translation>选择可读取的安装ISO文件。</translation>
         </message>
+        <message>
+            <source>VxM and PolicyKit are required to change static binding.</source>
+            <translation>更改静态绑定需要 VxM 和 PolicyKit。</translation>
+        </message>
+        <message>
+            <source>No supported host reboot command was found.</source>
+            <translation>未找到受支持的宿主机重启命令。</translation>
+        </message>
+        <message>
+            <source>Could not start the host operation: %1</source>
+            <translation>无法启动宿主机操作：%1</translation>
+        </message>
+        <message>
+            <source>The host operation failed: %1</source>
+            <translation>宿主机操作失败：%1</translation>
+        </message>
+        <message>
+            <source>The host operation was canceled or authorization was denied.</source>
+            <translation>宿主机操作已取消或授权被拒绝。</translation>
+        </message>
+        <message>
+            <source>The host operation failed. Check the host configuration.</source>
+            <translation>宿主机操作失败。请检查宿主机配置。</translation>
+        </message>
     </context>
     <context>
         <name>NewVirtualMachineDialog</name>
@@ -1607,6 +1631,50 @@ TolkTolk records: [["d3e27bc33e32e3673599a79f9d34f7204ee99fd32745cf6531134109a17
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["369e3222f5257c829bea48c8763c7b48e543b2cc545bc7dc41cf04a88998c2a1", "contextual:d09da4568ff85c1ec9261c4c01268e1ff96491b79fccb4e3adfa5826d0ae24a4"]]</translatorcomment>
             <translation>额外虚拟磁盘的容量。</translation>
+        </message>
+        <message>
+            <source>Static binding active</source>
+            <translation>静态绑定已启用</translation>
+        </message>
+        <message>
+            <source>Reboot to activate static binding</source>
+            <translation>重启以启用静态绑定</translation>
+        </message>
+        <message>
+            <source>Reboot to disable static binding</source>
+            <translation>重启以禁用静态绑定</translation>
+        </message>
+        <message>
+            <source>Static binding inactive</source>
+            <translation>静态绑定未启用</translation>
+        </message>
+        <message>
+            <source>Dedicated GPUs are reserved for virtual machines. Disable static binding to return them to the host after a reboot.</source>
+            <translation>独立 GPU 已预留给虚拟机。禁用静态绑定并重启后，GPU 将重新供宿主机使用。</translation>
+        </message>
+        <message>
+            <source>Static binding is configured. Restart the host before using GPU passthrough.</source>
+            <translation>静态绑定已配置。使用 GPU 直通前，请先重启宿主机。</translation>
+        </message>
+        <message>
+            <source>Restart the host to return the reserved GPUs to the host.</source>
+            <translation>重启宿主机后，预留的 GPU 将重新供宿主机使用。</translation>
+        </message>
+        <message>
+            <source>Static binding did not become active after the reboot. Activate it again.</source>
+            <translation>重启后静态绑定仍未启用。请重新启用。</translation>
+        </message>
+        <message>
+            <source>Static binding is still active after the reboot. Disable it again.</source>
+            <translation>重启后静态绑定仍处于启用状态。请重新禁用。</translation>
+        </message>
+        <message>
+            <source>Reboot</source>
+            <translation>重启</translation>
+        </message>
+        <message>
+            <source>Disable</source>
+            <translation>禁用</translation>
         </message>
     </context>
     <context>

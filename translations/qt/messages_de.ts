@@ -831,6 +831,30 @@ TolkTolk records: [["80f74a8e64d5302f5804c2374ea874071ae2f87bbae947d6973ac520e76
 TolkTolk records: [["d3614ea7dccf52179b989e29b20fe98887c042302f55143072a7db540a74ce7c", "contextual:835d3ca1572168ba9f529206e23c17af2640766fb5c0df1d80fb246bbe33b3d5"]]</translatorcomment>
             <translation>Wählen Sie eine lesbare Installations-ISO aus.</translation>
         </message>
+        <message>
+            <source>VxM and PolicyKit are required to change static binding.</source>
+            <translation>VxM und PolicyKit sind zum Ändern der statischen Bindung erforderlich.</translation>
+        </message>
+        <message>
+            <source>No supported host reboot command was found.</source>
+            <translation>Kein unterstützter Befehl zum Neustarten des Hosts gefunden.</translation>
+        </message>
+        <message>
+            <source>Could not start the host operation: %1</source>
+            <translation>Der Vorgang auf dem Host konnte nicht gestartet werden: %1</translation>
+        </message>
+        <message>
+            <source>The host operation failed: %1</source>
+            <translation>Der Vorgang auf dem Host ist fehlgeschlagen: %1</translation>
+        </message>
+        <message>
+            <source>The host operation was canceled or authorization was denied.</source>
+            <translation>Der Vorgang auf dem Host wurde abgebrochen oder die Autorisierung wurde verweigert.</translation>
+        </message>
+        <message>
+            <source>The host operation failed. Check the host configuration.</source>
+            <translation>Der Vorgang auf dem Host ist fehlgeschlagen. Überprüfen Sie die Hostkonfiguration.</translation>
+        </message>
     </context>
     <context>
         <name>NewVirtualMachineDialog</name>
@@ -1607,6 +1631,50 @@ TolkTolk records: [["8438a9b8922d8ea578682ced164e28a70b3234ae7ff0a8bbbfa6519bd4a
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["dd3b6b3f4f28b906df8fda656372c1ffba532099e95850e04d8bca0a68e38923", "contextual:a90a7ec6f3903780251915dcd85a0fdf612a425f44ae8d25d31672d3b5476e9b"]]</translatorcomment>
             <translation>Fähigkeit des zusätzlichen virtuellen Disks.</translation>
+        </message>
+        <message>
+            <source>Static binding active</source>
+            <translation>Statische Bindung aktiv</translation>
+        </message>
+        <message>
+            <source>Reboot to activate static binding</source>
+            <translation>Neustart zum Aktivieren der statischen Bindung</translation>
+        </message>
+        <message>
+            <source>Reboot to disable static binding</source>
+            <translation>Neustart zum Deaktivieren der statischen Bindung</translation>
+        </message>
+        <message>
+            <source>Static binding inactive</source>
+            <translation>Statische Bindung inaktiv</translation>
+        </message>
+        <message>
+            <source>Dedicated GPUs are reserved for virtual machines. Disable static binding to return them to the host after a reboot.</source>
+            <translation>Dedizierte GPUs sind für virtuelle Maschinen reserviert. Deaktivieren Sie die statische Bindung und starten Sie neu, um sie dem Host zurückzugeben.</translation>
+        </message>
+        <message>
+            <source>Static binding is configured. Restart the host before using GPU passthrough.</source>
+            <translation>Die statische Bindung ist konfiguriert. Starten Sie den Host neu, bevor Sie GPU-Passthrough verwenden.</translation>
+        </message>
+        <message>
+            <source>Restart the host to return the reserved GPUs to the host.</source>
+            <translation>Starten Sie den Host neu, um ihm die reservierten GPUs zurückzugeben.</translation>
+        </message>
+        <message>
+            <source>Static binding did not become active after the reboot. Activate it again.</source>
+            <translation>Die statische Bindung wurde nach dem Neustart nicht aktiv. Aktivieren Sie sie erneut.</translation>
+        </message>
+        <message>
+            <source>Static binding is still active after the reboot. Disable it again.</source>
+            <translation>Die statische Bindung ist nach dem Neustart weiterhin aktiv. Deaktivieren Sie sie erneut.</translation>
+        </message>
+        <message>
+            <source>Reboot</source>
+            <translation>Neustarten</translation>
+        </message>
+        <message>
+            <source>Disable</source>
+            <translation>Deaktivieren</translation>
         </message>
     </context>
     <context>

@@ -198,6 +198,11 @@ if(BUILD_TESTING)
     target_link_libraries(vxm-profiles-test PRIVATE Qt6::Core)
     add_test(NAME vxm-machine-profiles COMMAND vxm-profiles-test)
 
+    add_executable(vxm-gpu-binding-test tests/GpuBindingStateTest.cpp)
+    target_include_directories(vxm-gpu-binding-test PRIVATE src)
+    target_link_libraries(vxm-gpu-binding-test PRIVATE Qt6::Core)
+    add_test(NAME vxm-gpu-binding-state COMMAND vxm-gpu-binding-test)
+
     add_executable(vxm-firmware-test tests/FirmwareSettingsTest.cpp)
     target_include_directories(vxm-firmware-test PRIVATE src)
     target_link_libraries(vxm-firmware-test PRIVATE Qt6::Core)

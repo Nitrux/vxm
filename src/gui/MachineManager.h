@@ -7,6 +7,7 @@
 #include <QHash>
 #include <QSet>
 #include <QUrl>
+#include <QStringList>
 
 class MachineManager : public QObject
 {
@@ -15,6 +16,8 @@ class MachineManager : public QObject
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
     Q_PROPERTY(bool hardwareInventoryReady READ hardwareInventoryReady NOTIFY hardwareInventoryChanged)
     Q_PROPERTY(bool hardwareInventoryLoading READ hardwareInventoryLoading NOTIFY hardwareInventoryChanged)
+    Q_PROPERTY(QString gpuBindingState READ gpuBindingState NOTIFY gpuBindingChanged)
+    Q_PROPERTY(bool gpuBindingBusy READ gpuBindingBusy NOTIFY gpuBindingChanged)
     Q_PROPERTY(QString errorMessage READ errorMessage NOTIFY errorMessageChanged)
 public:
     explicit MachineManager(QObject *parent = nullptr);
@@ -34,7 +37,12 @@ public:
     Q_INVOKABLE void refreshHardwareInventory();
     Q_INVOKABLE QVariantMap gpuInventory() const { return m_gpuInventory; }
     Q_INVOKABLE QVariantList renderDevices() const { return m_renderDevices; }
+    QString gpuBindingState() const { return m_gpuBindingState; }
+    bool gpuBindingBusy() const { return m_gpuBindingBusy; }
+    Q_INVOKABLE void refreshGpuBinding();
     Q_INVOKABLE void enableGpuBinding();
+    Q_INVOKABLE void disableGpuBinding();
+    Q_INVOKABLE void rebootHost();
     Q_INVOKABLE QString createMachine(const QVariantMap &configuration);
     Q_INVOKABLE void reloadMachines();
     Q_INVOKABLE void startMachine(const QString &id);
@@ -46,6 +54,7 @@ signals:
     void statisticsUpdated(const QString &id, const QVariantMap &statistics);
     void hardwareInventoryChanged();
     void busyChanged();
+    void gpuBindingChanged();
     void gpuBindingFinished(bool success, const QString &message);
     void operationCompleted(const QString &id, const QString &createdId, const QString &action);
     void consoleRequested(const QString &id);
@@ -53,6 +62,10 @@ signals:
     void operationFailed(const QString &message);
     void errorMessageChanged();
 private:
+    void setGpuBinding(bool enabled);
+    void runGpuHostOperation(const QString &program, const QStringList &arguments);
+    QString m_gpuBindingState;
+    bool m_gpuBindingBusy = false;
     static QVariantMap discoverGpuInventory();
     static QVariantList discoverRenderDevices(const QVariantMap &inventory);
     void setError(const QString &message);

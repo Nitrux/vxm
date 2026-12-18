@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import org.mauikit.controls as Maui
+import ".."
 
 ColumnLayout
 {
@@ -221,24 +222,59 @@ ColumnLayout
         visible: graphicsModeField.currentValue === "passthrough"
         flat: false
         wide: true
-        iconSource: "emblem-warning"
-        label1.text: qsTranslate("NewVirtualMachineDialog", "GPU Passthrough Setup")
+        readonly property bool activeBinding: ["active", "failed-disable"].includes(dialog.gpuBindingState)
+        readonly property bool rebootPending: ["pending-enable", "pending-disable"].includes(dialog.gpuBindingState)
+        id: bindingBanner
+        iconSource: dialog.gpuBindingState === "active" ? "emblem-default" : "emblem-warning"
+        label1.text: bindingBanner.activeBinding ? qsTranslate("NewVirtualMachineDialog", "Static binding active")
+            : dialog.gpuBindingState === "pending-enable" ? qsTranslate("NewVirtualMachineDialog", "Reboot to activate static binding")
+            : dialog.gpuBindingState === "pending-disable" ? qsTranslate("NewVirtualMachineDialog", "Reboot to disable static binding")
+            : dialog.gpuBindingState === "failed-enable" ? qsTranslate("NewVirtualMachineDialog", "Static binding inactive")
+            : qsTranslate("NewVirtualMachineDialog", "GPU Passthrough Setup")
         label1.wrapMode: Text.Wrap
         label1.elide: Text.ElideNone
-        label2.text: qsTranslate("NewVirtualMachineDialog", "Reserves dedicated GPUs for virtual machines. Restart the host to apply.")
+        label2.text: dialog.gpuBindingState === "active" ? qsTranslate("NewVirtualMachineDialog", "Dedicated GPUs are reserved for virtual machines. Disable static binding to return them to the host after a reboot.")
+            : dialog.gpuBindingState === "pending-enable" ? qsTranslate("NewVirtualMachineDialog", "Static binding is configured. Restart the host before using GPU passthrough.")
+            : dialog.gpuBindingState === "pending-disable" ? qsTranslate("NewVirtualMachineDialog", "Restart the host to return the reserved GPUs to the host.")
+            : dialog.gpuBindingState === "failed-enable" ? qsTranslate("NewVirtualMachineDialog", "Static binding did not become active after the reboot. Activate it again.")
+            : dialog.gpuBindingState === "failed-disable" ? qsTranslate("NewVirtualMachineDialog", "Static binding is still active after the reboot. Disable it again.")
+            : qsTranslate("NewVirtualMachineDialog", "Reserves dedicated GPUs for virtual machines. Restart the host to apply.")
         label2.wrapMode: Text.Wrap
         label2.elide: Text.ElideNone
 
         Button
         {
-            text: dialog.preparingGpu ? qsTranslate("NewVirtualMachineDialog", "Enabling Static Binding…")
-                : dialog.gpuBindingEnabled ? qsTranslate("NewVirtualMachineDialog", "Reboot Required") : qsTranslate("NewVirtualMachineDialog", "Enable")
-            enabled: dialog.editable && dialog.dedicatedGpuCount > 0 && !dialog.gpuBindingEnabled
+            id: bindingButton
+            text: bindingBanner.rebootPending ? qsTranslate("NewVirtualMachineDialog", "Reboot")
+                : bindingBanner.activeBinding ? qsTranslate("NewVirtualMachineDialog", "Disable") : qsTranslate("NewVirtualMachineDialog", "Enable")
+            enabled: !machineManager.busy && (bindingBanner.rebootPending
+                || (dialog.editable && (bindingBanner.activeBinding || dialog.dedicatedGpuCount > 0)))
+            contentItem: Item
+            {
+                implicitWidth: Math.max(bindingLabel.implicitWidth, bindingSpinner.implicitWidth)
+                implicitHeight: Math.max(bindingLabel.implicitHeight, bindingSpinner.implicitHeight)
+                Label
+                {
+                    id: bindingLabel
+                    anchors.centerIn: parent
+                    text: bindingButton.text
+                    font: bindingButton.font
+                    color: bindingButton.palette.buttonText
+                    visible: !dialog.preparingGpu
+                }
+                ActionBusyIndicator
+                {
+                    id: bindingSpinner
+                    anchors.centerIn: parent
+                    running: dialog.preparingGpu
+                }
+            }
             onClicked:
             {
-                dialog.preparingGpu = true
                 dialog.gpuPreparationMessage = ""
-                machineManager.enableGpuBinding()
+                if (bindingBanner.rebootPending) machineManager.rebootHost()
+                else if (bindingBanner.activeBinding) machineManager.disableGpuBinding()
+                else machineManager.enableGpuBinding()
             }
         }
     }
@@ -249,7 +285,7 @@ ColumnLayout
         visible: graphicsModeField.currentValue === "passthrough"
             && (dialog.gpuPreparationMessage.length > 0 || dialog.dedicatedGpuCount === 0)
         flat: false
-        iconSource: dialog.gpuBindingEnabled ? "emblem-info" : "emblem-warning"
+        iconSource: "emblem-warning"
         label1.text: dialog.gpuPreparationMessage.length > 0 ? dialog.gpuPreparationMessage
             : dialog.gpuDiscoveryError.length > 0 ? qsTranslate("NewVirtualMachineDialog", "Could not detect GPUs: %1").arg(dialog.gpuDiscoveryError)
             : qsTranslate("NewVirtualMachineDialog", "No dedicated non-host GPU was detected.")

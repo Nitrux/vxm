@@ -18,8 +18,8 @@ Maui.InfoDialog
 
     property string machineId: ""
     property var savedConfiguration: ({})
-    property bool preparingGpu: false
-    property bool gpuBindingEnabled: false
+    readonly property bool preparingGpu: machineManager.gpuBindingBusy
+    readonly property string gpuBindingState: machineManager.gpuBindingState
     property string gpuPreparationMessage: ""
     property string gpuDiscoveryError: ""
     property int dedicatedGpuCount: 0
@@ -172,10 +172,7 @@ Maui.InfoDialog
         }
         function onGpuBindingFinished(success, message)
         {
-            if (!control.preparingGpu) return
-            control.preparingGpu = false
-            control.gpuBindingEnabled = success
-            control.gpuPreparationMessage = message
+            if (control.visible) control.gpuPreparationMessage = success ? "" : message
         }
         function onOperationFailed(message)
         {
@@ -360,7 +357,7 @@ Maui.InfoDialog
         generalSettings.secureBootField.currentIndex = 0
         control.maximumStorageGiB = machineManager.availableStorageGiB()
         control.hardwareLimits = machineManager.hardwareLimits()
-        control.gpuBindingEnabled = false
+        machineManager.refreshGpuBinding()
         control.gpuPreparationMessage = ""
         control.refreshGpuChoices(false)
         resourceSettings.cpuSlider.value = resourceSettings.cpuSlider.from

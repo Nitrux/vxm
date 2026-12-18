@@ -11,6 +11,7 @@
         <file>widgets/SettingsDialog.qml</file>
         <file>views/Library.qml</file>
         <file>widgets/NewVirtualMachineDialog.qml</file>
+        <file>widgets/ActionBusyIndicator.qml</file>
         <file>widgets/virtualmachine/GeneralSettings.qml</file>
         <file>widgets/virtualmachine/ResourceSettings.qml</file>
         <file>widgets/virtualmachine/StorageSettings.qml</file>

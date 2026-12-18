@@ -831,6 +831,30 @@ TolkTolk records: [["1c2d6bc22aaf77895607986c07d39ab30e2215f86d5016a06b2b8d50c30
 TolkTolk records: [["67da2cd7d9185d2c7a47413bc335ace711bb65089bb4e51aca94a818882c1c50", "contextual:d8555af39d01b30a3ed431f0caa275c78f85997ca62028818000e1eab50c7f52"]]</translatorcomment>
             <translation>Elija un archivo ISO de instalación que sea legible.</translation>
         </message>
+        <message>
+            <source>VxM and PolicyKit are required to change static binding.</source>
+            <translation>Se necesitan VxM y PolicyKit para cambiar la asignación estática.</translation>
+        </message>
+        <message>
+            <source>No supported host reboot command was found.</source>
+            <translation>No se encontró un comando compatible para reiniciar el anfitrión.</translation>
+        </message>
+        <message>
+            <source>Could not start the host operation: %1</source>
+            <translation>No se pudo iniciar la operación en el anfitrión: %1</translation>
+        </message>
+        <message>
+            <source>The host operation failed: %1</source>
+            <translation>Falló la operación en el anfitrión: %1</translation>
+        </message>
+        <message>
+            <source>The host operation was canceled or authorization was denied.</source>
+            <translation>Se canceló la operación en el anfitrión o se denegó la autorización.</translation>
+        </message>
+        <message>
+            <source>The host operation failed. Check the host configuration.</source>
+            <translation>Falló la operación en el anfitrión. Revisa su configuración.</translation>
+        </message>
     </context>
     <context>
         <name>NewVirtualMachineDialog</name>
@@ -1607,6 +1631,50 @@ TolkTolk records: [["bd2defb8cc74bc315c5b53e51aa4eae646f2bf5e6644e4bdcfd77196443
             <translatorcomment>Machine translated by TolkTolk.
 TolkTolk records: [["52abb9bd64326d7ac5579754e77ed5f699a05fd2e41d00911728ca07f0731d05", "contextual:f90731b208761375cdb0ea5609558e08cd10daee743c113670fea12a1a40defa"]]</translatorcomment>
             <translation>Capacidad del disco virtual adicional.</translation>
+        </message>
+        <message>
+            <source>Static binding active</source>
+            <translation>Asignación estática activa</translation>
+        </message>
+        <message>
+            <source>Reboot to activate static binding</source>
+            <translation>Reinicia para activar la asignación estática</translation>
+        </message>
+        <message>
+            <source>Reboot to disable static binding</source>
+            <translation>Reinicia para desactivar la asignación estática</translation>
+        </message>
+        <message>
+            <source>Static binding inactive</source>
+            <translation>Asignación estática inactiva</translation>
+        </message>
+        <message>
+            <source>Dedicated GPUs are reserved for virtual machines. Disable static binding to return them to the host after a reboot.</source>
+            <translation>Las GPU dedicadas están reservadas para las máquinas virtuales. Desactiva la asignación estática y reinicia para devolverlas al anfitrión.</translation>
+        </message>
+        <message>
+            <source>Static binding is configured. Restart the host before using GPU passthrough.</source>
+            <translation>La asignación estática está configurada. Reinicia el anfitrión antes de usar la asignación directa de GPU.</translation>
+        </message>
+        <message>
+            <source>Restart the host to return the reserved GPUs to the host.</source>
+            <translation>Reinicia el anfitrión para que pueda volver a usar las GPU reservadas.</translation>
+        </message>
+        <message>
+            <source>Static binding did not become active after the reboot. Activate it again.</source>
+            <translation>La asignación estática no se activó tras reiniciar. Actívala de nuevo.</translation>
+        </message>
+        <message>
+            <source>Static binding is still active after the reboot. Disable it again.</source>
+            <translation>La asignación estática sigue activa tras reiniciar. Desactívala de nuevo.</translation>
+        </message>
+        <message>
+            <source>Reboot</source>
+            <translation>Reiniciar</translation>
+        </message>
+        <message>
+            <source>Disable</source>
+            <translation>Desactivar</translation>
         </message>
     </context>
     <context>

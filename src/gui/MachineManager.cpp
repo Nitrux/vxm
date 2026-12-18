@@ -7,6 +7,7 @@
 #include "backend/qemu/FirmwareSettings.h"
 #include "backend/machines/MachineOperations.h"
 #include "backend/hardware/HardwareDetection.h"
+#include "backend/hardware/GpuBindingState.h"
 #include <QRegularExpression>
 #include <QJsonArray>
 #include <chrono>
@@ -140,6 +141,7 @@ QVariant card(const QString &title, const QVariantList &items)
 
 MachineManager::MachineManager(QObject *parent) : QObject(parent)
 {
+    refreshGpuBinding();
     reloadMachines();
     refreshHardwareInventory();
     auto *timer = new QTimer(this);
@@ -329,7 +331,18 @@ QVariantList MachineManager::discoverRenderDevices(const QVariantMap &gpuInvento
     return devices;
 }
 
-void MachineManager::enableGpuBinding()
+void MachineManager::refreshGpuBinding()
+{
+    const auto state = VxM::gpuBindingState();
+    if (m_gpuBindingState == state) return;
+    m_gpuBindingState = state;
+    emit gpuBindingChanged();
+}
+
+void MachineManager::enableGpuBinding() { setGpuBinding(true); }
+void MachineManager::disableGpuBinding() { setGpuBinding(false); }
+
+void MachineManager::setGpuBinding(bool enabled)
 {
     if (m_busy) {
         emit gpuBindingFinished(false, tr("Wait for the current VM operation to finish."));
@@ -339,30 +352,55 @@ void MachineManager::enableGpuBinding()
     if (!QFileInfo(executable).isExecutable()) executable = QStandardPaths::findExecutable("vxm");
     const auto pkexec = QStandardPaths::findExecutable("pkexec");
     if (executable.isEmpty() || pkexec.isEmpty()) {
-        emit gpuBindingFinished(false, tr("VxM and PolicyKit are required to enable static binding."));
+        emit gpuBindingFinished(false, tr("VxM and PolicyKit are required to change static binding."));
         return;
     }
-    m_busy = true;
+    runGpuHostOperation(pkexec, {executable, "config", enabled ? "--enable-binding" : "--disable-binding"});
+}
+
+void MachineManager::rebootHost()
+{
+    if (m_busy) return;
+    const auto loginctl = QStandardPaths::findExecutable(QStringLiteral("loginctl"));
+    if (!loginctl.isEmpty()) {
+        runGpuHostOperation(loginctl, {QStringLiteral("reboot")});
+        return;
+    }
+    const auto reboot = QStandardPaths::findExecutable(QStringLiteral("reboot"),
+        {QStringLiteral("/usr/sbin"), QStringLiteral("/sbin")});
+    const auto pkexec = QStandardPaths::findExecutable(QStringLiteral("pkexec"));
+    if (reboot.isEmpty() || pkexec.isEmpty()) {
+        emit gpuBindingFinished(false, tr("No supported host reboot command was found."));
+        return;
+    }
+    runGpuHostOperation(pkexec, {reboot});
+}
+
+void MachineManager::runGpuHostOperation(const QString &program, const QStringList &arguments)
+{
+    m_busy = m_gpuBindingBusy = true;
     emit busyChanged();
+    emit gpuBindingChanged();
     auto *watcher = new QFutureWatcher<QString>(this);
     connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher] {
         const auto error = watcher->result();
         watcher->deleteLater();
-        m_busy = false;
+        m_busy = m_gpuBindingBusy = false;
+        refreshGpuBinding();
         emit busyChanged();
-        emit gpuBindingFinished(error.isEmpty(), error.isEmpty()
-            ? tr("Static binding enabled. Reboot the host before starting a passthrough VM.") : error);
+        emit gpuBindingChanged();
+        emit gpuBindingFinished(error.isEmpty(), error);
     });
-    watcher->setFuture(QtConcurrent::run([executable, pkexec] {
+    watcher->setFuture(QtConcurrent::run([program, arguments] {
         QProcess process;
-        process.start(pkexec, {executable, "config", "--enable-binding"});
-        if (!process.waitForStarted()) return tr("Could not start PolicyKit authorization: %1").arg(process.errorString());
-        if (!process.waitForFinished(-1)) return tr("GPU preparation failed: %1").arg(process.errorString());
+        process.start(program, arguments);
+        if (!process.waitForStarted()) return tr("Could not start the host operation: %1").arg(process.errorString());
+        if (!process.waitForFinished(-1)) return tr("The host operation failed: %1").arg(process.errorString());
         if (process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0) return QString();
         if (process.exitStatus() == QProcess::NormalExit && (process.exitCode() == 126 || process.exitCode() == 127))
-            return tr("GPU preparation was canceled or authorization was denied.");
+            return tr("The host operation was canceled or authorization was denied.");
         const auto detail = QString::fromLocal8Bit(process.readAllStandardError()).trimmed();
-        return detail.isEmpty() ? tr("Could not enable static binding. Check the host boot configuration.") : detail;
+        return detail.isEmpty() ? tr("The host operation failed. Check the host configuration.") : detail;
     }));
 }
 
