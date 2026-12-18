@@ -176,43 +176,4 @@ ColumnLayout
         }
         popup.enter: Transition { PropertyAction { property: "scale"; value: 1 } }
     }
-    Maui.FlexSectionItem
-    {
-        Layout.fillWidth: true
-        visible: dialog.editing
-        enabled: dialog.editable
-        flat: true
-        leftPadding: 0
-        rightPadding: 0
-        label1.text: qsTranslate("NewVirtualMachineDialog", "Trusted certificate")
-        label2.text: dialog.secureBootCertificate.toString().length
-            ? decodeURIComponent(dialog.secureBootCertificate.toString().split("/").pop())
-            : qsTranslate("NewVirtualMachineDialog", "Trust a kernel or EFI signing certificate in this VM when you save. Existing certificates and boot entries are kept.")
-        label2.wrapMode: Text.Wrap
-        Button
-        {
-            text: qsTranslate("NewVirtualMachineDialog", "Browse")
-            onClicked: certificatePicker.createObject(dialog.parent).open()
-        }
-        ToolButton
-        {
-            visible: dialog.secureBootCertificate.toString().length > 0
-            icon.name: "edit-clear"
-            text: qsTranslate("NewVirtualMachineDialog", "Clear selection")
-            display: ToolButton.IconOnly
-            onClicked: dialog.secureBootCertificate = ""
-        }
-    }
-    Component
-    {
-        id: certificatePicker
-        FB.FileDialog
-        {
-            mode: FB.FileDialog.Modes.Open
-            singleSelection: true
-            browser.settings.filters: ["*.cer", "*.crt", "*.der", "*.pem"]
-            onUrlsSelected: (urls) => { if (urls.length) dialog.secureBootCertificate = urls[0] }
-            onClosed: destroy()
-        }
-    }
 }

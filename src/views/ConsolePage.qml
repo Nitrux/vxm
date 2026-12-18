@@ -76,7 +76,7 @@ Maui.Page
             ToolTip.text: text
             onClicked: consolePage.backRequested()
         },
-        ToolSeparator { topPadding: Maui.Style.space.medium; bottomPadding: Maui.Style.space.medium },
+        ToolSeparator { topPadding: 10; bottomPadding: 10 },
         Maui.ToolButtonMenu
         {
             icon.name: "maui-settings-input"
@@ -163,7 +163,7 @@ Maui.Page
         ToolButton { action: informationAction; display: ToolButton.IconOnly; ToolTip.visible: hovered; ToolTip.text: text }
     ]
     headBar.farRightContent: [
-        ToolSeparator { topPadding: Maui.Style.space.medium; bottomPadding: Maui.Style.space.medium },
+        ToolSeparator { topPadding: 10; bottomPadding: 10 },
         Maui.ToolButtonMenu
         {
             icon.name: "overflow-menu"

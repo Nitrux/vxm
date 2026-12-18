@@ -32,7 +32,6 @@ Maui.InfoDialog
     readonly property var pendingConfiguration: buildConfiguration()
     readonly property bool hasChanges: editing && initialConfiguration.length > 0
         && JSON.stringify(pendingConfiguration) !== initialConfiguration
-    property url secureBootCertificate: ""
     property bool saving: false
     property string errorMessage: ""
     readonly property bool editing: machineId.length > 0
@@ -271,7 +270,6 @@ Maui.InfoDialog
     {
         const configuration = {
             secureBoot: generalSettings.secureBootField.currentValue,
-            secureBootCertificate: control.secureBootCertificate.toString(),
             architecture: control.architecture,
             name: generalSettings.nameField.text.trim(),
             logo: control.logo.toString(),
@@ -359,7 +357,6 @@ Maui.InfoDialog
         control.initialConfiguration = ""
         control.integrationSettingsVisible = false
         control.errorMessage = ""
-        control.secureBootCertificate = ""
         generalSettings.secureBootField.currentIndex = 0
         control.maximumStorageGiB = machineManager.availableStorageGiB()
         control.hardwareLimits = machineManager.hardwareLimits()
