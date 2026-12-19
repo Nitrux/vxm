@@ -11,6 +11,9 @@
 #include "backend/machines/ProfileManager.h"
 #include "backend/qemu/QmpClient.h"
 #include <QClipboard>
+#include <QCursor>
+#include <QPixmap>
+#include <optional>
 #include <QElapsedTimer>
 #include <QHash>
 #include <QGuiApplication>
@@ -68,6 +71,29 @@ struct SpiceConsole::Session {
     SpiceMainChannel *main = nullptr;
     SpiceDisplayChannel *display = nullptr;
     SpiceInputsChannel *inputs = nullptr;
+    SpiceChannel *cursorChannel = nullptr;
+    std::optional<QCursor> guestCursor;
+    QPointF pointerPosition;
+    bool cursorHidden = false;
+    bool cursorInside = false;
+
+    void updateCursor() {
+        if (!cursorInside || (!cursorHidden && !guestCursor)) view->unsetCursor();
+        else if (cursorHidden) view->setCursor(Qt::BlankCursor);
+        else view->setCursor(*guestCursor);
+    }
+    void resetCursor() {
+        guestCursor.reset();
+        cursorHidden = false;
+        updateCursor();
+    }
+    void trackCursor(const QPointF &position) {
+        pointerPosition = position;
+        const bool inside = !preview && target().contains(position);
+        if (inside == cursorInside) return;
+        cursorInside = inside;
+        updateCursor();
+    }
     SpiceUsbDeviceManager *usb = nullptr;
     GPtrArray *devices = nullptr;
     QImage surface, frame;
@@ -102,6 +128,8 @@ struct SpiceConsole::Session {
     ~Session() { close(); }
     void close() {
         resize.stop(); previewTimer.stop();
+        cursorChannel = nullptr;
+        resetCursor();
         if (interactiveConsoles.value(id) == view) interactiveConsoles.remove(id);
         if (previewConsoles.value(id) == view) previewConsoles.remove(id);
         frameRefresh.invalidate();
@@ -203,6 +231,7 @@ struct SpiceConsole::Session {
     void notifyDisconnected() {
         if (disconnectNotified) return;
         disconnectNotified = true;
+        resetCursor();
         emit view->disconnected();
     }
     static void connectionEvent(SpiceChannel *, SpiceChannelEvent event, gpointer data) {
@@ -264,6 +293,34 @@ struct SpiceConsole::Session {
                     reinterpret_cast<const guchar *>(bytes.constData()), bytes.size());
                 return TRUE;
             }), self);
+        } else if (SPICE_IS_CURSOR_CHANNEL(channel)) {
+            int id = -1; g_object_get(channel, "channel-id", &id, nullptr);
+            if (self->preview || id != 0) return;
+            self->cursorChannel = channel;
+            g_signal_connect(channel, "cursor-set", G_CALLBACK(+[](SpiceCursorChannel *, gint width, gint height,
+                    gint hotX, gint hotY, gpointer rgba, gpointer data) {
+                auto *s = static_cast<Session *>(data);
+                if (!rgba) { s->resetCursor(); return; }
+                const QImage image(static_cast<const uchar *>(rgba), width, height, QImage::Format_RGBA8888);
+                if (image.isNull()) { s->resetCursor(); return; }
+                s->guestCursor.emplace(QPixmap::fromImage(image.copy()), hotX, hotY);
+                s->cursorHidden = false;
+                s->updateCursor();
+            }), self);
+            g_signal_connect(channel, "cursor-hide", G_CALLBACK(+[](SpiceCursorChannel *, gpointer data) {
+                auto *s = static_cast<Session *>(data);
+                s->cursorHidden = true;
+                s->updateCursor();
+            }), self);
+            g_signal_connect(channel, "cursor-move", G_CALLBACK(+[](SpiceCursorChannel *, gint, gint, gpointer data) {
+                auto *s = static_cast<Session *>(data);
+                if (!s->cursorHidden) return;
+                s->cursorHidden = false;
+                s->updateCursor();
+            }), self);
+            g_signal_connect(channel, "cursor-reset", G_CALLBACK(+[](SpiceCursorChannel *, gpointer data) {
+                static_cast<Session *>(data)->resetCursor();
+            }), self);
         } else if (SPICE_IS_DISPLAY_CHANNEL(channel)) {
             int id = -1; g_object_get(channel, "channel-id", &id, nullptr);
             if (id != 0) return;
@@ -306,6 +363,11 @@ SpiceConsole::SpiceConsole(QQuickItem *parent) : QQuickItem(parent), d(std::make
         updateKeyboardCapture();
     });
     connect(this, &SpiceConsole::integrationChanged, this, &SpiceConsole::updateKeyboardCapture);
+    const auto refreshCursor = [this] { d->trackCursor(d->pointerPosition); };
+    connect(this, &SpiceConsole::guestSizeChanged, this, refreshCursor);
+    connect(this, &SpiceConsole::integrationChanged, this, refreshCursor);
+    connect(this, &QQuickItem::widthChanged, this, refreshCursor);
+    connect(this, &QQuickItem::heightChanged, this, refreshCursor);
     connect(this, &QQuickItem::visibleChanged, this, &SpiceConsole::updateKeyboardCapture);
     const auto attachWindow = [this](QQuickWindow *current) {
         if (d->inputWindow) disconnect(d->inputWindow, nullptr, this, nullptr);
@@ -389,6 +451,7 @@ void SpiceConsole::reconnect()
             auto *s = static_cast<Session *>(data);
             if (channel == reinterpret_cast<SpiceChannel *>(s->main)) { s->notifyDisconnected(); s->main = nullptr; s->agent = s->connected = false; }
             if (channel == reinterpret_cast<SpiceChannel *>(s->display)) { s->notifyDisconnected(); s->display = nullptr; s->surface = {}; s->frame = {}; s->dirty = {}; s->uploadDamage = {}; emit s->view->guestSizeChanged(); s->view->update(); }
+            if (channel == s->cursorChannel) { s->cursorChannel = nullptr; s->resetCursor(); }
             if (channel == reinterpret_cast<SpiceChannel *>(s->inputs)) { s->inputs = nullptr; s->keys.clear(); s->buttons = 0; }
             emit s->view->integrationChanged();
         }), d.get());
@@ -461,6 +524,7 @@ void SpiceConsole::geometryChange(const QRectF &now, const QRectF &previous) {
     QQuickItem::geometryChange(now, previous); if (d) d->resize.start();
 }
 bool SpiceConsole::sendPointerPosition(const QPointF &position) {
+    d->trackCursor(position);
     if (d->preview || !d->inputs || guestSize().isEmpty()) return false;
     const auto rect = d->target();
     if (rect.isEmpty()) return false;
