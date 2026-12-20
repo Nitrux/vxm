@@ -262,7 +262,8 @@ Maui.Page
         Label { visible: liveInformation.statistics.available === undefined; text: qsTr("Reading VM statistics…") }
         Repeater
         {
-            model: [
+            id: informationRows
+            readonly property var rows: [
                 {label: qsTr("CPU Usage"), description: qsTr("CPU usage across the VM’s virtual processors."), value: liveInformation.statistics.cpuPercent === undefined ? "—" : qsTr("%1%").arg(liveInformation.statistics.cpuPercent.toFixed(1))},
                 {label: qsTr("Host Memory"), description: qsTr("Resident memory of the QEMU process."), value: liveInformation.bytes(liveInformation.statistics.residentMemory)},
                 {label: qsTr("Assigned Memory"), description: qsTr("Memory presented to the guest."), value: liveInformation.bytes(liveInformation.statistics.assignedMemory)},
@@ -280,25 +281,27 @@ Maui.Page
                 {label: qsTr("Host Memory Pressure"), description: qsTr("Time tasks stalled on memory during the last ten seconds."), value: liveInformation.statistics.memoryPressure === undefined ? "—" : qsTr("%1%").arg(liveInformation.statistics.memoryPressure.toFixed(1))},
                 {label: qsTr("Guest Integration"), description: qsTr("Connection to the SPICE guest tools."), value: !consoleView.connected ? qsTr("Console disconnected") : consoleView.agentConnected ? qsTr("Connected") : qsTr("Disconnected")}
             ]
+            model: rows.length
             delegate: Maui.FlexSectionItem
             {
-                required property var modelData
+                required property int index
+                readonly property var row: informationRows.rows[index]
                 Layout.fillWidth: true
                 flat: true
-                wide: modelData.stacked !== true
+                wide: row.stacked !== true
                 leftPadding: 0
                 rightPadding: 0
-                label1.text: modelData.label
-                label2.text: modelData.description
+                label1.text: row.label
+                label2.text: row.description
                 label2.wrapMode: Text.Wrap
                 Label
                 {
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    text: modelData.value
-                    horizontalAlignment: modelData.stacked === true ? Text.AlignLeft : Text.AlignRight
-                    wrapMode: modelData.stacked === true ? Text.Wrap : Text.NoWrap
-                    elide: modelData.stacked === true ? Text.ElideNone : Text.ElideRight
+                    text: row.value
+                    horizontalAlignment: row.stacked === true ? Text.AlignLeft : Text.AlignRight
+                    wrapMode: row.stacked === true ? Text.Wrap : Text.NoWrap
+                    elide: row.stacked === true ? Text.ElideNone : Text.ElideRight
                 }
             }
         }
