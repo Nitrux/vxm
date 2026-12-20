@@ -390,6 +390,15 @@ Maui.Page
         id: powerConfirmation
         property string operation: "reset"
         title: operation === "reset" ? qsTr("Restart Virtual Machine") : qsTr("Force Off Virtual Machine")
+        Binding { target: powerConfirmation; property: "implicitWidth"; when: powerConfirmation.operation === "force-off"; value: Maui.Style.units.gridUnit * 22 }
+        message: operation === "force-off" ? qsTr("Force the VM to power off? Unsaved work will be lost.") : ""
+        template.iconSource: "system-shutdown"
+        template.iconSizeHint: 32
+        template.iconVisible: true
+        template.label2.wrapMode: Text.Wrap
+        template.label2.elide: Text.ElideNone
+        Binding { target: powerConfirmation.template.leftLabels.Layout; property: "minimumWidth"; value: 0 }
+        Binding { target: powerConfirmation.template.label2.Layout; property: "minimumWidth"; value: 0 }
         standardButtons: Dialog.Apply | Dialog.Cancel
         padding: 0
         spacing: Maui.Style.space.small
@@ -408,8 +417,8 @@ Maui.Page
         Label
         {
             Layout.fillWidth: true
-            text: powerConfirmation.operation === "reset" ? qsTr("Restart the VM immediately? Unsaved work will be lost.")
-                : qsTr("Force the VM to power off? Unsaved work will be lost.")
+            visible: powerConfirmation.operation === "reset"
+            text: qsTr("Restart the VM immediately? Unsaved work will be lost.")
             wrapMode: Text.Wrap
         }
         onRejected: close()
