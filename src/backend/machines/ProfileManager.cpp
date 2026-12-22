@@ -239,6 +239,23 @@ void ProfileManager::validateResources(const Profile &p)
         throw std::runtime_error("Guest memory must be at least 4 GiB and leave at least 2 GiB for the host.");
 }
 
+void ProfileManager::copyLogo(Profile &profile, const std::filesystem::path &destination)
+{
+    const std::filesystem::path source(profile.logo);
+    if (source.empty())
+        return;
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(source, error)) {
+        profile.logo.clear();
+        return;
+    }
+    if (source.parent_path() == destination)
+        return;
+    const auto filename = "logo-" + QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString() + source.extension().string();
+    std::filesystem::copy_file(source, destination / filename);
+    profile.logo = (MachinePaths::forMachine(profile.id).directory / filename).string();
+}
+
 Profile ProfileManager::createMachine(const Profile &request, const std::filesystem::path &sourceDisk)
 {
     Profile p = request;
@@ -286,6 +303,7 @@ Profile ProfileManager::createMachine(const Profile &request, const std::filesys
             std::filesystem::permissions(staging / "guest.img", std::filesystem::perms::owner_read | std::filesystem::perms::owner_write);
         }
         // UEFI variables are copied from the matching host firmware by init/start.
+        copyLogo(p, staging);
         writeJson(p, staging / "config.json");
         std::filesystem::rename(staging, directory);
     } catch (...) {

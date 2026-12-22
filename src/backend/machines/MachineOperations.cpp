@@ -115,8 +115,9 @@ MachineLock::MachineLock(const std::string &id)
     }
 }
 MachineLock::~MachineLock() { if (m_file >= 0) close(m_file); if (m_global >= 0) close(m_global); }
-void MachineOperations::save(const Profile &profile, const fs::path &certificate)
+void MachineOperations::save(const Profile &request, const fs::path &certificate)
 {
+    auto profile = request;
     MachineLock lock(profile.id);
     const auto current = ProfileManager(profile.id).loadProfile();
     if (profile.additionalDisks != current.additionalDisks)
@@ -143,6 +144,8 @@ void MachineOperations::save(const Profile &profile, const fs::path &certificate
         fs::resize_file(disk, bytes);
         // Keep an enlarged disk intact if saving the profile fails.
     }
+    if (profile.logo != current.logo)
+        ProfileManager::copyLogo(profile, MachinePaths::forMachine(profile.id).directory);
     const auto variables = MachinePaths::forMachine(profile.id).firmwareVariables;
     if (profile.secureBoot != current.secureBoot || !certificate.empty()) {
         if (!fs::exists(variables) && !certificate.empty())

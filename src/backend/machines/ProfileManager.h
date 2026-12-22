@@ -67,6 +67,7 @@ class ProfileManager
 {
 public:
     explicit ProfileManager(const std::string &machineId = {});
+    static void copyLogo(Profile &profile, const std::filesystem::path &destination);
     static Profile createMachine(const Profile &request, const std::filesystem::path &sourceDisk = {});
     static std::vector<Profile> listMachines();
     static Profile readBundle(const std::filesystem::path &directory);

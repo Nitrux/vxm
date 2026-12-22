@@ -190,7 +190,7 @@ void MachineManager::reloadMachines()
             machines.append(QVariantMap {
                 {"id", QString::fromStdString(profile.id)},
                 {"name", QString::fromStdString(profile.name)}, {"settings", settings},
-                {"logo", profile.logo.empty() ? QUrl() : QUrl::fromLocalFile(QString::fromStdString(profile.logo))},
+                {"logo", profile.logo.empty() || !QFileInfo(QString::fromStdString(profile.logo)).isFile() ? QUrl() : QUrl::fromLocalFile(QString::fromStdString(profile.logo))},
                 {"state", m_states.value(QString::fromStdString(profile.id), QStringLiteral("stopped"))},
                 {"graphicsMode", QString::fromStdString(profile.graphicsMode)}
             });

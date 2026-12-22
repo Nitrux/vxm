@@ -67,9 +67,13 @@ int main(int argc, char **argv)
             {"diskSizeGiB", 1}, {"customConfiguration", false}, {"logo", logoUrl.toString(QUrl::FullyEncoded)}});
         require(!id.isEmpty(), "GUI creation failed");
         require(VxM::ProfileManager(id.toStdString()).loadProfile().installationImage == iso.string(), "The picker file URL did not preserve the local ISO path");
-        require(VxM::ProfileManager(id.toStdString()).loadProfile().logo == logo.string(), "Creation did not persist the selected logo path");
-        require(manager.configuration(id).value("logo").toUrl() == logoUrl, "Settings did not load the selected logo");
-        require(manager.machines().first().toMap().value("logo").toUrl() == logoUrl, "Library did not receive the selected logo");
+        const auto directory = VxM::MachinePaths::forMachine(id.toStdString()).directory;
+        const std::filesystem::path savedLogo = VxM::ProfileManager(id.toStdString()).loadProfile().logo;
+        require(savedLogo.parent_path() == directory && std::filesystem::file_size(savedLogo) == std::filesystem::file_size(logo),
+            "Creation did not copy the logo into the VM directory");
+        const auto savedUrl = QUrl::fromLocalFile(QString::fromStdString(savedLogo.string()));
+        require(manager.configuration(id).value("logo").toUrl() == savedUrl, "Settings did not load the copied logo");
+        require(manager.machines().first().toMap().value("logo").toUrl() == savedUrl, "Library did not receive the copied logo");
         auto values = manager.configuration(id);
         values.insert("name", "Edited");
         values.insert("secureBoot", "enabled");
@@ -104,7 +108,15 @@ int main(int argc, char **argv)
             && manager.machines().first().toMap().value("logo").toUrl().isEmpty(), "Reset Logo did not restore the fallback");
         values.insert("logo", logoUrl.toString(QUrl::FullyEncoded));
         perform(id, "save", values);
-        require(manager.configuration(id).value("logo").toUrl() == logoUrl, "Editing did not persist the selected logo");
+        const auto editedUrl = manager.configuration(id).value("logo").toUrl();
+        const std::filesystem::path editedLogo = editedUrl.toLocalFile().toStdString();
+        std::filesystem::remove(logo);
+        manager.reloadMachines();
+        require(editedLogo.parent_path() == directory && std::filesystem::is_regular_file(editedLogo)
+            && manager.machines().first().toMap().value("logo").toUrl() == editedUrl, "Editing left the logo dependent on its source");
+        std::filesystem::remove(editedLogo);
+        manager.reloadMachines();
+        require(manager.machines().first().toMap().value("logo").toUrl().isEmpty(), "Missing logo did not restore the fallback");
         require(VxM::ProfileManager(id.toStdString()).loadProfile().installationImage == iso.string(),
             "Editing settings did not decode the ISO picker URL");
         require(VxM::ProfileManager(id.toStdString()).loadProfile().portForwards.size() == 2, "GUI forwarding rules were not parsed");
