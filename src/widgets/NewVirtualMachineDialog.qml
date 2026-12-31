@@ -244,10 +244,18 @@ Maui.InfoDialog
         dialog: control
     }
 
-    VM.StorageSettings
+    ColumnLayout
     {
-        id: storageSettings
-        dialog: control
+        id: editStorageSlot
+        Layout.fillWidth: true
+        visible: control.editing
+
+        VM.StorageSettings
+        {
+            id: storageSettings
+            parent: control.editing ? editStorageSlot : generalSettings.storageSlot
+            dialog: control
+        }
     }
 
     VM.NetworkSettings

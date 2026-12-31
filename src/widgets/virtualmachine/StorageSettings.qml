@@ -3,7 +3,6 @@ import QtQuick.Controls
 import QtQuick.Layouts
 
 import org.mauikit.controls as Maui
-import org.mauikit.filebrowsing as FB
 
 ColumnLayout
 {
@@ -120,6 +119,25 @@ ColumnLayout
         opacity: 0.6
         wrapMode: Text.NoWrap
         elide: Text.ElideRight
+    }
+
+    Maui.SectionItem
+    {
+        visible: !dialog.editing
+        Layout.fillWidth: true
+        enabled: dialog.editable
+        flat: true
+        leftPadding: 0
+        rightPadding: 0
+        label1.text: qsTranslate("NewVirtualMachineDialog", "Custom VM configuration")
+        label2.text: qsTranslate("NewVirtualMachineDialog", "Choose settings manually. Otherwise, VxM assigns them automatically.")
+        label2.wrapMode: Text.Wrap
+
+        template.content: Switch
+        {
+            checked: dialog.customConfigurationEnabled
+            onToggled: dialog.customConfigurationEnabled = checked
+        }
     }
 
     Maui.FlexSectionItem
@@ -270,63 +288,6 @@ ColumnLayout
         popup.enter: Transition { PropertyAction { property: "scale"; value: 1 } }
     }
 
-    Maui.SectionItem
-    {
-        Layout.fillWidth: true
-        enabled: dialog.editable
-        flat: true
-        leftPadding: 0
-        rightPadding: 0
-        label1.text: qsTranslate("NewVirtualMachineDialog", "Installation image")
-        label2.text: qsTranslate("NewVirtualMachineDialog", "ISO image used to install the guest operating system.")
-        label2.wrapMode: Text.Wrap
-
-        template.content: Button
-        {
-            text: qsTranslate("NewVirtualMachineDialog", "Browse")
-            onClicked: installationImagePicker.createObject(dialog.parent).open()
-        }
-
-    }
-
-    RowLayout
-    {
-        Layout.fillWidth: true
-        enabled: dialog.editable
-        visible: dialog.installationImage.length > 0
-        spacing: Maui.Style.space.small
-        Label
-        {
-            Layout.fillWidth: true
-            text: dialog.installationImageName
-            font.pointSize: Maui.Style.fontSizes.small
-            elide: Text.ElideMiddle
-        }
-        ToolButton
-        {
-            visible: dialog.editing
-            icon.name: "media-eject"
-            text: qsTranslate("NewVirtualMachineDialog", "Eject Installation Image")
-            display: ToolButton.IconOnly
-            ToolTip.visible: hovered
-            ToolTip.text: text
-            onClicked: { dialog.installationImage = ""; dialog.installationImageName = "" }
-        }
-    }
-
-    Label
-    {
-        enabled: dialog.editable
-        Layout.fillWidth: true
-        visible: !dialog.editing && dialog.installationImage.length === 0
-        text: qsTranslate("NewVirtualMachineDialog", "Select an installation image.")
-        font.pointSize: Maui.Style.fontSizes.small
-        color: Maui.Theme.negativeBackgroundColor
-        opacity: 0.6
-        wrapMode: Text.NoWrap
-        elide: Text.ElideRight
-    }
-
     Component
     {
         id: additionalDiskDialog
@@ -440,26 +401,6 @@ ColumnLayout
                 }
             }
 
-        }
-    }
-
-    Component
-    {
-        id: installationImagePicker
-
-        FB.FileDialog
-        {
-            mode: FB.FileDialog.Modes.Open
-            singleSelection: true
-            browser.settings.filters: ["*.iso", "*.ISO"]
-            onUrlsSelected: (urls) =>
-            {
-                if (!urls.length || !FB.FM.fileExists(urls[0]) || FB.FM.isDir(urls[0]))
-                    return
-                dialog.installationImage = urls[0].toString()
-                dialog.installationImageName = FB.FM.getFileInfo(urls[0]).name
-            }
-            onClosed: destroy()
         }
     }
 }

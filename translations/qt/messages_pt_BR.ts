@@ -1003,10 +1003,8 @@ TolkTolk records: [["97923b2bfcd6832959e3209443a8f18566cdb8c16e8c82fd751e83662a8
             <translation>A arquitetura é fixada quando a máquina virtual é criada.</translation>
         </message>
         <message>
-            <source>Foreign architectures use software emulation.</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["01e36ddc83515fd119fe5d641ba61b5d34958d714100da6e8e3c5a9a466f1197", "contextual:e621ea135a9c320cf1566dc60613a65140294d0eaa32a5a76909cb54aaf36001"]]</translatorcomment>
-            <translation>Arquiteturas estrangeiras utilizam emulação de software.</translation>
+            <source>Other architectures are emulated.</source>
+            <translation>Outras arquiteturas são emuladas.</translation>
         </message>
         <message>
             <source>x86-64</source>

@@ -390,9 +390,10 @@ Maui.Page
         id: powerConfirmation
         property string operation: "reset"
         title: operation === "reset" ? qsTr("Restart Virtual Machine") : qsTr("Force Off Virtual Machine")
-        Binding { target: powerConfirmation; property: "implicitWidth"; when: powerConfirmation.operation === "force-off"; value: Maui.Style.units.gridUnit * 22 }
-        message: operation === "force-off" ? qsTr("Force the VM to power off? Unsaved work will be lost.") : ""
-        template.iconSource: "system-shutdown"
+        Binding { target: powerConfirmation; property: "implicitWidth"; value: Maui.Style.units.gridUnit * 22 }
+        message: operation === "force-off" ? qsTr("Force the VM to power off? Unsaved work will be lost.")
+            : qsTr("Restart the VM immediately? Unsaved work will be lost.")
+        template.iconSource: operation === "reset" ? "system-reboot" : "system-shutdown"
         template.iconSizeHint: 32
         template.iconVisible: true
         template.label2.wrapMode: Text.Wrap
@@ -413,13 +414,6 @@ Maui.Page
             standardButton(Dialog.Apply).text = Qt.binding(() => operation === "reset" ? qsTr("Restart") : qsTr("Force Off"))
             standardButton(Dialog.Apply).Maui.Controls.status = Maui.Controls.Negative
             standardButton(Dialog.Apply).enabled = Qt.binding(() => consolePage.activeMachine && !machineManager.busy)
-        }
-        Label
-        {
-            Layout.fillWidth: true
-            visible: powerConfirmation.operation === "reset"
-            text: qsTr("Restart the VM immediately? Unsaved work will be lost.")
-            wrapMode: Text.Wrap
         }
         onRejected: close()
         onApplied: { machineManager.controlMachine(consolePage.machineId, operation); close() }

@@ -1003,10 +1003,8 @@ TolkTolk records: [["ee2e91ce5ffbb3c6e62b7bb3039ede5738c5512dfbc3d1e928a1f0e0366
             <translation>在创建虚拟机时，架构是固定的。</translation>
         </message>
         <message>
-            <source>Foreign architectures use software emulation.</source>
-            <translatorcomment>Machine translated by TolkTolk.
-TolkTolk records: [["93ee6fbab500876a21a0f52250611aba3724440eaa3e4b1cebe62ca8a3d1c400", "contextual:f0fe014c515deee10e8ff7a9a1d50f5fd00b5c546705fa4be63bb81b3607718d"]]</translatorcomment>
-            <translation>外部架构需要使用软件仿真。</translation>
+            <source>Other architectures are emulated.</source>
+            <translation>其他架构通过模拟运行。</translation>
         </message>
         <message>
             <source>x86-64</source>
